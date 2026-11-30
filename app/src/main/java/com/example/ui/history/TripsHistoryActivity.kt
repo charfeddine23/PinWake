@@ -26,7 +26,9 @@ import com.example.ui.dashboard.DashboardViewModel
 import com.example.ui.dashboard.TripHistoryAdapter
 import com.example.util.GpsEnforcementHelper
 import com.example.util.PermissionHelper
+import com.example.util.ThemeManager
 import com.example.util.TransitionHelper
+import com.example.util.setupLiquidGlass
 import kotlinx.coroutines.launch
 
 class TripsHistoryActivity : AppCompatActivity() {
@@ -75,6 +77,7 @@ class TripsHistoryActivity : AppCompatActivity() {
         enableEdgeToEdge()
         binding = ActivityTripsHistoryBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        ThemeManager.applySystemBarIcons(this)
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -83,9 +86,24 @@ class TripsHistoryActivity : AppCompatActivity() {
         })
 
         applyInsets()
+        setupLiquidGlassUi()
         setupRecyclerView()
         setupControls()
         observeUiState()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        ThemeManager.applySystemBarIcons(this)
+        setupLiquidGlassUi()
+    }
+
+    private fun setupLiquidGlassUi() {
+        binding.historyTopBar.setupLiquidGlass(
+            blurTarget = binding.blurTargetHistory,
+            glassBackgroundRes = R.drawable.glass_header_bar,
+            fallbackBackgroundRes = R.drawable.glass_header_bar_fallback
+        )
     }
 
     private fun applyInsets() {

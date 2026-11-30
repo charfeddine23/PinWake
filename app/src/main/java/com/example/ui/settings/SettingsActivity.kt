@@ -31,13 +31,16 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import com.example.util.ApkUpdateManager
+import com.example.util.AppThemeMode
 import com.example.util.GpsEnforcementHelper
 import com.example.util.LanguageManager
 import com.example.util.OpenFreeMapStyle
 import com.example.util.OpenFreeMapStyles
 import com.example.util.PermissionHelper
 import com.example.util.PreAlertPreferences
+import com.example.util.ThemeManager
 import com.example.util.TransitionHelper
+import com.example.util.setupLiquidGlass
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -63,6 +66,8 @@ class SettingsActivity : AppCompatActivity() {
     private var pendingExportJson: String? = null
     private var isSyncing3dSwitch = false
     private var isSyncingEnforcementSwitches = false
+    private var isSyncingLiquidGlassSwitch = false
+    private var currentActiveTab: TextView? = null
 
     private val fineLocationLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -119,6 +124,7 @@ class SettingsActivity : AppCompatActivity() {
         enableEdgeToEdge()
         binding = ActivitySettingsBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        ThemeManager.applySystemBarIcons(this)
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -127,8 +133,10 @@ class SettingsActivity : AppCompatActivity() {
         })
 
         applyInsets()
+        setupLiquidGlassUi()
         setupControls()
         syncLanguageUi()
+        syncThemeAndGlassUi()
         syncMapStyleUi()
         syncPreAlertUi()
         syncEnforcementSwitchesUi()
@@ -149,11 +157,22 @@ class SettingsActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        ThemeManager.applySystemBarIcons(this)
+        setupLiquidGlassUi()
         refreshPermissionsUi()
         syncLanguageUi()
+        syncThemeAndGlassUi()
         syncMapStyleUi()
         syncEnforcementSwitchesUi()
         syncTrackingServiceIfPossible()
+    }
+
+    private fun setupLiquidGlassUi() {
+        binding.settingsTopBar.setupLiquidGlass(
+            blurTarget = binding.blurTargetSettings,
+            glassBackgroundRes = R.drawable.glass_header_bar,
+            fallbackBackgroundRes = R.drawable.glass_header_bar_fallback
+        )
     }
 
     private fun applyInsets() {
@@ -199,6 +218,9 @@ class SettingsActivity : AppCompatActivity() {
             binding.tabSettingsData,
             binding.optLangEnglish,
             binding.optLangArabic,
+            binding.optThemeDark,
+            binding.optThemeLight,
+            binding.optThemeSystem,
             binding.optSettingsMapDark,
             binding.optSettingsMapLight,
             binding.optPreAlertOff,
@@ -260,6 +282,21 @@ class SettingsActivity : AppCompatActivity() {
             if (LanguageManager.getCurrentLanguageCode(this) != "ar") {
                 LanguageManager.setLanguage(this, "ar")
             }
+        }
+
+        // App Theme & Liquid Glass Blur
+        binding.optThemeDark.setOnClickListener { selectAppTheme(AppThemeMode.DARK) }
+        binding.optThemeLight.setOnClickListener { selectAppTheme(AppThemeMode.LIGHT) }
+        binding.optThemeSystem.setOnClickListener { selectAppTheme(AppThemeMode.SYSTEM) }
+
+        binding.rowSettingsLiquidGlass.setOnClickListener {
+            binding.switchLiquidGlass.toggle()
+        }
+        binding.switchLiquidGlass.setOnCheckedChangeListener { _, isChecked ->
+            if (isSyncingLiquidGlassSwitch) return@setOnCheckedChangeListener
+            PreAlertPreferences.setLiquidGlassEnabled(this, isChecked)
+            setupLiquidGlassUi()
+            highlightQuickJumpTab(currentActiveTab ?: binding.tabSettingsAlerts)
         }
 
         // Map Appearance & 3D Buildings
@@ -449,6 +486,26 @@ class SettingsActivity : AppCompatActivity() {
         applySelectionPillStyle(binding.optLangArabic, selected = isArabic)
     }
 
+    private fun selectAppTheme(mode: AppThemeMode) {
+        val current = ThemeManager.getSavedThemeMode(this)
+        if (current == mode) return
+        ThemeManager.saveThemeMode(this, mode, syncMapStyle = true)
+        syncThemeAndGlassUi()
+        syncMapStyleUi()
+        ThemeManager.applySystemBarIcons(this)
+    }
+
+    private fun syncThemeAndGlassUi() {
+        val mode = ThemeManager.getSavedThemeMode(this)
+        applySelectionPillStyle(binding.optThemeDark, selected = mode == AppThemeMode.DARK)
+        applySelectionPillStyle(binding.optThemeLight, selected = mode == AppThemeMode.LIGHT)
+        applySelectionPillStyle(binding.optThemeSystem, selected = mode == AppThemeMode.SYSTEM)
+
+        isSyncingLiquidGlassSwitch = true
+        binding.switchLiquidGlass.isChecked = PreAlertPreferences.isLiquidGlassEnabled(this)
+        isSyncingLiquidGlassSwitch = false
+    }
+
     private fun syncMapStyleUi() {
         val style = OpenFreeMapStyles.getSavedStyle(this)
         val enable3d = OpenFreeMapStyles.is3dBuildingsEnabled(this)
@@ -608,9 +665,9 @@ class SettingsActivity : AppCompatActivity() {
         } else {
             binding.tvSettingsPermSummaryBadge.text =
                 getString(R.string.settings_perm_needed, missingCount)
-            binding.tvSettingsPermSummaryBadge.setBackgroundResource(R.drawable.bg_badge_cyan)
+            binding.tvSettingsPermSummaryBadge.setBackgroundResource(R.drawable.bg_badge_amber)
             binding.tvSettingsPermSummaryBadge.setTextColor(
-                ContextCompat.getColor(this, R.color.accent_cyan_glow)
+                ContextCompat.getColor(this, R.color.accent_amber)
             )
         }
 
@@ -630,8 +687,8 @@ class SettingsActivity : AppCompatActivity() {
             button.isEnabled = false
         } else {
             button.setText(R.string.perm_status_grant)
-            button.setBackgroundResource(R.drawable.bg_badge_cyan)
-            button.setTextColor(ContextCompat.getColor(this, R.color.accent_cyan_glow))
+            button.setBackgroundResource(R.drawable.bg_badge_amber)
+            button.setTextColor(ContextCompat.getColor(this, R.color.accent_amber))
             button.isEnabled = true
         }
     }
@@ -644,6 +701,8 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun highlightQuickJumpTab(activeTab: TextView) {
+        currentActiveTab = activeTab
+        val glassEnabled = PreAlertPreferences.isLiquidGlassEnabled(this)
         val tabs = listOf(
             binding.tabSettingsAlerts,
             binding.tabSettingsPermissions,
@@ -652,12 +711,22 @@ class SettingsActivity : AppCompatActivity() {
         )
         tabs.forEach { tab ->
             val selected = tab === activeTab
-            if (selected) {
-                tab.setBackgroundResource(R.drawable.bg_luxury_glass_pill_cyan)
-                tab.setTextColor(ContextCompat.getColor(this, R.color.accent_cyan_glow))
+            if (glassEnabled) {
+                if (selected) {
+                    tab.setBackgroundResource(R.drawable.tab_indicator)
+                    tab.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
+                } else {
+                    tab.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+                    tab.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
+                }
             } else {
-                tab.setBackgroundResource(R.drawable.bg_luxury_glass_pill)
-                tab.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
+                if (selected) {
+                    tab.setBackgroundResource(R.drawable.bg_luxury_glass_pill_cyan)
+                    tab.setTextColor(ContextCompat.getColor(this, R.color.accent_cyan_glow))
+                } else {
+                    tab.setBackgroundResource(R.drawable.bg_luxury_glass_pill)
+                    tab.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
+                }
             }
         }
     }

@@ -9,6 +9,7 @@ import android.os.Build
 import com.example.di.AppContainer
 import com.example.util.AlarmVibrationHelper
 import com.example.util.LanguageManager
+import com.example.util.ThemeManager
 import org.maplibre.android.MapLibre
 
 class PinWakeApplication : Application() {
@@ -23,6 +24,7 @@ class PinWakeApplication : Application() {
         }
         container = AppContainer(this)
         LanguageManager.applySavedLanguage(this)
+        ThemeManager.applySavedTheme(this)
         createNotificationChannels()
     }
 

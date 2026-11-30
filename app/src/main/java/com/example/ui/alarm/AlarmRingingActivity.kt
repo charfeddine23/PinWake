@@ -36,6 +36,8 @@ import com.example.service.PinWakeService
 import com.example.util.AlarmVibrationHelper
 import com.example.util.DistanceFormatter
 import com.example.util.PreAlertPreferences
+import com.example.util.ThemeManager
+import com.example.util.setupLiquidGlass
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -72,7 +74,9 @@ class AlarmRingingActivity : AppCompatActivity() {
 
         binding = ActivityAlarmRingingBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        ThemeManager.applySystemBarIcons(this)
         applySystemBarInsets()
+        setupLiquidGlassUi()
 
         // Prevent accidental back-button dismissal while half-asleep
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -99,6 +103,25 @@ class AlarmRingingActivity : AppCompatActivity() {
         }
         attachSnoozePressFeedback(binding.btnSnooze500m)
         startRingingBadgePulse()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        ThemeManager.applySystemBarIcons(this)
+        setupLiquidGlassUi()
+    }
+
+    private fun setupLiquidGlassUi() {
+        binding.cardDistanceTelemetry.setupLiquidGlass(
+            blurTarget = binding.blurTargetAlarm,
+            glassBackgroundRes = R.drawable.glass_card,
+            fallbackBackgroundRes = R.drawable.bg_liquid_glass_card_active
+        )
+        binding.alarmBottomDock.setupLiquidGlass(
+            blurTarget = binding.blurTargetAlarm,
+            glassBackgroundRes = R.drawable.glass_sheet,
+            fallbackBackgroundRes = R.drawable.bg_liquid_glass_sheet
+        )
     }
 
     override fun onNewIntent(intent: android.content.Intent) {

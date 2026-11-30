@@ -328,4 +328,13 @@
     <string name="empty_history_desc">ستظهر هنا رحلات الوصول والغفوة والمنبهات الملغاة لإعادة تفعيلها بضغطة واحدة.</string>
     <string name="cd_open_alarms">فتح صفحة منبهات GPS</string>
     <string name="cd_open_history">فتح صفحة الرحلات والسجل</string>
+
+    <!-- مظهر التطبيق والزجاج السائل -->
+    <string name="settings_section_theme">مظهر التطبيق</string>
+    <string name="settings_theme_subtitle">التبديل بين الوضع الليلي، الوضع النهاري (خريطة Google)، أو حسب النظام</string>
+    <string name="theme_dark">ليلي</string>
+    <string name="theme_light">نهاري</string>
+    <string name="theme_system">تلقائي</string>
+    <string name="settings_liquid_glass_title">تأثير الزجاج السائل</string>
+    <string name="settings_liquid_glass_subtitle">ضبابية زجاجية حقيقية للخلفية في القوائم والأزرار والبطاقات العائمة</string>
 </resources>

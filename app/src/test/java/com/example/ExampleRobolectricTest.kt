@@ -1092,4 +1092,137 @@ class ExampleRobolectricTest {
             .inflate(R.layout.activity_trips_history, null)
         assertTrue(alarmsLayout != null && historyLayout != null)
     }
+
+    @Test
+    fun `themeManager persists dark light system modes and syncs map style`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        assertEquals(
+            com.example.util.AppThemeMode.DARK,
+            com.example.util.ThemeManager.getSavedThemeMode(context)
+        )
+        assertTrue(com.example.util.ThemeManager.isNightModeActive(context))
+
+        com.example.util.ThemeManager.saveThemeMode(
+            context,
+            com.example.util.AppThemeMode.LIGHT,
+            syncMapStyle = true
+        )
+        assertEquals(
+            com.example.util.AppThemeMode.LIGHT,
+            com.example.util.ThemeManager.getSavedThemeMode(context)
+        )
+        assertFalse(com.example.util.ThemeManager.isNightModeActive(context))
+        assertEquals(
+            com.example.util.OpenFreeMapStyle.GOOGLE_LIGHT,
+            com.example.util.OpenFreeMapStyles.getSavedStyle(context)
+        )
+
+        com.example.util.ThemeManager.saveThemeMode(
+            context,
+            com.example.util.AppThemeMode.SYSTEM,
+            syncMapStyle = false
+        )
+        assertEquals(
+            com.example.util.AppThemeMode.SYSTEM,
+            com.example.util.ThemeManager.getSavedThemeMode(context)
+        )
+
+        com.example.util.ThemeManager.saveThemeMode(
+            context,
+            com.example.util.AppThemeMode.DARK,
+            syncMapStyle = true
+        )
+        assertEquals(
+            com.example.util.OpenFreeMapStyle.GOOGLE_DARK,
+            com.example.util.OpenFreeMapStyles.getSavedStyle(context)
+        )
+    }
+
+    @Test
+    fun `liquidGlass preference defaults true and persists toggle`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        assertTrue(com.example.util.PreAlertPreferences.isLiquidGlassEnabled(context))
+
+        com.example.util.PreAlertPreferences.setLiquidGlassEnabled(context, false)
+        assertFalse(com.example.util.PreAlertPreferences.isLiquidGlassEnabled(context))
+
+        com.example.util.PreAlertPreferences.setLiquidGlassEnabled(context, true)
+        assertTrue(com.example.util.PreAlertPreferences.isLiquidGlassEnabled(context))
+    }
+
+    @Test
+    @Config(qualifiers = "notnight")
+    fun `daylight colors and glass drawables resolve with high-contrast Google Maps styling`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        assertEquals(0xFFF1F4F9.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.bg_midnight))
+        assertEquals(0xFF0F172A.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.text_primary))
+        assertEquals(0x66FFFFFF.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.liquid_glass_tint))
+        assertEquals(0x330F172A.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.liquid_glass_stroke))
+        assertEquals(0xCC1967D2.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.geofence_stroke))
+
+        listOf(
+            R.drawable.glass_pill,
+            R.drawable.glass_pill_fallback,
+            R.drawable.glass_circle,
+            R.drawable.glass_circle_fallback,
+            R.drawable.glass_card,
+            R.drawable.glass_card_fallback,
+            R.drawable.glass_sheet,
+            R.drawable.glass_sheet_fallback,
+            R.drawable.tab_indicator
+        ).forEach { resId ->
+            assertTrue(androidx.core.content.ContextCompat.getDrawable(context, resId) != null)
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "night")
+    fun `night colors and liquid glass spec drawables resolve cleanly`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        assertEquals(0xFF070B12.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.bg_midnight))
+        assertEquals(0xFFF8FAFC.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.text_primary))
+        assertEquals(0x26FFFFFF.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.liquid_glass_tint))
+        assertEquals(0x40FFFFFF.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.liquid_glass_stroke))
+        assertEquals(0xCC22D3EE.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.geofence_stroke))
+        assertEquals(0xFFF59E0B.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.accent_amber))
+    }
+
+    @Test
+    fun `settings alarms history and all liquid glass blur views launch and inflate cleanly`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val themedContext = androidx.appcompat.view.ContextThemeWrapper(context, R.style.Theme_PinWake)
+        val inflater = android.view.LayoutInflater.from(themedContext)
+
+        val mainView = inflater.inflate(R.layout.activity_main, null)
+        assertTrue(mainView.findViewById<eightbitlab.com.blurview.BlurTarget>(R.id.blurTargetMain) != null)
+        assertTrue(mainView.findViewById<eightbitlab.com.blurview.BlurView>(R.id.blurDashboardSheet) != null)
+        assertTrue(mainView.findViewById<android.widget.TextView>(R.id.tvFavHomeRadius) != null)
+        assertTrue(mainView.findViewById<android.widget.TextView>(R.id.tvFavWorkRadius) != null)
+        assertTrue(mainView.findViewById<android.view.View>(R.id.dotSettingsAttention) != null)
+
+        val navView = inflater.inflate(R.layout.activity_in_app_navigation, null)
+        assertTrue(navView.findViewById<eightbitlab.com.blurview.BlurTarget>(R.id.blurTargetNav) != null)
+        assertTrue(navView.findViewById<eightbitlab.com.blurview.BlurView>(R.id.cardManeuverHud) != null)
+        assertTrue(navView.findViewById<eightbitlab.com.blurview.BlurView>(R.id.cardNavBottomHud) != null)
+        assertTrue(navView.findViewById<android.view.View>(R.id.navBottomHudContent) != null)
+        assertTrue(navView.findViewById<android.widget.ImageView>(R.id.ivNavVoiceIcon) != null)
+
+        val settingsController = org.robolectric.Robolectric.buildActivity(com.example.ui.settings.SettingsActivity::class.java).setup()
+        val settingsActivity = settingsController.get()
+        assertTrue(settingsActivity.findViewById<eightbitlab.com.blurview.BlurTarget>(R.id.blurTargetSettings) != null)
+        assertTrue(settingsActivity.findViewById<android.view.View>(R.id.optThemeLight) != null)
+        val liquidGlassSwitch = settingsActivity.findViewById<com.google.android.material.materialswitch.MaterialSwitch>(
+            R.id.switchLiquidGlass
+        )
+        assertTrue(liquidGlassSwitch.isChecked)
+        settingsController.pause().stop().destroy()
+
+        val alarmsController = org.robolectric.Robolectric.buildActivity(com.example.ui.alarms.AlarmsActivity::class.java).setup()
+        assertTrue(alarmsController.get().findViewById<eightbitlab.com.blurview.BlurTarget>(R.id.blurTargetAlarms) != null)
+        alarmsController.pause().stop().destroy()
+
+        val historyController = org.robolectric.Robolectric.buildActivity(com.example.ui.history.TripsHistoryActivity::class.java).setup()
+        assertTrue(historyController.get().findViewById<eightbitlab.com.blurview.BlurTarget>(R.id.blurTargetHistory) != null)
+        historyController.pause().stop().destroy()
+    }
 }

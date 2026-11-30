@@ -9,15 +9,38 @@
     android:layoutDirection="ltr"
     tools:context=".ui.alarm.AlarmRingingActivity">
 
-    <!-- Ambient Radial Glow -->
-    <View
-        android:layout_width="340dp"
-        android:layout_height="340dp"
-        android:background="@drawable/bg_ambient_glow"
-        app:layout_constraintBottom_toBottomOf="@+id/radarContainer"
+    <!-- Backdrop BlurTarget holding ambient radial glow -->
+    <eightbitlab.com.blurview.BlurTarget
+        android:id="@+id/blurTargetAlarm"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="@+id/radarContainer" />
+        app:layout_constraintTop_toTopOf="parent">
+
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <View
+                android:layout_width="360dp"
+                android:layout_height="360dp"
+                android:layout_marginTop="40dp"
+                android:background="@drawable/bg_ambient_glow"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent" />
+
+            <View
+                android:layout_width="320dp"
+                android:layout_height="320dp"
+                android:background="@drawable/bg_ambient_glow"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent" />
+        </androidx.constraintlayout.widget.ConstraintLayout>
+    </eightbitlab.com.blurview.BlurTarget>
 
     <!-- Top Alert Status Pill -->
     <TextView
@@ -106,53 +129,55 @@
         app:layout_constraintTop_toBottomOf="@+id/tvAlarmTitle"
         tools:text="Main Transit Concourse, Downtown" />
 
-    <!-- Unmissable Distance & Geofence Telemetry Glass Readout -->
-    <LinearLayout
+    <!-- Unmissable Distance & Geofence Telemetry Liquid Glass Readout -->
+    <eightbitlab.com.blurview.BlurView
         android:id="@+id/cardDistanceTelemetry"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="24dp"
         android:layout_marginTop="16dp"
-        android:background="@drawable/bg_liquid_glass_card_active"
         android:elevation="6dp"
-        android:gravity="center"
-        android:orientation="vertical"
-        android:paddingHorizontal="24dp"
-        android:paddingVertical="12dp"
         app:layout_constraintBottom_toTopOf="@+id/alarmBottomDock"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/tvAlarmAddress">
 
-        <TextView
-            android:id="@+id/tvDistanceRemaining"
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:textAppearance="@style/TextAppearance.PinWake.Mono"
-            android:textColor="@color/accent_cyan_glow"
-            android:textSize="24sp"
-            android:textStyle="bold"
-            tools:text="320 m" />
+            android:gravity="center"
+            android:orientation="vertical"
+            android:paddingHorizontal="24dp"
+            android:paddingVertical="12dp">
 
-        <TextView
-            android:id="@+id/tvAlarmSubtitle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:textAppearance="@style/TextAppearance.PinWake.Mono"
-            android:textColor="@color/text_secondary"
-            android:textSize="12sp"
-            tools:text="Inside 500 m wake geofence" />
-    </LinearLayout>
+            <TextView
+                android:id="@+id/tvDistanceRemaining"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textAppearance="@style/TextAppearance.PinWake.Mono"
+                android:textColor="@color/accent_cyan_glow"
+                android:textSize="24sp"
+                android:textStyle="bold"
+                tools:text="320 m" />
 
-    <!-- Bottom Mobility Action Dock with Wide Separation between Snooze and Dismiss -->
-    <LinearLayout
+            <TextView
+                android:id="@+id/tvAlarmSubtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textAppearance="@style/TextAppearance.PinWake.Mono"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp"
+                tools:text="Inside 500 m wake geofence" />
+        </LinearLayout>
+    </eightbitlab.com.blurview.BlurView>
+
+    <!-- Bottom Mobility Action Liquid Glass Dock -->
+    <eightbitlab.com.blurview.BlurView
         android:id="@+id/alarmBottomDock"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:background="@drawable/bg_liquid_glass_sheet"
         android:elevation="12dp"
-        android:orientation="vertical"
         android:paddingHorizontal="20dp"
         android:paddingTop="18dp"
         android:paddingBottom="28dp"
@@ -160,47 +185,53 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent">
 
-        <!-- Distinct Amber-Tinted Glass Snooze (+500m) Button -->
         <LinearLayout
-            android:id="@+id/btnSnooze500m"
             android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:background="@drawable/bg_snooze_glass_button"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center"
-            android:orientation="horizontal"
-            android:paddingHorizontal="20dp">
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
 
-            <ImageView
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                android:contentDescription="@string/alarm_snooze_500m"
-                android:src="@drawable/ic_snooze"
-                app:tint="@color/accent_amber" />
+            <!-- Distinct Amber-Tinted Glass Snooze (+500m) Button -->
+            <LinearLayout
+                android:id="@+id/btnSnooze500m"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:background="@drawable/bg_snooze_glass_button"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:paddingHorizontal="20dp">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
-                android:text="@string/alarm_snooze_500m"
-                android:textColor="@color/text_primary"
-                android:textSize="16sp"
-                android:textStyle="bold" />
+                <ImageView
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:contentDescription="@string/alarm_snooze_500m"
+                    android:src="@drawable/ic_snooze"
+                    app:tint="@color/accent_amber" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:text="@string/alarm_snooze_500m"
+                    android:textColor="@color/text_primary"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Clear Visual Divider Separating Snooze from Dismiss -->
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginVertical="16dp"
+                android:background="@drawable/bg_hairline_gradient" />
+
+            <!-- Bold High-Contrast Slide to Dismiss Control -->
+            <com.example.ui.alarm.SlideToDismissView
+                android:id="@+id/slideToDismiss"
+                android:layout_width="match_parent"
+                android:layout_height="68dp" />
         </LinearLayout>
-
-        <!-- Clear Visual Divider Separating Snooze from Dismiss -->
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:layout_marginVertical="16dp"
-            android:background="@drawable/bg_hairline_gradient" />
-
-        <!-- Bold High-Contrast Slide to Dismiss Control -->
-        <com.example.ui.alarm.SlideToDismissView
-            android:id="@+id/slideToDismiss"
-            android:layout_width="match_parent"
-            android:layout_height="68dp" />
-    </LinearLayout>
+    </eightbitlab.com.blurview.BlurView>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

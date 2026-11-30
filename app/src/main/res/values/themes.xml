@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.PinWake" parent="Theme.Material3.Dark.NoActionBar">
+    <style name="Theme.PinWake" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/accent_cyan</item>
         <item name="colorOnPrimary">@color/text_on_accent</item>
         <item name="colorPrimaryContainer">@color/accent_cyan_tint</item>
@@ -10,7 +10,7 @@
         <item name="colorSecondaryContainer">@color/accent_emerald_tint</item>
         <item name="colorOnSecondaryContainer">@color/accent_emerald</item>
         <item name="colorError">@color/accent_rose</item>
-        <item name="colorOnError">@color/text_primary</item>
+        <item name="colorOnError">@color/white</item>
         <item name="android:colorBackground">@color/bg_midnight</item>
         <item name="colorSurface">@color/bg_surface_deep</item>
         <item name="colorSurfaceVariant">@color/bg_surface_elevated</item>
@@ -22,7 +22,7 @@
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>
-        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightStatusBar">true</item>
         <item name="android:forceDarkAllowed">false</item>
         <item name="android:fontFamily">@font/plus_jakarta_sans</item>
         <item name="fontFamily">@font/plus_jakarta_sans</item>
@@ -64,7 +64,7 @@
     <style name="Widget.PinWake.Slider" parent="Widget.Material3.Slider">
         <item name="trackColorActive">@color/accent_cyan</item>
         <item name="trackColorInactive">@color/glass_stroke_subtle</item>
-        <item name="thumbColor">@color/white</item>
+        <item name="thumbColor">@color/slider_thumb_color</item>
         <item name="haloColor">@color/accent_cyan_tint</item>
         <item name="trackHeight">6dp</item>
         <item name="thumbRadius">11dp</item>

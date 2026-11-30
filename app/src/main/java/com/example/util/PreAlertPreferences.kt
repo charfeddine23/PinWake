@@ -10,6 +10,7 @@ object PreAlertPreferences {
     private const val KEY_FORCE_SILENT_OVERRIDE = "force_silent_override"
     private const val KEY_NAV_ROUTE_LINE_ENABLED = "nav_route_line_enabled"
     private const val KEY_BATTERY_SAVER = "battery_saver_enabled"
+    private const val KEY_LIQUID_GLASS_ENABLED = "liquid_glass_enabled"
 
     const val PRE_ALERT_OFF = 0
     const val PRE_ALERT_300M = 300
@@ -83,6 +84,18 @@ object PreAlertPreferences {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
             .putBoolean(KEY_BATTERY_SAVER, enabled)
+            .apply()
+    }
+
+    fun isLiquidGlassEnabled(context: Context): Boolean {
+        return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getBoolean(KEY_LIQUID_GLASS_ENABLED, true)
+    }
+
+    fun setLiquidGlassEnabled(context: Context, enabled: Boolean) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(KEY_LIQUID_GLASS_ENABLED, enabled)
             .apply()
     }
 

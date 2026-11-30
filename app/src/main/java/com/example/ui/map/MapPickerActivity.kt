@@ -5,6 +5,7 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
@@ -51,7 +52,9 @@ import com.example.util.PermissionHelper
 import com.example.util.PreAlertPreferences
 import com.example.util.SafeMapLocationEngine
 import com.example.util.ShareTripHelper
+import com.example.util.ThemeManager
 import com.example.util.TransitionHelper
+import com.example.util.setupLiquidGlass
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -164,6 +167,10 @@ class MapPickerActivity : AppCompatActivity() {
         binding = ActivityMapPickerBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        val initialMapStyle = OpenFreeMapStyles.getSavedStyle(this)
+        ThemeManager.applySystemBarIcons(this, !initialMapStyle.isDark)
+        binding.topLiquidGlassBlur.setUseDarkGlass(initialMapStyle.isDark)
+
         binding.mapView.onCreate(savedInstanceState)
         locationManager = getSystemService(LocationManager::class.java)
 
@@ -186,6 +193,7 @@ class MapPickerActivity : AppCompatActivity() {
         })
 
         applyInsets()
+        setupLiquidGlassUi()
         setupMap()
         setupSearch()
         setupControls()
@@ -288,6 +296,39 @@ class MapPickerActivity : AppCompatActivity() {
         }
     }
 
+    private fun setupLiquidGlassUi() {
+        binding.searchBarContainer.setupLiquidGlass(
+            blurTarget = binding.blurTargetMapPicker,
+            glassBackgroundRes = R.drawable.glass_pill,
+            fallbackBackgroundRes = R.drawable.glass_pill_fallback
+        )
+        binding.cardPickerNavAssist.setupLiquidGlass(
+            blurTarget = binding.blurTargetMapPicker,
+            glassBackgroundRes = R.drawable.glass_pill,
+            fallbackBackgroundRes = R.drawable.glass_pill_fallback
+        )
+        binding.cardSearchResults.setupLiquidGlass(
+            blurTarget = binding.blurTargetMapPicker,
+            glassBackgroundRes = R.drawable.glass_card,
+            fallbackBackgroundRes = R.drawable.glass_card_fallback
+        )
+        binding.fabMapStyle.setupLiquidGlass(
+            blurTarget = binding.blurTargetMapPicker,
+            glassBackgroundRes = R.drawable.glass_circle,
+            fallbackBackgroundRes = R.drawable.glass_circle_fallback
+        )
+        binding.fabMyLocation.setupLiquidGlass(
+            blurTarget = binding.blurTargetMapPicker,
+            glassBackgroundRes = R.drawable.glass_circle,
+            fallbackBackgroundRes = R.drawable.glass_circle_fallback
+        )
+        binding.cardMapStyleMenu.setupLiquidGlass(
+            blurTarget = binding.blurTargetMapPicker,
+            glassBackgroundRes = R.drawable.glass_card,
+            fallbackBackgroundRes = R.drawable.glass_card_fallback
+        )
+    }
+
     private fun setupMap() {
         val initialStyle = OpenFreeMapStyles.getSavedStyle(this)
         val is3dEnabled = OpenFreeMapStyles.is3dBuildingsEnabled(this)
@@ -387,6 +428,8 @@ class MapPickerActivity : AppCompatActivity() {
 
     private fun applyRuntimeStyleAndOverlays(style: Style, styleOption: OpenFreeMapStyle) {
         val enable3d = OpenFreeMapStyles.is3dBuildingsEnabled(this)
+        binding.topLiquidGlassBlur.setUseDarkGlass(styleOption.isDark)
+        ThemeManager.applySystemBarIcons(this, !styleOption.isDark)
         MapStyleHelper.applyGoogleNavigationStyling(
             style = style,
             mode = styleOption,
@@ -403,7 +446,8 @@ class MapPickerActivity : AppCompatActivity() {
             sourceId = GEOFENCE_SOURCE_ID,
             fillLayerId = GEOFENCE_FILL_LAYER_ID,
             lineLayerId = GEOFENCE_LINE_LAYER_ID,
-            features = FeatureCollection.fromFeature(circleFeature)
+            features = FeatureCollection.fromFeature(circleFeature),
+            isDark = styleOption.isDark
         )
 
         val editingId = viewModel.uiState.value.existingAlarm?.id
@@ -432,7 +476,8 @@ class MapPickerActivity : AppCompatActivity() {
             sourceId = GEOFENCE_SOURCE_ID,
             fillLayerId = GEOFENCE_FILL_LAYER_ID,
             lineLayerId = GEOFENCE_LINE_LAYER_ID,
-            features = FeatureCollection.fromFeature(feature)
+            features = FeatureCollection.fromFeature(feature),
+            isDark = OpenFreeMapStyles.getSavedStyle(this).isDark
         )
     }
 
@@ -921,11 +966,16 @@ class MapPickerActivity : AppCompatActivity() {
         if (!hasLocationPermission()) return
         val map = mapLibreMap ?: return
         runCatching {
-            val cyanAccent = ContextCompat.getColor(this, R.color.accent_cyan)
+            val isDark = OpenFreeMapStyles.getSavedStyle(this).isDark
+            val puckAccent = if (isDark) {
+                ContextCompat.getColor(this, R.color.accent_cyan)
+            } else {
+                Color.parseColor("#1A73E8")
+            }
             val options = LocationComponentOptions.builder(this)
                 .pulseEnabled(true)
-                .pulseColor(cyanAccent)
-                .foregroundTintColor(cyanAccent)
+                .pulseColor(puckAccent)
+                .foregroundTintColor(puckAccent)
                 .accuracyColor(ContextCompat.getColor(this, R.color.geofence_fill))
                 .build()
 
@@ -1093,6 +1143,10 @@ class MapPickerActivity : AppCompatActivity() {
         super.onResume()
         isResumedForNavAssist = true
         binding.mapView.onResume()
+        val savedStyle = OpenFreeMapStyles.getSavedStyle(this)
+        ThemeManager.applySystemBarIcons(this, !savedStyle.isDark)
+        binding.topLiquidGlassBlur.setUseDarkGlass(savedStyle.isDark)
+        setupLiquidGlassUi()
         if (hasLocationPermission() && latestUserLocation == null) {
             latestUserLocation = GpsEnforcementHelper.getBestLocation(this)
         }
@@ -1263,7 +1317,8 @@ class MapPickerActivity : AppCompatActivity() {
                 toLat = currentLat,
                 toLon = currentLon,
                 visible = routeEnabled,
-                belowLayerId = SAVED_PLACES_HALO_LAYER_ID
+                belowLayerId = SAVED_PLACES_HALO_LAYER_ID,
+                isDark = OpenFreeMapStyles.getSavedStyle(this).isDark
             )
         }
     }

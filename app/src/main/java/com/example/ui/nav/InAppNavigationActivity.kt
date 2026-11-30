@@ -3,6 +3,7 @@ package com.example.ui.nav
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
@@ -36,11 +37,15 @@ import com.example.util.NavProgressState
 import com.example.util.NavRoute
 import com.example.util.NavigationAssistCalculator
 import com.example.util.NavigationVoiceCoach
+import com.example.util.OpenFreeMapStyle
 import com.example.util.OpenFreeMapStyles
 import com.example.util.PermissionHelper
 import com.example.util.SafeMapLocationEngine
+import com.example.util.ThemeManager
 import com.example.util.TransitionHelper
 import com.example.util.TravelProfile
+import com.example.util.setupLiquidGlass
+import com.example.util.updateLiquidGlassState
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.maplibre.android.MapLibre
@@ -68,6 +73,7 @@ class InAppNavigationActivity : AppCompatActivity() {
     private lateinit var voiceCoach: NavigationVoiceCoach
 
     private var navMap: MapLibreMap? = null
+    private var loadedMapStyle: OpenFreeMapStyle? = null
     private var locationListener: LocationListener? = null
     private var routeFetchJob: Job? = null
 
@@ -112,6 +118,11 @@ class InAppNavigationActivity : AppCompatActivity() {
         binding = ActivityInAppNavigationBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        val initialStyle = OpenFreeMapStyles.getSavedStyle(this)
+        loadedMapStyle = initialStyle
+        ThemeManager.applySystemBarIcons(this, !initialStyle.isDark)
+        binding.navTopLiquidBlur.setUseDarkGlass(initialStyle.isDark)
+
         binding.navMapView.onCreate(savedInstanceState)
         locationManager = getSystemService(LocationManager::class.java)
         voiceCoach = NavigationVoiceCoach(this)
@@ -133,6 +144,7 @@ class InAppNavigationActivity : AppCompatActivity() {
         }
 
         applyInsets()
+        setupLiquidGlassUi()
         setupControls()
         loadLinkedAlarmIfAny()
         setupMap()
@@ -165,7 +177,7 @@ class InAppNavigationActivity : AppCompatActivity() {
     private fun applyInsets() {
         val density = resources.displayMetrics.density
         val baseTopMargin = (12f * density).toInt()
-        val baseBottomPad = binding.cardNavBottomHud.paddingBottom
+        val baseBottomPad = binding.navBottomHudContent.paddingBottom
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.navRoot) { _, insets ->
             val sysBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -181,8 +193,8 @@ class InAppNavigationActivity : AppCompatActivity() {
             }
 
             val targetBottomPad = baseBottomPad + sysBars.bottom
-            if (binding.cardNavBottomHud.paddingBottom != targetBottomPad) {
-                binding.cardNavBottomHud.updatePadding(bottom = targetBottomPad)
+            if (binding.navBottomHudContent.paddingBottom != targetBottomPad) {
+                binding.navBottomHudContent.updatePadding(bottom = targetBottomPad)
             }
 
             val blurParams = binding.navTopLiquidBlur.layoutParams
@@ -193,6 +205,36 @@ class InAppNavigationActivity : AppCompatActivity() {
             }
             insets
         }
+    }
+
+    private fun setupLiquidGlassUi() {
+        binding.cardManeuverHud.setupLiquidGlass(
+            blurTarget = binding.blurTargetNav,
+            glassBackgroundRes = R.drawable.glass_card,
+            fallbackBackgroundRes = R.drawable.glass_card_fallback
+        )
+        binding.btnToggleProfile.setupLiquidGlass(
+            blurTarget = binding.blurTargetNav,
+            glassBackgroundRes = R.drawable.glass_pill,
+            fallbackBackgroundRes = R.drawable.glass_pill_fallback
+        )
+        binding.btnToggleVoice.setupLiquidGlass(
+            blurTarget = binding.blurTargetNav,
+            glassBackgroundRes = R.drawable.glass_circle,
+            fallbackBackgroundRes = R.drawable.glass_circle_fallback
+        )
+        binding.btnRecenterNav.setupLiquidGlass(
+            blurTarget = binding.blurTargetNav,
+            glassBackgroundRes = R.drawable.glass_pill,
+            fallbackBackgroundRes = R.drawable.glass_pill_fallback
+        )
+        binding.cardNavBottomHud.setupLiquidGlass(
+            blurTarget = binding.blurTargetNav,
+            glassBackgroundRes = R.drawable.glass_sheet,
+            fallbackBackgroundRes = R.drawable.glass_sheet_fallback
+        )
+        renderVoiceToggle()
+        renderRecenterButton()
     }
 
     private fun setupControls() {
@@ -323,6 +365,10 @@ class InAppNavigationActivity : AppCompatActivity() {
                 .tilt(if (enable3d) 48.0 else 36.0)
                 .build()
 
+            loadedMapStyle = styleOption
+            binding.navTopLiquidBlur.setUseDarkGlass(styleOption.isDark)
+            ThemeManager.applySystemBarIcons(this, !styleOption.isDark)
+
             map.setStyle(Style.Builder().fromUri(styleOption.styleUrl)) { style ->
                 if (isDestroyed || isFinishing) return@setStyle
                 MapStyleHelper.applyGoogleNavigationStyling(
@@ -341,11 +387,16 @@ class InAppNavigationActivity : AppCompatActivity() {
         if (!hasLocationPermission()) return
         val map = navMap ?: return
         runCatching {
-            val cyanAccent = ContextCompat.getColor(this, R.color.accent_cyan)
+            val isDark = OpenFreeMapStyles.getSavedStyle(this).isDark
+            val puckAccent = if (isDark) {
+                ContextCompat.getColor(this, R.color.accent_cyan)
+            } else {
+                Color.parseColor("#1A73E8")
+            }
             val options = LocationComponentOptions.builder(this)
                 .pulseEnabled(true)
-                .pulseColor(cyanAccent)
-                .foregroundTintColor(cyanAccent)
+                .pulseColor(puckAccent)
+                .foregroundTintColor(puckAccent)
                 .accuracyColor(ContextCompat.getColor(this, R.color.geofence_fill))
                 .build()
 
@@ -578,6 +629,7 @@ class InAppNavigationActivity : AppCompatActivity() {
         val style = navMap?.style ?: return
         if (!style.isFullyLoaded) return
 
+        val isDark = OpenFreeMapStyles.getSavedStyle(this).isDark
         val circleFeature = MapStyleHelper.createGeodesicCircleFeature(
             lat = destLat,
             lon = destLon,
@@ -588,7 +640,8 @@ class InAppNavigationActivity : AppCompatActivity() {
             sourceId = NAV_GEOFENCE_SOURCE_ID,
             fillLayerId = NAV_GEOFENCE_FILL_ID,
             lineLayerId = NAV_GEOFENCE_LINE_ID,
-            features = FeatureCollection.fromFeature(circleFeature)
+            features = FeatureCollection.fromFeature(circleFeature),
+            isDark = isDark
         )
 
         val route = currentRoute
@@ -603,7 +656,8 @@ class InAppNavigationActivity : AppCompatActivity() {
             points = points,
             isDashed = route?.isOfflineDirectFallback ?: true,
             visible = points.size >= 2,
-            belowLayerId = NAV_DEST_HALO_ID
+            belowLayerId = NAV_DEST_HALO_ID,
+            isDark = isDark
         )
 
         val destPin = linkedAlarm ?: GeoAlarmEntity(
@@ -623,7 +677,7 @@ class InAppNavigationActivity : AppCompatActivity() {
             haloLayerId = NAV_DEST_HALO_ID,
             symbolLayerId = NAV_DEST_SYMBOL_ID,
             favorites = listOf(destPin),
-            isDark = OpenFreeMapStyles.getSavedStyle(this).isDark
+            isDark = isDark
         )
     }
 
@@ -650,13 +704,21 @@ class InAppNavigationActivity : AppCompatActivity() {
 
     private fun renderVoiceToggle() {
         if (voiceCoach.isMuted) {
-            binding.btnToggleVoice.setBackgroundResource(R.drawable.bg_luxury_glass_pill)
-            binding.btnToggleVoice.setImageResource(R.drawable.ic_volume_off)
-            binding.btnToggleVoice.setColorFilter(ContextCompat.getColor(this, R.color.text_secondary))
+            binding.btnToggleVoice.updateLiquidGlassState(
+                glassBackgroundRes = R.drawable.glass_circle,
+                fallbackBackgroundRes = R.drawable.bg_luxury_glass_pill,
+                overlayColor = Color.TRANSPARENT
+            )
+            binding.ivNavVoiceIcon.setImageResource(R.drawable.ic_volume_off)
+            binding.ivNavVoiceIcon.setColorFilter(ContextCompat.getColor(this, R.color.text_secondary))
         } else {
-            binding.btnToggleVoice.setBackgroundResource(R.drawable.bg_luxury_glass_pill_cyan)
-            binding.btnToggleVoice.setImageResource(R.drawable.ic_volume_on)
-            binding.btnToggleVoice.setColorFilter(ContextCompat.getColor(this, R.color.accent_cyan_glow))
+            binding.btnToggleVoice.updateLiquidGlassState(
+                glassBackgroundRes = R.drawable.glass_circle,
+                fallbackBackgroundRes = R.drawable.bg_luxury_glass_pill_cyan,
+                overlayColor = ContextCompat.getColor(this, R.color.accent_cyan_tint)
+            )
+            binding.ivNavVoiceIcon.setImageResource(R.drawable.ic_volume_on)
+            binding.ivNavVoiceIcon.setColorFilter(ContextCompat.getColor(this, R.color.accent_cyan_glow))
         }
     }
 
@@ -677,11 +739,19 @@ class InAppNavigationActivity : AppCompatActivity() {
             TransitionHelper.animateLayoutChange(binding.btnRecenterNav, 160L)
         }
         if (isCameraFollowing) {
-            binding.btnRecenterNav.setBackgroundResource(R.drawable.bg_luxury_glass_pill)
+            binding.btnRecenterNav.updateLiquidGlassState(
+                glassBackgroundRes = R.drawable.glass_pill,
+                fallbackBackgroundRes = R.drawable.bg_luxury_glass_pill,
+                overlayColor = Color.TRANSPARENT
+            )
             binding.tvRecenterLabel.visibility = View.GONE
             binding.ivRecenterNav.setColorFilter(ContextCompat.getColor(this, R.color.text_secondary))
         } else {
-            binding.btnRecenterNav.setBackgroundResource(R.drawable.bg_luxury_glass_pill_cyan)
+            binding.btnRecenterNav.updateLiquidGlassState(
+                glassBackgroundRes = R.drawable.glass_pill,
+                fallbackBackgroundRes = R.drawable.bg_luxury_glass_pill_cyan,
+                overlayColor = ContextCompat.getColor(this, R.color.accent_cyan_tint)
+            )
             binding.tvRecenterLabel.visibility = View.VISIBLE
             binding.ivRecenterNav.setColorFilter(ContextCompat.getColor(this, R.color.accent_cyan_glow))
         }
@@ -748,6 +818,10 @@ class InAppNavigationActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         binding.navMapView.onResume()
+        val savedStyle = OpenFreeMapStyles.getSavedStyle(this)
+        ThemeManager.applySystemBarIcons(this, !savedStyle.isDark)
+        binding.navTopLiquidBlur.setUseDarkGlass(savedStyle.isDark)
+        setupLiquidGlassUi()
         startLiveLocationUpdates()
         if (!GpsEnforcementHelper.isGpsProviderEnabled(this)) {
             GpsEnforcementHelper.showEnableGpsDialog(

@@ -328,4 +328,13 @@
     <string name="empty_history_desc">Arrivals, snoozes, and cancelled GPS wake trips will appear here for one-tap replay.</string>
     <string name="cd_open_alarms">Open GPS Wake Alarms page</string>
     <string name="cd_open_history">Open Trips and History page</string>
+
+    <!-- App Theme & Liquid Glass Blur Settings -->
+    <string name="settings_section_theme">App Theme</string>
+    <string name="settings_theme_subtitle">Switch between Night Liquid Glass, Google Maps Day mode, or follow system</string>
+    <string name="theme_dark">Night</string>
+    <string name="theme_light">Day</string>
+    <string name="theme_system">Auto</string>
+    <string name="settings_liquid_glass_title">Liquid Glass Blur</string>
+    <string name="settings_liquid_glass_subtitle">Real-time frosted backdrop blur across floating bars, cards, and sheets</string>
 </resources>

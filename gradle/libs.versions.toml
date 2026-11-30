@@ -32,6 +32,7 @@ maplibre = "11.11.0"
 robolectric = "4.16.1"
 secretsGradlePlugin = "2.0.1"
 googleServices = "4.5.0"
+blurview = "version-4.0.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -62,6 +63,7 @@ moshi-kotlin = { group = "com.squareup.moshi", name = "moshi-kotlin", version.re
 moshi-kotlin-codegen = { group = "com.squareup.moshi", name = "moshi-kotlin-codegen", version.ref = "moshiKotlinCodegen" }
 maplibre-android-sdk = { group = "org.maplibre.gl", name = "android-sdk", version.ref = "maplibre" }
 robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }
+dimezis-blurview = { group = "com.github.Dimezis", name = "BlurView", version.ref = "blurview" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

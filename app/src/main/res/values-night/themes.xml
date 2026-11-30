@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.PinWake" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/accent_cyan</item>
+        <item name="colorOnPrimary">@color/text_on_accent</item>
+        <item name="colorPrimaryContainer">@color/accent_cyan_tint</item>
+        <item name="colorOnPrimaryContainer">@color/accent_cyan_glow</item>
+        <item name="colorSecondary">@color/accent_emerald</item>
+        <item name="colorOnSecondary">@color/text_on_accent</item>
+        <item name="colorSecondaryContainer">@color/accent_emerald_tint</item>
+        <item name="colorOnSecondaryContainer">@color/accent_emerald</item>
+        <item name="colorError">@color/accent_rose</item>
+        <item name="colorOnError">@color/white</item>
+        <item name="android:colorBackground">@color/bg_midnight</item>
+        <item name="colorSurface">@color/bg_surface_deep</item>
+        <item name="colorSurfaceVariant">@color/bg_surface_elevated</item>
+        <item name="colorOnSurface">@color/text_primary</item>
+        <item name="colorOnSurfaceVariant">@color/text_secondary</item>
+        <item name="colorOutline">@color/glass_stroke_subtle</item>
+
+        <item name="android:windowBackground">@color/bg_midnight</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowDrawsSystemBarBackgrounds">true</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:forceDarkAllowed">false</item>
+        <item name="android:fontFamily">@font/plus_jakarta_sans</item>
+        <item name="fontFamily">@font/plus_jakarta_sans</item>
+        <item name="android:windowAnimationStyle">@style/PinWake.ActivityAnimations</item>
+    </style>
+
+    <style name="Theme.PinWake.Alarm" parent="Theme.PinWake">
+        <item name="android:windowBackground">@color/bg_midnight</item>
+        <item name="android:windowShowWallpaper">false</item>
+        <item name="android:windowFullscreen">false</item>
+    </style>
+</resources>

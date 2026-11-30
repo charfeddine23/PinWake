@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ripple xmlns:android="http://schemas.android.com/apk/res/android"
-    android:color="#33F59E0B">
+    android:color="@color/ripple_glass_amber">
     <item>
         <shape android:shape="rectangle">
             <gradient
                 android:angle="135"
-                android:endColor="#E6121622"
-                android:startColor="#EB1D1A21"
+                android:endColor="@color/glass_snooze_end"
+                android:startColor="@color/glass_snooze_start"
                 android:type="linear" />
             <corners android:radius="18dp" />
             <stroke

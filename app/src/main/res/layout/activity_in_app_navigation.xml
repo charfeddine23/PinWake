@@ -9,15 +9,33 @@
     android:layoutDirection="ltr"
     tools:context=".ui.nav.InAppNavigationActivity">
 
-    <!-- Full-Screen Navigation Map Canvas -->
-    <org.maplibre.android.maps.MapView
-        android:id="@+id/navMapView"
+    <!-- Full-Screen Navigation Map Canvas inside BlurTarget -->
+    <eightbitlab.com.blurview.BlurTarget
+        android:id="@+id/blurTargetNav"
         android:layout_width="0dp"
         android:layout_height="0dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:layout_constraintTop_toTopOf="parent">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <org.maplibre.android.maps.MapView
+                android:id="@+id/navMapView"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                app:maplibre_renderTextureMode="true" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="120dp"
+                android:layout_gravity="bottom"
+                android:background="@drawable/bg_map_scrim_bottom" />
+        </FrameLayout>
+    </eightbitlab.com.blurview.BlurTarget>
 
     <!-- Top Edge Liquid Glass Scrim -->
     <com.example.ui.widget.LiquidGlassTopFadeView
@@ -29,25 +47,15 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
-    <View
-        android:layout_width="0dp"
-        android:layout_height="120dp"
-        android:background="@drawable/bg_map_scrim_bottom"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent" />
-
     <!-- Top Turn-by-Turn Maneuver Banner -->
-    <LinearLayout
+    <eightbitlab.com.blurview.BlurView
         android:id="@+id/cardManeuverHud"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="14dp"
         android:layout_marginTop="12dp"
-        android:background="@drawable/bg_liquid_glass_search"
+        android:background="@drawable/glass_card"
         android:elevation="10dp"
-        android:orientation="vertical"
-        android:padding="14dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
@@ -55,8 +63,14 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="vertical"
+            android:padding="14dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
             <ImageButton
                 android:id="@+id/btnNavBack"
@@ -184,7 +198,8 @@
                 android:textStyle="bold"
                 tools:text="Then: Turn right onto Didouche Mourad" />
         </LinearLayout>
-    </LinearLayout>
+        </LinearLayout>
+    </eightbitlab.com.blurview.BlurView>
 
     <!-- Right-Side Floating Navigation Controls (Profile, Voice, Recenter) -->
     <LinearLayout
@@ -199,100 +214,123 @@
         app:layout_constraintBottom_toTopOf="@+id/cardNavBottomHud"
         app:layout_constraintEnd_toEndOf="parent">
 
-        <LinearLayout
+        <eightbitlab.com.blurview.BlurView
             android:id="@+id/btnToggleProfile"
             android:layout_width="wrap_content"
             android:layout_height="48dp"
             android:layout_marginBottom="10dp"
-            android:background="@drawable/bg_luxury_glass_pill"
+            android:background="@drawable/glass_pill"
             android:clickable="true"
             android:contentDescription="@string/cd_nav_profile_toggle"
-            android:focusable="true"
-            android:gravity="center"
-            android:minWidth="48dp"
-            android:orientation="horizontal"
-            android:paddingHorizontal="13dp">
+            android:focusable="true">
 
-            <ImageView
-                android:id="@+id/ivNavProfileIcon"
-                android:layout_width="18dp"
-                android:layout_height="18dp"
-                android:contentDescription="@null"
-                android:src="@drawable/ic_directions_car"
-                app:tint="@color/accent_cyan_glow" />
-
-            <TextView
-                android:id="@+id/tvNavProfileLabel"
+            <LinearLayout
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:text="@string/nav_profile_driving"
-                android:textColor="@color/text_primary"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-        </LinearLayout>
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:minWidth="48dp"
+                android:orientation="horizontal"
+                android:paddingHorizontal="13dp">
 
-        <ImageButton
+                <ImageView
+                    android:id="@+id/ivNavProfileIcon"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_directions_car"
+                    app:tint="@color/accent_cyan_glow" />
+
+                <TextView
+                    android:id="@+id/tvNavProfileLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:text="@string/nav_profile_driving"
+                    android:textColor="@color/text_primary"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </eightbitlab.com.blurview.BlurView>
+
+        <eightbitlab.com.blurview.BlurView
             android:id="@+id/btnToggleVoice"
             android:layout_width="50dp"
             android:layout_height="50dp"
             android:layout_marginBottom="10dp"
-            android:background="@drawable/bg_luxury_glass_pill_cyan"
+            android:background="@drawable/glass_circle"
+            android:clickable="true"
             android:contentDescription="@string/cd_nav_voice_toggle"
-            android:padding="13dp"
-            android:scaleType="centerInside"
-            android:src="@drawable/ic_volume_on"
-            app:tint="@color/accent_cyan_glow" />
+            android:focusable="true">
 
-        <LinearLayout
+            <ImageView
+                android:id="@+id/ivNavVoiceIcon"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="center"
+                android:contentDescription="@string/cd_nav_voice_toggle"
+                android:src="@drawable/ic_volume_on"
+                app:tint="@color/accent_cyan_glow" />
+        </eightbitlab.com.blurview.BlurView>
+
+        <eightbitlab.com.blurview.BlurView
             android:id="@+id/btnRecenterNav"
             android:layout_width="wrap_content"
             android:layout_height="50dp"
-            android:background="@drawable/bg_luxury_glass_pill_cyan"
+            android:background="@drawable/glass_pill"
             android:clickable="true"
             android:contentDescription="@string/cd_nav_recenter"
-            android:focusable="true"
-            android:gravity="center"
-            android:minWidth="50dp"
-            android:orientation="horizontal"
-            android:paddingHorizontal="13dp">
+            android:focusable="true">
 
-            <ImageView
-                android:id="@+id/ivRecenterNav"
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:contentDescription="@null"
-                android:src="@drawable/ic_my_location"
-                app:tint="@color/accent_cyan_glow" />
-
-            <TextView
-                android:id="@+id/tvRecenterLabel"
+            <LinearLayout
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:text="@string/nav_recenter"
-                android:textColor="@color/accent_cyan_glow"
-                android:textSize="12sp"
-                android:textStyle="bold"
-                android:visibility="gone"
-                tools:visibility="visible" />
-        </LinearLayout>
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:minWidth="50dp"
+                android:orientation="horizontal"
+                android:paddingHorizontal="13dp">
+
+                <ImageView
+                    android:id="@+id/ivRecenterNav"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_my_location"
+                    app:tint="@color/accent_cyan_glow" />
+
+                <TextView
+                    android:id="@+id/tvRecenterLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:text="@string/nav_recenter"
+                    android:textColor="@color/accent_cyan_glow"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:visibility="gone"
+                    tools:visibility="visible" />
+            </LinearLayout>
+        </eightbitlab.com.blurview.BlurView>
     </LinearLayout>
 
     <!-- Bottom Liquid Glass Telemetry & Wake Control HUD -->
-    <LinearLayout
+    <eightbitlab.com.blurview.BlurView
         android:id="@+id/cardNavBottomHud"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:background="@drawable/bg_liquid_glass_sheet"
+        android:background="@drawable/glass_sheet"
         android:elevation="12dp"
-        android:orientation="vertical"
-        android:paddingHorizontal="18dp"
-        android:paddingTop="14dp"
-        android:paddingBottom="18dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent">
+
+        <LinearLayout
+            android:id="@+id/navBottomHudContent"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="18dp"
+            android:paddingTop="14dp"
+            android:paddingBottom="18dp">
 
         <!-- ETA, Clock Arrival, Distance & Speed Row -->
         <LinearLayout
@@ -464,6 +502,7 @@
                     tools:text="Wake Armed · 500 m" />
             </LinearLayout>
         </LinearLayout>
-    </LinearLayout>
+        </LinearLayout>
+    </eightbitlab.com.blurview.BlurView>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

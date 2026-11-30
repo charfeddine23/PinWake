@@ -34,7 +34,9 @@ import com.example.util.GpsEnforcementHelper
 import com.example.util.NavigationAssistHelper
 import com.example.util.PermissionHelper
 import com.example.util.ShareTripHelper
+import com.example.util.ThemeManager
 import com.example.util.TransitionHelper
+import com.example.util.setupLiquidGlass
 import kotlinx.coroutines.launch
 
 class AlarmsActivity : AppCompatActivity() {
@@ -79,6 +81,7 @@ class AlarmsActivity : AppCompatActivity() {
         enableEdgeToEdge()
         binding = ActivityAlarmsBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        ThemeManager.applySystemBarIcons(this)
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -87,9 +90,24 @@ class AlarmsActivity : AppCompatActivity() {
         })
 
         applyInsets()
+        setupLiquidGlassUi()
         setupRecyclerView()
         setupControls()
         observeUiState()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        ThemeManager.applySystemBarIcons(this)
+        setupLiquidGlassUi()
+    }
+
+    private fun setupLiquidGlassUi() {
+        binding.alarmsTopBar.setupLiquidGlass(
+            blurTarget = binding.blurTargetAlarms,
+            glassBackgroundRes = R.drawable.glass_header_bar,
+            fallbackBackgroundRes = R.drawable.glass_header_bar_fallback
+        )
     }
 
     private fun applyInsets() {

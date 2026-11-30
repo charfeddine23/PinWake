@@ -9,67 +9,79 @@
     android:layoutDirection="ltr"
     tools:context=".MainActivity">
 
-    <!-- Full-Screen Map Backdrop (Expands 100% when sheet is pulled down) -->
-    <FrameLayout
-        android:id="@+id/mapHeroContainer"
+    <!-- Full-Screen Map Backdrop inside BlurTarget (Expands 100% when sheet is pulled down) -->
+    <eightbitlab.com.blurview.BlurTarget
+        android:id="@+id/blurTargetMain"
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
-        <org.maplibre.android.maps.MapView
-            android:id="@+id/dashboardMapView"
+        <FrameLayout
+            android:id="@+id/mapHeroContainer"
             android:layout_width="match_parent"
-            android:layout_height="match_parent" />
+            android:layout_height="match_parent">
 
-        <!-- Bottom Atmospheric Scrim (Fades out in Full Map Mode) -->
-        <View
-            android:id="@+id/mapScrimBottom"
-            android:layout_width="match_parent"
-            android:layout_height="112dp"
-            android:layout_gravity="bottom"
-            android:background="@drawable/bg_map_scrim_bottom" />
+            <org.maplibre.android.maps.MapView
+                android:id="@+id/dashboardMapView"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                app:maplibre_renderTextureMode="true" />
 
-        <!-- Hero Overlay: Tap to open Picker or Pull Down for Full-Screen Map -->
-        <View
-            android:id="@+id/btnMapHeroTap"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:clickable="true"
-            android:contentDescription="@string/btn_new_alarm"
-            android:focusable="true" />
-    </FrameLayout>
+            <!-- Bottom Atmospheric Scrim (Fades out in Full Map Mode) -->
+            <View
+                android:id="@+id/mapScrimBottom"
+                android:layout_width="match_parent"
+                android:layout_height="112dp"
+                android:layout_gravity="bottom"
+                android:background="@drawable/bg_map_scrim_bottom" />
+
+            <!-- Hero Overlay: Tap to open Picker or Pull Down for Full-Screen Map -->
+            <View
+                android:id="@+id/btnMapHeroTap"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clickable="true"
+                android:contentDescription="@string/btn_new_alarm"
+                android:focusable="true" />
+        </FrameLayout>
+    </eightbitlab.com.blurview.BlurTarget>
 
     <!-- Live Radar Pill anchored dynamically above Sheet Edge (Shown only during active tracking) -->
-    <LinearLayout
+    <eightbitlab.com.blurview.BlurView
         android:id="@+id/pillLiveRadar"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="top|start"
         android:layout_marginStart="20dp"
-        android:background="@drawable/bg_liquid_glass_pill"
+        android:background="@drawable/glass_pill"
         android:elevation="6dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingHorizontal="12dp"
-        android:paddingVertical="6dp"
         android:visibility="invisible">
 
-        <View
-            android:id="@+id/viewHeroRadarDot"
-            android:layout_width="8dp"
-            android:layout_height="8dp"
-            android:background="@drawable/bg_badge_emerald" />
-
-        <TextView
-            android:id="@+id/tvHeroRadarText"
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="7dp"
-            android:text="@string/hero_live_radar"
-            android:textAppearance="@style/TextAppearance.PinWake.Mono"
-            android:textColor="@color/text_primary"
-            android:textSize="10sp"
-            android:textStyle="bold" />
-    </LinearLayout>
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="6dp">
+
+            <View
+                android:id="@+id/viewHeroRadarDot"
+                android:layout_width="8dp"
+                android:layout_height="8dp"
+                android:background="@drawable/bg_badge_emerald" />
+
+            <TextView
+                android:id="@+id/tvHeroRadarText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="7dp"
+                android:text="@string/hero_live_radar"
+                android:textAppearance="@style/TextAppearance.PinWake.Mono"
+                android:textColor="@color/text_primary"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </eightbitlab.com.blurview.BlurView>
 
     <!-- Top Fade-to-Blur Liquid Glass Canopy -->
     <com.example.ui.widget.LiquidGlassTopFadeView
@@ -92,100 +104,105 @@
         android:paddingTop="12dp"
         android:paddingBottom="8dp">
 
-        <LinearLayout
+        <eightbitlab.com.blurview.BlurView
             android:id="@+id/pillBrandHeader"
             android:layout_width="wrap_content"
             android:layout_height="48dp"
-            android:background="@drawable/bg_luxury_glass_pill"
+            android:background="@drawable/glass_pill"
             android:clickable="false"
             android:elevation="6dp"
-            android:focusable="false"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="6dp"
-            android:paddingEnd="15dp">
+            android:focusable="false">
 
-            <FrameLayout
-                android:id="@+id/brandLeadingSlot"
-                android:layout_width="36dp"
-                android:layout_height="36dp">
-
-                <ImageView
-                    android:id="@+id/ivBrandLogo"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:layout_gravity="center"
-                    android:background="@drawable/bg_icon_circle_dark"
-                    android:contentDescription="@string/app_name"
-                    android:padding="6dp"
-                    android:src="@drawable/ic_pin_wake" />
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="6dp"
+                android:paddingEnd="15dp">
 
                 <FrameLayout
-                    android:id="@+id/layoutBrandUpdateSlot"
+                    android:id="@+id/brandLeadingSlot"
                     android:layout_width="36dp"
-                    android:layout_height="36dp"
-                    android:layout_gravity="center"
-                    android:visibility="gone">
+                    android:layout_height="36dp">
 
                     <ImageView
-                        android:id="@+id/ivBrandUpdateArrow"
+                        android:id="@+id/ivBrandLogo"
                         android:layout_width="32dp"
                         android:layout_height="32dp"
                         android:layout_gravity="center"
                         android:background="@drawable/bg_icon_circle_dark"
-                        android:contentDescription="@string/cd_update_ready_arrow"
-                        android:padding="7dp"
-                        android:src="@drawable/ic_download_arrow"
-                        app:tint="@color/accent_cyan_glow" />
+                        android:contentDescription="@string/app_name"
+                        android:padding="6dp"
+                        android:src="@drawable/ic_pin_wake" />
 
-                    <ProgressBar
-                        android:id="@+id/progressBrandUpdate"
-                        style="?android:attr/progressBarStyleSmall"
+                    <FrameLayout
+                        android:id="@+id/layoutBrandUpdateSlot"
                         android:layout_width="36dp"
                         android:layout_height="36dp"
                         android:layout_gravity="center"
-                        android:indeterminate="true"
-                        android:indeterminateTint="@color/accent_cyan"
-                        android:visibility="gone" />
+                        android:visibility="gone">
+
+                        <ImageView
+                            android:id="@+id/ivBrandUpdateArrow"
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:layout_gravity="center"
+                            android:background="@drawable/bg_icon_circle_dark"
+                            android:contentDescription="@string/cd_update_ready_arrow"
+                            android:padding="7dp"
+                            android:src="@drawable/ic_download_arrow"
+                            app:tint="@color/accent_cyan_glow" />
+
+                        <ProgressBar
+                            android:id="@+id/progressBrandUpdate"
+                            style="?android:attr/progressBarStyleSmall"
+                            android:layout_width="36dp"
+                            android:layout_height="36dp"
+                            android:layout_gravity="center"
+                            android:indeterminate="true"
+                            android:indeterminateTint="@color/accent_cyan"
+                            android:visibility="gone" />
+                    </FrameLayout>
                 </FrameLayout>
-            </FrameLayout>
 
-            <TextView
-                android:id="@+id/tvBrandName"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:letterSpacing="0.01"
-                android:text="@string/app_name"
-                android:textAppearance="@style/TextAppearance.PinWake.Title"
-                android:textSize="16sp"
-                android:textStyle="bold" />
+                <TextView
+                    android:id="@+id/tvBrandName"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:letterSpacing="0.01"
+                    android:text="@string/app_name"
+                    android:textAppearance="@style/TextAppearance.PinWake.Title"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
 
-            <TextView
-                android:id="@+id/tvTopVersionBadge"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:background="@drawable/bg_badge_cyan"
-                android:paddingHorizontal="7dp"
-                android:paddingVertical="2dp"
-                android:textAppearance="@style/TextAppearance.PinWake.Mono"
-                android:textColor="@color/accent_cyan_glow"
-                android:textSize="10sp"
-                android:textStyle="bold"
-                tools:text="v1.0.11" />
-        </LinearLayout>
+                <TextView
+                    android:id="@+id/tvTopVersionBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_badge_cyan"
+                    android:paddingHorizontal="7dp"
+                    android:paddingVertical="2dp"
+                    android:textAppearance="@style/TextAppearance.PinWake.Mono"
+                    android:textColor="@color/accent_cyan_glow"
+                    android:textSize="10sp"
+                    android:textStyle="bold"
+                    tools:text="v1.0.11" />
+            </LinearLayout>
+        </eightbitlab.com.blurview.BlurView>
 
         <View
             android:layout_width="0dp"
             android:layout_height="0dp"
             android:layout_weight="1" />
 
-        <FrameLayout
+        <eightbitlab.com.blurview.BlurView
             android:id="@+id/btnSettings"
             android:layout_width="48dp"
             android:layout_height="48dp"
-            android:background="@drawable/bg_luxury_glass_pill"
+            android:background="@drawable/glass_circle"
             android:clickable="true"
             android:contentDescription="@string/cd_settings"
             android:elevation="6dp"
@@ -207,9 +224,8 @@
                 android:layout_marginTop="9dp"
                 android:layout_marginEnd="9dp"
                 android:background="@drawable/bg_badge_emerald"
-                android:visibility="gone"
-                tools:visibility="visible" />
-        </FrameLayout>
+                android:visibility="visible" />
+        </eightbitlab.com.blurview.BlurView>
     </LinearLayout>
 
     <!-- Draggable Mobility Bottom Sheet (Pull down to leave only "Where are you heading?") -->
@@ -217,27 +233,33 @@
         android:id="@+id/scrollDashboard"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@drawable/bg_liquid_glass_sheet"
+        android:background="@android:color/transparent"
         android:clipChildren="false"
         android:clipToPadding="false"
         android:elevation="8dp"
         android:fillViewport="false"
-        android:paddingBottom="28dp"
         app:behavior_fitToContents="true"
         app:behavior_hideable="false"
         app:behavior_peekHeight="116dp"
         app:behavior_skipCollapsed="false"
         app:layout_behavior="com.google.android.material.bottomsheet.BottomSheetBehavior">
 
-        <LinearLayout
-            android:id="@+id/contentContainer"
+        <eightbitlab.com.blurview.BlurView
+            android:id="@+id/blurDashboardSheet"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:clipChildren="false"
-            android:clipToPadding="false"
-            android:orientation="vertical"
-            android:paddingHorizontal="20dp"
-            android:paddingTop="2dp">
+            android:background="@drawable/glass_sheet">
+
+            <LinearLayout
+                android:id="@+id/contentContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:orientation="vertical"
+                android:paddingHorizontal="20dp"
+                android:paddingTop="2dp"
+                android:paddingBottom="28dp">
 
             <!-- Drag Handle (Tap or drag down for Full Map Mode) -->
             <FrameLayout
@@ -507,6 +529,23 @@
                         android:text="@string/fav_tap_to_pin"
                         android:textColor="@color/text_secondary"
                         android:textSize="11sp" />
+
+                    <TextView
+                        android:id="@+id/tvFavHomeRadius"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:background="@drawable/bg_badge_cyan"
+                        android:maxLines="1"
+                        android:paddingHorizontal="7dp"
+                        android:paddingVertical="1dp"
+                        android:textAppearance="@style/TextAppearance.PinWake.Mono"
+                        android:textColor="@color/accent_cyan_glow"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:visibility="gone"
+                        tools:text="500 m"
+                        tools:visibility="visible" />
                 </LinearLayout>
 
                 <!-- Work Quick Card -->
@@ -553,6 +592,23 @@
                         android:text="@string/fav_tap_to_pin"
                         android:textColor="@color/text_secondary"
                         android:textSize="11sp" />
+
+                    <TextView
+                        android:id="@+id/tvFavWorkRadius"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:background="@drawable/bg_badge_cyan"
+                        android:maxLines="1"
+                        android:paddingHorizontal="7dp"
+                        android:paddingVertical="1dp"
+                        android:textAppearance="@style/TextAppearance.PinWake.Mono"
+                        android:textColor="@color/accent_cyan_glow"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:visibility="gone"
+                        tools:text="500 m"
+                        tools:visibility="visible" />
                 </LinearLayout>
 
                 <!-- Pin New Alarm Quick Card (Moved from FAB into 3rd slot) -->
@@ -764,6 +820,7 @@
             </LinearLayout>
 
         </LinearLayout>
+        </eightbitlab.com.blurview.BlurView>
     </androidx.core.widget.NestedScrollView>
 
     <!-- Full-Map Quick Stacked Dock (Top: My Location, Middle: Work, Bottom: Home) -->
@@ -783,113 +840,130 @@
         tools:visibility="visible">
 
         <!-- Current GPS Location Button (above Work) -->
-        <ImageButton
+        <eightbitlab.com.blurview.BlurView
             android:id="@+id/btnMyLocationFullMap"
             android:layout_width="50dp"
             android:layout_height="50dp"
-            android:background="@drawable/bg_luxury_glass_pill"
+            android:background="@drawable/glass_circle"
+            android:clickable="true"
             android:contentDescription="@string/map_current_location_cd"
             android:elevation="8dp"
-            android:padding="13dp"
-            android:scaleType="centerInside"
-            android:src="@drawable/ic_my_location"
-            app:tint="@color/accent_cyan_glow" />
+            android:focusable="true">
+
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="center"
+                android:contentDescription="@string/map_current_location_cd"
+                android:src="@drawable/ic_my_location"
+                app:tint="@color/accent_cyan_glow" />
+        </eightbitlab.com.blurview.BlurView>
 
         <!-- Work Quick Fly-To Pill -->
-        <LinearLayout
+        <eightbitlab.com.blurview.BlurView
             android:id="@+id/btnQuickWorkFullMap"
             android:layout_width="wrap_content"
             android:layout_height="48dp"
             android:layout_marginTop="12dp"
-            android:background="@drawable/bg_luxury_glass_pill"
+            android:background="@drawable/glass_pill"
             android:clickable="true"
             android:contentDescription="@string/fav_work"
             android:elevation="8dp"
-            android:focusable="true"
-            android:gravity="center_vertical"
-            android:minWidth="136dp"
-            android:orientation="horizontal"
-            android:paddingStart="8dp"
-            android:paddingEnd="14dp">
+            android:focusable="true">
 
-            <ImageView
-                android:id="@+id/ivQuickWorkFullMap"
-                android:layout_width="30dp"
-                android:layout_height="30dp"
-                android:background="@drawable/bg_icon_circle_dark"
-                android:contentDescription="@string/fav_work"
-                android:padding="6dp"
-                android:src="@drawable/ic_work"
-                app:tint="@color/accent_amber" />
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical"
+                android:minWidth="136dp"
+                android:orientation="horizontal"
+                android:paddingStart="8dp"
+                android:paddingEnd="14dp">
 
-            <TextView
-                android:id="@+id/tvQuickWorkFullMap"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
-                android:layout_marginEnd="8dp"
-                android:layout_weight="1"
-                android:text="@string/fav_work"
-                android:textAppearance="@style/TextAppearance.PinWake.Title"
-                android:textColor="@color/text_primary"
-                android:textSize="13sp"
-                android:textStyle="bold" />
+                <ImageView
+                    android:id="@+id/ivQuickWorkFullMap"
+                    android:layout_width="30dp"
+                    android:layout_height="30dp"
+                    android:background="@drawable/bg_icon_circle_dark"
+                    android:contentDescription="@string/fav_work"
+                    android:padding="6dp"
+                    android:src="@drawable/ic_work"
+                    app:tint="@color/accent_amber" />
 
-            <View
-                android:id="@+id/dotQuickWorkFullMap"
-                android:layout_width="8dp"
-                android:layout_height="8dp"
-                android:alpha="0.45"
-                android:background="@drawable/bg_badge_cyan" />
-        </LinearLayout>
+                <TextView
+                    android:id="@+id/tvQuickWorkFullMap"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_marginEnd="8dp"
+                    android:layout_weight="1"
+                    android:text="@string/fav_work"
+                    android:textAppearance="@style/TextAppearance.PinWake.Title"
+                    android:textColor="@color/text_primary"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <View
+                    android:id="@+id/dotQuickWorkFullMap"
+                    android:layout_width="8dp"
+                    android:layout_height="8dp"
+                    android:alpha="0.45"
+                    android:background="@drawable/bg_badge_cyan" />
+            </LinearLayout>
+        </eightbitlab.com.blurview.BlurView>
 
         <!-- Home Quick Fly-To Pill -->
-        <LinearLayout
+        <eightbitlab.com.blurview.BlurView
             android:id="@+id/btnQuickHomeFullMap"
             android:layout_width="wrap_content"
             android:layout_height="48dp"
             android:layout_marginTop="10dp"
-            android:background="@drawable/bg_luxury_glass_pill"
+            android:background="@drawable/glass_pill"
             android:clickable="true"
             android:contentDescription="@string/fav_home"
             android:elevation="8dp"
-            android:focusable="true"
-            android:gravity="center_vertical"
-            android:minWidth="136dp"
-            android:orientation="horizontal"
-            android:paddingStart="8dp"
-            android:paddingEnd="14dp">
+            android:focusable="true">
 
-            <ImageView
-                android:id="@+id/ivQuickHomeFullMap"
-                android:layout_width="30dp"
-                android:layout_height="30dp"
-                android:background="@drawable/bg_icon_circle_dark"
-                android:contentDescription="@string/fav_home"
-                android:padding="6dp"
-                android:src="@drawable/ic_home"
-                app:tint="@color/accent_emerald" />
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical"
+                android:minWidth="136dp"
+                android:orientation="horizontal"
+                android:paddingStart="8dp"
+                android:paddingEnd="14dp">
 
-            <TextView
-                android:id="@+id/tvQuickHomeFullMap"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
-                android:layout_marginEnd="8dp"
-                android:layout_weight="1"
-                android:text="@string/fav_home"
-                android:textAppearance="@style/TextAppearance.PinWake.Title"
-                android:textColor="@color/text_primary"
-                android:textSize="13sp"
-                android:textStyle="bold" />
+                <ImageView
+                    android:id="@+id/ivQuickHomeFullMap"
+                    android:layout_width="30dp"
+                    android:layout_height="30dp"
+                    android:background="@drawable/bg_icon_circle_dark"
+                    android:contentDescription="@string/fav_home"
+                    android:padding="6dp"
+                    android:src="@drawable/ic_home"
+                    app:tint="@color/accent_emerald" />
 
-            <View
-                android:id="@+id/dotQuickHomeFullMap"
-                android:layout_width="8dp"
-                android:layout_height="8dp"
-                android:alpha="0.45"
-                android:background="@drawable/bg_badge_emerald" />
-        </LinearLayout>
+                <TextView
+                    android:id="@+id/tvQuickHomeFullMap"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_marginEnd="8dp"
+                    android:layout_weight="1"
+                    android:text="@string/fav_home"
+                    android:textAppearance="@style/TextAppearance.PinWake.Title"
+                    android:textColor="@color/text_primary"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <View
+                    android:id="@+id/dotQuickHomeFullMap"
+                    android:layout_width="8dp"
+                    android:layout_height="8dp"
+                    android:alpha="0.45"
+                    android:background="@drawable/bg_badge_emerald" />
+            </LinearLayout>
+        </eightbitlab.com.blurview.BlurView>
     </LinearLayout>
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

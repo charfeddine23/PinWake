@@ -71,7 +71,11 @@ import com.example.util.OpenFreeMapStyles
 import com.example.util.PermissionHelper
 import com.example.util.PreAlertPreferences
 import com.example.util.SafeMapLocationEngine
+import com.example.util.ThemeManager
 import com.example.util.TransitionHelper
+import com.example.util.setupLiquidGlass
+import com.example.util.updateLiquidGlassState
+import eightbitlab.com.blurview.BlurView
 import kotlinx.coroutines.launch
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
@@ -207,6 +211,10 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        val initialStyle = OpenFreeMapStyles.getSavedStyle(this)
+        ThemeManager.applySystemBarIcons(this, !initialStyle.isDark)
+        binding.topLiquidGlassBlur.setUseDarkGlass(initialStyle.isDark)
+
         binding.dashboardMapView.onCreate(savedInstanceState)
 
         onBackPressedDispatcher.addCallback(this, restoreSheetBackCallback)
@@ -214,6 +222,7 @@ class MainActivity : AppCompatActivity() {
             getString(R.string.update_pill_version, BuildConfig.VERSION_NAME)
         setupBottomSheet(savedInstanceState == null)
         applyEdgeToEdgeInsets()
+        setupLiquidGlassUi()
         setupHeroMap()
         setupClicks()
         observeDashboard()
@@ -296,6 +305,7 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         isResumedForNavAssist = true
         binding.dashboardMapView.onResume()
+        setupLiquidGlassUi()
         refreshSettingsAttentionDot()
         syncTrackingServiceIfPossible()
         renderTelemetryBanner(viewModel.uiState.value)
@@ -304,22 +314,68 @@ class MainActivity : AppCompatActivity() {
 
         val savedStyle = OpenFreeMapStyles.getSavedStyle(this)
         val saved3d = OpenFreeMapStyles.is3dBuildingsEnabled(this)
+        ThemeManager.applySystemBarIcons(this, !savedStyle.isDark)
+        binding.topLiquidGlassBlur.setUseDarkGlass(savedStyle.isDark)
+
         val map = heroMap
         val currentStyle = map?.style
-        if (map != null && currentStyle != null && currentStyle.isFullyLoaded &&
-            (loadedHeroStyle != savedStyle || loadedHero3dState != saved3d)
-        ) {
-            loadedHeroStyle = savedStyle
-            loadedHero3dState = saved3d
-            MapStyleHelper.applyGoogleNavigationStyling(
-                style = currentStyle,
-                mode = savedStyle,
-                enable3dBuildings = saved3d
-            )
-            updateHeroMapViewport(viewModel.uiState.value, forceRefresh = true)
+        if (map != null && currentStyle != null && currentStyle.isFullyLoaded) {
+            when {
+                loadedHeroStyle != savedStyle -> applyHeroMapStyle(savedStyle)
+                loadedHero3dState != saved3d -> {
+                    loadedHero3dState = saved3d
+                    MapStyleHelper.applyGoogleNavigationStyling(
+                        style = currentStyle,
+                        mode = savedStyle,
+                        enable3dBuildings = saved3d
+                    )
+                    updateHeroMapViewport(viewModel.uiState.value, forceRefresh = true)
+                }
+                else -> updateHeroMapViewport(viewModel.uiState.value)
+            }
         } else {
             updateHeroMapViewport(viewModel.uiState.value)
         }
+    }
+
+    private fun setupLiquidGlassUi() {
+        binding.pillBrandHeader.setupLiquidGlass(
+            blurTarget = binding.blurTargetMain,
+            glassBackgroundRes = R.drawable.glass_pill,
+            fallbackBackgroundRes = R.drawable.glass_pill_fallback
+        )
+        binding.btnSettings.setupLiquidGlass(
+            blurTarget = binding.blurTargetMain,
+            glassBackgroundRes = R.drawable.glass_circle,
+            fallbackBackgroundRes = R.drawable.glass_circle_fallback
+        )
+        binding.pillLiveRadar.setupLiquidGlass(
+            blurTarget = binding.blurTargetMain,
+            glassBackgroundRes = R.drawable.glass_pill,
+            fallbackBackgroundRes = R.drawable.glass_pill_fallback
+        )
+        binding.btnMyLocationFullMap.setupLiquidGlass(
+            blurTarget = binding.blurTargetMain,
+            glassBackgroundRes = R.drawable.glass_circle,
+            fallbackBackgroundRes = R.drawable.glass_circle_fallback
+        )
+        binding.btnQuickWorkFullMap.setupLiquidGlass(
+            blurTarget = binding.blurTargetMain,
+            glassBackgroundRes = R.drawable.glass_pill,
+            fallbackBackgroundRes = R.drawable.glass_pill_fallback
+        )
+        binding.btnQuickHomeFullMap.setupLiquidGlass(
+            blurTarget = binding.blurTargetMain,
+            glassBackgroundRes = R.drawable.glass_pill,
+            fallbackBackgroundRes = R.drawable.glass_pill_fallback
+        )
+        binding.blurDashboardSheet.setupLiquidGlass(
+            blurTarget = binding.blurTargetMain,
+            glassBackgroundRes = R.drawable.glass_sheet,
+            fallbackBackgroundRes = R.drawable.glass_sheet_fallback
+        )
+        renderFullMapQuickDockStates(viewModel.uiState.value)
+        renderBrandUpdateIndicator(viewModel.updateState.value)
     }
 
     override fun onPause() {
@@ -373,7 +429,7 @@ class MainActivity : AppCompatActivity() {
     private fun applyEdgeToEdgeInsets() {
         val density = resources.displayMetrics.density
         val baseTopPad = binding.topFloatingBar.paddingTop
-        val baseScrollBottom = binding.scrollDashboard.paddingBottom
+        val baseSheetContentBottom = binding.contentContainer.paddingBottom
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.rootCoordinator) { _, insets ->
             val sysBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -385,9 +441,9 @@ class MainActivity : AppCompatActivity() {
                 binding.topFloatingBar.updatePadding(top = targetTopPad)
             }
 
-            val targetScrollBottom = baseScrollBottom + sysBars.bottom
-            if (binding.scrollDashboard.paddingBottom != targetScrollBottom) {
-                binding.scrollDashboard.updatePadding(bottom = targetScrollBottom)
+            val targetContentBottom = baseSheetContentBottom + sysBars.bottom
+            if (binding.contentContainer.paddingBottom != targetContentBottom) {
+                binding.contentContainer.updatePadding(bottom = targetContentBottom)
             }
 
             val targetBlurHeight = (94f * density).toInt() + sysBars.top
@@ -621,6 +677,8 @@ class MainActivity : AppCompatActivity() {
         val enable3d = OpenFreeMapStyles.is3dBuildingsEnabled(this)
         loadedHeroStyle = styleOption
         loadedHero3dState = enable3d
+        binding.topLiquidGlassBlur.setUseDarkGlass(styleOption.isDark)
+        ThemeManager.applySystemBarIcons(this, !styleOption.isDark)
 
         map.setStyle(Style.Builder().fromUri(styleOption.styleUrl)) { loadedStyle ->
             if (isDestroyed || isFinishing) return@setStyle
@@ -647,11 +705,16 @@ class MainActivity : AppCompatActivity() {
             ) {
                 return@runCatching
             }
-            val cyanAccent = ContextCompat.getColor(this, R.color.accent_cyan)
+            val isDark = OpenFreeMapStyles.getSavedStyle(this).isDark
+            val puckAccent = if (isDark) {
+                ContextCompat.getColor(this, R.color.accent_cyan)
+            } else {
+                Color.parseColor("#1A73E8")
+            }
             val options = LocationComponentOptions.builder(this)
                 .pulseEnabled(true)
-                .pulseColor(cyanAccent)
-                .foregroundTintColor(cyanAccent)
+                .pulseColor(puckAccent)
+                .foregroundTintColor(puckAccent)
                 .accuracyColor(ContextCompat.getColor(this, R.color.geofence_fill))
                 .build()
 
@@ -705,7 +768,8 @@ class MainActivity : AppCompatActivity() {
                     sourceId = HERO_GEOFENCE_SOURCE_ID,
                     fillLayerId = HERO_GEOFENCE_FILL_ID,
                     lineLayerId = HERO_GEOFENCE_LINE_ID,
-                    features = FeatureCollection.fromFeatures(features)
+                    features = FeatureCollection.fromFeatures(features),
+                    isDark = isDark
                 )
             }
 
@@ -1178,12 +1242,14 @@ class MainActivity : AppCompatActivity() {
         renderQuickFavorite(
             card = binding.cardFavHome,
             statusView = binding.tvFavHomeStatus,
+            radiusView = binding.tvFavHomeRadius,
             favorite = state.homeFavorite,
             category = FavoriteCategory.HOME
         )
         renderQuickFavorite(
             card = binding.cardFavWork,
             statusView = binding.tvFavWorkStatus,
+            radiusView = binding.tvFavWorkRadius,
             favorite = state.workFavorite,
             category = FavoriteCategory.WORK
         )
@@ -1261,6 +1327,7 @@ class MainActivity : AppCompatActivity() {
     private fun renderQuickFavorite(
         card: View,
         statusView: TextView,
+        radiusView: TextView,
         favorite: GeoAlarmEntity?,
         category: FavoriteCategory
     ) {
@@ -1268,19 +1335,26 @@ class MainActivity : AppCompatActivity() {
             card.setBackgroundResource(R.drawable.bg_liquid_glass_card)
             statusView.setText(R.string.fav_tap_to_pin)
             statusView.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
+            radiusView.visibility = View.GONE
             card.setOnClickListener {
                 openMapPicker(defaultCategory = category)
             }
             card.setOnLongClickListener(null)
         } else {
+            radiusView.visibility = View.VISIBLE
+            radiusView.text = DistanceFormatter.formatCompactDistance(favorite.radiusMeters.toFloat())
             if (favorite.isActive) {
                 card.setBackgroundResource(R.drawable.bg_liquid_glass_card_active)
                 statusView.setText(R.string.fav_armed)
                 statusView.setTextColor(ContextCompat.getColor(this, R.color.accent_emerald))
+                radiusView.setBackgroundResource(R.drawable.bg_badge_emerald)
+                radiusView.setTextColor(ContextCompat.getColor(this, R.color.accent_emerald))
             } else {
                 card.setBackgroundResource(R.drawable.bg_liquid_glass_card)
                 statusView.setText(R.string.fav_tap_to_arm)
                 statusView.setTextColor(ContextCompat.getColor(this, R.color.accent_cyan_glow))
+                radiusView.setBackgroundResource(R.drawable.bg_badge_cyan)
+                radiusView.setTextColor(ContextCompat.getColor(this, R.color.accent_cyan_glow))
             }
             card.setOnClickListener {
                 if (category == FavoriteCategory.HOME || category == FavoriteCategory.WORK) {
@@ -1322,14 +1396,18 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun renderFullMapQuickButton(
-        button: View,
+        button: BlurView,
         labelView: TextView,
         dotView: View,
         favorite: GeoAlarmEntity?,
         category: FavoriteCategory
     ) {
         if (favorite == null) {
-            button.setBackgroundResource(R.drawable.bg_luxury_glass_pill)
+            button.updateLiquidGlassState(
+                glassBackgroundRes = R.drawable.glass_pill,
+                fallbackBackgroundRes = R.drawable.bg_luxury_glass_pill,
+                overlayColor = Color.TRANSPARENT
+            )
             labelView.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
             dotView.setBackgroundResource(
                 if (category == FavoriteCategory.HOME) R.drawable.bg_badge_emerald
@@ -1344,12 +1422,20 @@ class MainActivity : AppCompatActivity() {
             val isNavSelected = selectedQuickNavCategory == category
             val isHighlighted = favorite.isActive || favorite.id == focusedPlaceLockId || isNavSelected
             if (isHighlighted) {
-                button.setBackgroundResource(R.drawable.bg_luxury_glass_pill_active)
+                button.updateLiquidGlassState(
+                    glassBackgroundRes = R.drawable.glass_pill,
+                    fallbackBackgroundRes = R.drawable.bg_luxury_glass_pill_active,
+                    overlayColor = ContextCompat.getColor(this, R.color.accent_emerald_tint)
+                )
                 labelView.setTextColor(ContextCompat.getColor(this, R.color.accent_emerald))
                 dotView.setBackgroundResource(R.drawable.bg_badge_emerald)
                 dotView.alpha = 1f
             } else {
-                button.setBackgroundResource(R.drawable.bg_luxury_glass_pill)
+                button.updateLiquidGlassState(
+                    glassBackgroundRes = R.drawable.glass_pill,
+                    fallbackBackgroundRes = R.drawable.bg_luxury_glass_pill,
+                    overlayColor = Color.TRANSPARENT
+                )
                 labelView.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
                 dotView.setBackgroundResource(
                     if (category == FavoriteCategory.HOME) R.drawable.bg_badge_emerald
@@ -1417,7 +1503,8 @@ class MainActivity : AppCompatActivity() {
                     toLat = null,
                     toLon = null,
                     visible = false,
-                    belowLayerId = HERO_SAVED_PLACES_HALO_ID
+                    belowLayerId = HERO_SAVED_PLACES_HALO_ID,
+                    isDark = OpenFreeMapStyles.getSavedStyle(this).isDark
                 )
             }
 
@@ -1546,7 +1633,8 @@ class MainActivity : AppCompatActivity() {
                 toLat = targetAlarm.latitude,
                 toLon = targetAlarm.longitude,
                 visible = true,
-                belowLayerId = HERO_SAVED_PLACES_HALO_ID
+                belowLayerId = HERO_SAVED_PLACES_HALO_ID,
+                isDark = OpenFreeMapStyles.getSavedStyle(this).isDark
             )
         }
 
@@ -1804,7 +1892,11 @@ class MainActivity : AppCompatActivity() {
                 )
                 binding.ivBrandUpdateArrow.contentDescription =
                     getString(R.string.cd_update_downloading_indicator)
-                binding.pillBrandHeader.setBackgroundResource(R.drawable.bg_luxury_glass_pill)
+                binding.pillBrandHeader.updateLiquidGlassState(
+                    glassBackgroundRes = R.drawable.glass_pill,
+                    fallbackBackgroundRes = R.drawable.bg_luxury_glass_pill,
+                    overlayColor = Color.TRANSPARENT
+                )
                 binding.pillBrandHeader.isClickable = false
                 binding.pillBrandHeader.isFocusable = false
                 binding.pillBrandHeader.setOnClickListener(null)
@@ -1822,7 +1914,11 @@ class MainActivity : AppCompatActivity() {
                 )
                 binding.ivBrandUpdateArrow.contentDescription =
                     getString(R.string.cd_update_ready_arrow)
-                binding.pillBrandHeader.setBackgroundResource(R.drawable.bg_luxury_glass_pill_active)
+                binding.pillBrandHeader.updateLiquidGlassState(
+                    glassBackgroundRes = R.drawable.glass_pill,
+                    fallbackBackgroundRes = R.drawable.bg_luxury_glass_pill_active,
+                    overlayColor = ContextCompat.getColor(this, R.color.accent_emerald_tint)
+                )
                 binding.pillBrandHeader.isClickable = true
                 binding.pillBrandHeader.isFocusable = true
                 binding.pillBrandHeader.setOnClickListener {
@@ -1834,7 +1930,11 @@ class MainActivity : AppCompatActivity() {
                 binding.ivBrandLogo.visibility = View.VISIBLE
                 binding.layoutBrandUpdateSlot.visibility = View.GONE
                 binding.progressBrandUpdate.visibility = View.GONE
-                binding.pillBrandHeader.setBackgroundResource(R.drawable.bg_luxury_glass_pill)
+                binding.pillBrandHeader.updateLiquidGlassState(
+                    glassBackgroundRes = R.drawable.glass_pill,
+                    fallbackBackgroundRes = R.drawable.bg_luxury_glass_pill,
+                    overlayColor = Color.TRANSPARENT
+                )
                 binding.pillBrandHeader.isClickable = false
                 binding.pillBrandHeader.isFocusable = false
                 binding.pillBrandHeader.setOnClickListener(null)
@@ -1939,9 +2039,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun refreshSettingsAttentionDot() {
-        val missingPerms = !PermissionHelper.checkStatus(this).allGranted
-        binding.dotSettingsAttention.visibility =
-            if (missingPerms) View.VISIBLE else View.GONE
+        val allGranted = PermissionHelper.checkStatus(this).allGranted
+        binding.dotSettingsAttention.visibility = View.VISIBLE
+        binding.dotSettingsAttention.setBackgroundResource(
+            if (allGranted) R.drawable.bg_badge_emerald else R.drawable.bg_badge_amber
+        )
     }
 
     private fun openSettings(scrollToUpdates: Boolean = false) {

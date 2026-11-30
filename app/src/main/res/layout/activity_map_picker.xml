@@ -19,10 +19,28 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
-        <org.maplibre.android.maps.MapView
-            android:id="@+id/mapView"
+        <eightbitlab.com.blurview.BlurTarget
+            android:id="@+id/blurTargetMapPicker"
             android:layout_width="match_parent"
-            android:layout_height="match_parent" />
+            android:layout_height="match_parent">
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent">
+
+                <org.maplibre.android.maps.MapView
+                    android:id="@+id/mapView"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    app:maplibre_renderTextureMode="true" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="56dp"
+                    android:layout_gravity="bottom"
+                    android:background="@drawable/bg_map_scrim_bottom" />
+            </FrameLayout>
+        </eightbitlab.com.blurview.BlurTarget>
 
         <com.example.ui.widget.LiquidGlassTopFadeView
             android:id="@+id/topLiquidGlassBlur"
@@ -30,12 +48,6 @@
             android:layout_height="124dp"
             android:layout_gravity="top"
             android:elevation="5dp" />
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:layout_gravity="bottom"
-            android:background="@drawable/bg_map_scrim_bottom" />
 
         <!-- Exact Target Ground Dot underneath the Floating Center Pin -->
         <View
@@ -78,332 +90,366 @@
                 android:layout_marginTop="13dp"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_alarm_bell"
-                app:tint="@color/white" />
+                app:tint="@color/text_primary" />
         </FrameLayout>
 
         <!-- Map Layer Switcher FAB -->
-        <ImageButton
+        <eightbitlab.com.blurview.BlurView
             android:id="@+id/fabMapStyle"
             android:layout_width="50dp"
             android:layout_height="50dp"
             android:layout_gravity="bottom|end"
             android:layout_marginEnd="16dp"
             android:layout_marginBottom="78dp"
-            android:background="@drawable/bg_liquid_glass_pill"
+            android:background="@drawable/glass_circle"
+            android:clickable="true"
             android:contentDescription="@string/cd_map_layers"
             android:elevation="7dp"
-            android:padding="13dp"
-            android:src="@drawable/ic_layers" />
+            android:focusable="true">
+
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="center"
+                android:contentDescription="@string/cd_map_layers"
+                android:src="@drawable/ic_layers"
+                app:tint="@color/accent_cyan_glow" />
+        </eightbitlab.com.blurview.BlurView>
 
         <!-- Sleek Glassmorphic Map Layers Popup (Google Dark, Google Light, 3D Buildings) -->
-        <LinearLayout
+        <eightbitlab.com.blurview.BlurView
             android:id="@+id/cardMapStyleMenu"
             android:layout_width="224dp"
             android:layout_height="wrap_content"
             android:layout_gravity="bottom|end"
             android:layout_marginEnd="76dp"
             android:layout_marginBottom="78dp"
-            android:background="@drawable/bg_liquid_glass_search"
+            android:background="@drawable/glass_card"
             android:elevation="9dp"
-            android:orientation="vertical"
-            android:padding="10dp"
             android:visibility="gone"
             tools:visibility="visible">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="6dp"
-                android:paddingHorizontal="8dp"
-                android:text="@string/map_layers_title"
-                android:textAppearance="@style/TextAppearance.PinWake.Mono"
-                android:textColor="@color/text_secondary"
-                android:textSize="11sp" />
-
-            <TextView
-                android:id="@+id/optMapGoogleDark"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:clickable="true"
-                android:focusable="true"
-                android:foreground="?attr/selectableItemBackground"
-                android:gravity="center_vertical"
-                android:paddingHorizontal="12dp"
-                android:text="@string/map_style_dark"
-                android:textColor="@color/text_primary"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/optMapGoogleLight"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:layout_marginTop="4dp"
-                android:clickable="true"
-                android:focusable="true"
-                android:foreground="?attr/selectableItemBackground"
-                android:gravity="center_vertical"
-                android:paddingHorizontal="12dp"
-                android:text="@string/map_style_light"
-                android:textColor="@color/text_primary"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginVertical="6dp"
-                android:background="@color/glass_stroke_subtle" />
-
             <LinearLayout
-                android:id="@+id/rowToggle3dBuildings"
                 android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:clickable="true"
-                android:focusable="true"
-                android:foreground="?attr/selectableItemBackground"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="8dp">
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="10dp">
 
                 <TextView
-                    android:layout_width="0dp"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="@string/map_3d_buildings"
+                    android:layout_marginBottom="6dp"
+                    android:paddingHorizontal="8dp"
+                    android:text="@string/map_layers_title"
+                    android:textAppearance="@style/TextAppearance.PinWake.Mono"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:id="@+id/optMapGoogleDark"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="12dp"
+                    android:text="@string/map_style_dark"
                     android:textColor="@color/text_primary"
                     android:textSize="13sp"
                     android:textStyle="bold" />
 
-                <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/switch3dBuildings"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:checked="true"
-                    app:thumbTint="@color/selector_switch_thumb"
-                    app:trackTint="@color/selector_switch_track" />
+                <TextView
+                    android:id="@+id/optMapGoogleLight"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="4dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="12dp"
+                    android:text="@string/map_style_light"
+                    android:textColor="@color/text_primary"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginVertical="6dp"
+                    android:background="@color/glass_stroke_subtle" />
+
+                <LinearLayout
+                    android:id="@+id/rowToggle3dBuildings"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="8dp">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/map_3d_buildings"
+                        android:textColor="@color/text_primary"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <com.google.android.material.materialswitch.MaterialSwitch
+                        android:id="@+id/switch3dBuildings"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checked="true"
+                        app:thumbTint="@color/selector_switch_thumb"
+                        app:trackTint="@color/selector_switch_track" />
+                </LinearLayout>
             </LinearLayout>
-        </LinearLayout>
+        </eightbitlab.com.blurview.BlurView>
 
         <!-- Current Location FAB -->
-        <ImageButton
+        <eightbitlab.com.blurview.BlurView
             android:id="@+id/fabMyLocation"
             android:layout_width="50dp"
             android:layout_height="50dp"
             android:layout_gravity="bottom|end"
             android:layout_marginEnd="16dp"
             android:layout_marginBottom="16dp"
-            android:background="@drawable/bg_liquid_glass_pill"
+            android:background="@drawable/glass_circle"
+            android:clickable="true"
             android:contentDescription="@string/map_current_location_cd"
             android:elevation="7dp"
-            android:padding="13dp"
-            android:src="@drawable/ic_my_location" />
+            android:focusable="true">
+
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="center"
+                android:contentDescription="@string/map_current_location_cd"
+                android:src="@drawable/ic_my_location"
+                app:tint="@color/accent_cyan_glow" />
+        </eightbitlab.com.blurview.BlurView>
     </FrameLayout>
 
     <!-- Floating Search Pill Bar (Uber / Yassir Destination Search) -->
-    <LinearLayout
+    <eightbitlab.com.blurview.BlurView
         android:id="@+id/searchBarContainer"
         android:layout_width="0dp"
         android:layout_height="54dp"
         android:layout_marginHorizontal="16dp"
         android:layout_marginTop="12dp"
-        android:background="@drawable/bg_liquid_glass_search"
+        android:background="@drawable/glass_pill"
         android:elevation="8dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingHorizontal="6dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
-        <ImageButton
-            android:id="@+id/btnMapBack"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/map_back_cd"
-            android:padding="12dp"
-            android:src="@drawable/ic_back_arrow" />
-
-        <ImageView
-            android:layout_width="18dp"
-            android:layout_height="18dp"
-            android:contentDescription="@string/map_search_hint"
-            android:src="@drawable/ic_search"
-            app:tint="@color/accent_cyan_glow" />
-
-        <EditText
-            android:id="@+id/etSearchPlace"
-            android:layout_width="0dp"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_marginStart="10dp"
-            android:layout_weight="1"
-            android:background="@android:color/transparent"
-            android:hint="@string/map_search_hint"
-            android:imeOptions="actionSearch"
-            android:inputType="text"
-            android:maxLines="1"
-            android:textColor="@color/text_primary"
-            android:textColorHint="@color/text_secondary"
-            android:textSize="14sp" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="6dp">
 
-        <ProgressBar
-            android:id="@+id/progressSearch"
-            style="?android:attr/progressBarStyleSmall"
-            android:layout_width="20dp"
-            android:layout_height="20dp"
-            android:layout_marginEnd="6dp"
-            android:indeterminateTint="@color/accent_cyan"
-            android:visibility="gone" />
+            <ImageButton
+                android:id="@+id/btnMapBack"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/map_back_cd"
+                android:padding="12dp"
+                android:src="@drawable/ic_back_arrow"
+                app:tint="@color/text_primary" />
 
-        <ImageButton
-            android:id="@+id/btnClearSearch"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:contentDescription="@string/cd_clear_search"
-            android:padding="12dp"
-            android:src="@drawable/ic_close"
-            android:visibility="gone" />
-    </LinearLayout>
+            <ImageView
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:contentDescription="@string/map_search_hint"
+                android:src="@drawable/ic_search"
+                app:tint="@color/accent_cyan_glow" />
+
+            <EditText
+                android:id="@+id/etSearchPlace"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="10dp"
+                android:layout_weight="1"
+                android:background="@android:color/transparent"
+                android:hint="@string/map_search_hint"
+                android:imeOptions="actionSearch"
+                android:inputType="text"
+                android:maxLines="1"
+                android:textColor="@color/text_primary"
+                android:textColorHint="@color/text_secondary"
+                android:textSize="14sp" />
+
+            <ProgressBar
+                android:id="@+id/progressSearch"
+                style="?android:attr/progressBarStyleSmall"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_marginEnd="6dp"
+                android:indeterminateTint="@color/accent_cyan"
+                android:visibility="gone" />
+
+            <ImageButton
+                android:id="@+id/btnClearSearch"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/cd_clear_search"
+                android:padding="12dp"
+                android:src="@drawable/ic_close"
+                android:visibility="gone"
+                app:tint="@color/text_secondary" />
+        </LinearLayout>
+    </eightbitlab.com.blurview.BlurView>
 
     <!-- Compact On-Demand Navigation Assist Pill -->
-    <LinearLayout
+    <eightbitlab.com.blurview.BlurView
         android:id="@+id/cardPickerNavAssist"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="16dp"
         android:layout_marginTop="6dp"
-        android:background="@drawable/bg_liquid_glass_search"
+        android:background="@drawable/glass_pill"
         android:elevation="7dp"
-        android:gravity="center_vertical"
-        android:minHeight="48dp"
-        android:orientation="horizontal"
-        android:paddingStart="10dp"
-        android:paddingEnd="6dp"
-        android:paddingVertical="3dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/searchBarContainer">
 
-        <ImageView
-            android:layout_width="16dp"
-            android:layout_height="16dp"
-            android:contentDescription="@null"
-            android:src="@drawable/ic_navigation"
-            app:tint="@color/accent_cyan_glow" />
-
         <LinearLayout
-            android:layout_width="0dp"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:layout_marginEnd="6dp"
-            android:layout_weight="1"
-            android:orientation="vertical">
-
-            <TextView
-                android:id="@+id/tvPickerNavMetrics"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="@string/nav_assist_waiting_gps"
-                android:textAppearance="@style/TextAppearance.PinWake.Mono"
-                android:textColor="@color/text_primary"
-                android:textSize="11sp"
-                android:textStyle="bold"
-                tools:text="1.2 km · NE (45°)" />
-
-            <TextView
-                android:id="@+id/tvPickerNavEta"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="1dp"
-                android:text="@string/nav_assist_eta_unknown"
-                android:textAppearance="@style/TextAppearance.PinWake.Mono"
-                android:textColor="@color/accent_cyan_glow"
-                android:textSize="10sp"
-                android:textStyle="bold"
-                tools:text="~3 min" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/btnPickerToggleRoute"
-            android:layout_width="wrap_content"
-            android:layout_height="40dp"
-            android:layout_marginEnd="6dp"
-            android:background="@drawable/bg_luxury_glass_pill"
-            android:clickable="true"
-            android:contentDescription="@string/cd_toggle_route_line"
-            android:focusable="true"
-            android:gravity="center"
-            android:minWidth="48dp"
+            android:gravity="center_vertical"
             android:minHeight="48dp"
             android:orientation="horizontal"
-            android:paddingHorizontal="10dp">
+            android:paddingStart="10dp"
+            android:paddingTop="3dp"
+            android:paddingEnd="6dp"
+            android:paddingBottom="3dp">
 
             <ImageView
-                android:id="@+id/ivPickerToggleRoute"
-                android:layout_width="15dp"
-                android:layout_height="15dp"
-                android:contentDescription="@null"
-                android:src="@drawable/ic_route"
-                app:tint="@color/text_secondary" />
-
-            <TextView
-                android:id="@+id/tvPickerToggleRoute"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:text="@string/nav_assist_route_off"
-                android:textColor="@color/text_secondary"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/btnPickerNavigate"
-            android:layout_width="wrap_content"
-            android:layout_height="40dp"
-            android:background="@drawable/bg_cyan_gradient_button"
-            android:clickable="true"
-            android:contentDescription="@string/cd_launch_navigation"
-            android:focusable="true"
-            android:gravity="center"
-            android:minWidth="48dp"
-            android:minHeight="48dp"
-            android:orientation="horizontal"
-            android:paddingHorizontal="11dp">
-
-            <ImageView
-                android:layout_width="15dp"
-                android:layout_height="15dp"
+                android:layout_width="16dp"
+                android:layout_height="16dp"
                 android:contentDescription="@null"
                 android:src="@drawable/ic_navigation"
-                app:tint="@color/text_on_accent" />
+                app:tint="@color/accent_cyan_glow" />
 
-            <TextView
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:text="@string/nav_assist_navigate"
-                android:textColor="@color/text_on_accent"
-                android:textSize="11sp"
-                android:textStyle="bold" />
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvPickerNavMetrics"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="@string/nav_assist_waiting_gps"
+                    android:textAppearance="@style/TextAppearance.PinWake.Mono"
+                    android:textColor="@color/text_primary"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    tools:text="1.2 km · NE (45°)" />
+
+                <TextView
+                    android:id="@+id/tvPickerNavEta"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="1dp"
+                    android:text="@string/nav_assist_eta_unknown"
+                    android:textAppearance="@style/TextAppearance.PinWake.Mono"
+                    android:textColor="@color/accent_cyan_glow"
+                    android:textSize="10sp"
+                    android:textStyle="bold"
+                    tools:text="~3 min" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/btnPickerToggleRoute"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/bg_luxury_glass_pill"
+                android:clickable="true"
+                android:contentDescription="@string/cd_toggle_route_line"
+                android:focusable="true"
+                android:gravity="center"
+                android:minWidth="48dp"
+                android:minHeight="48dp"
+                android:orientation="horizontal"
+                android:paddingHorizontal="10dp">
+
+                <ImageView
+                    android:id="@+id/ivPickerToggleRoute"
+                    android:layout_width="15dp"
+                    android:layout_height="15dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_route"
+                    app:tint="@color/text_secondary" />
+
+                <TextView
+                    android:id="@+id/tvPickerToggleRoute"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:text="@string/nav_assist_route_off"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/btnPickerNavigate"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:background="@drawable/bg_cyan_gradient_button"
+                android:clickable="true"
+                android:contentDescription="@string/cd_launch_navigation"
+                android:focusable="true"
+                android:gravity="center"
+                android:minWidth="48dp"
+                android:minHeight="48dp"
+                android:orientation="horizontal"
+                android:paddingHorizontal="11dp">
+
+                <ImageView
+                    android:layout_width="15dp"
+                    android:layout_height="15dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_navigation"
+                    app:tint="@color/text_on_accent" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:text="@string/nav_assist_navigate"
+                    android:textColor="@color/text_on_accent"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
         </LinearLayout>
-    </LinearLayout>
+    </eightbitlab.com.blurview.BlurView>
 
     <!-- Autocomplete Results Overlay -->
-    <LinearLayout
+    <eightbitlab.com.blurview.BlurView
         android:id="@+id/cardSearchResults"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="16dp"
         android:layout_marginTop="8dp"
-        android:background="@drawable/bg_liquid_glass_search"
+        android:background="@drawable/glass_card"
         android:elevation="12dp"
-        android:orientation="vertical"
-        android:paddingVertical="6dp"
         android:visibility="gone"
         app:layout_constrainedHeight="true"
         app:layout_constraintEnd_toEndOf="parent"
@@ -411,11 +457,18 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/searchBarContainer">
 
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/rvSearchResults"
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content" />
-    </LinearLayout>
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingVertical="6dp">
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvSearchResults"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+        </LinearLayout>
+    </eightbitlab.com.blurview.BlurView>
 
     <!-- Bottom Mobility Confirmation Sheet (Spacious Map + Scrollable Form + Pinned Save CTA) -->
     <androidx.constraintlayout.widget.ConstraintLayout
