@@ -27,8 +27,8 @@
                 android:clipChildren="false"
                 android:clipToPadding="false"
                 android:paddingHorizontal="20dp"
-                android:paddingTop="84dp"
-                android:paddingBottom="104dp"
+                android:paddingTop="88dp"
+                android:paddingBottom="168dp"
                 tools:itemCount="3"
                 tools:listitem="@layout/item_alarm_card" />
 
@@ -40,6 +40,7 @@
                 android:layout_gravity="center"
                 android:layout_marginHorizontal="24dp"
                 android:background="@drawable/bg_alarm_card_luxury"
+                android:elevation="3dp"
                 android:gravity="center"
                 android:orientation="vertical"
                 android:padding="28dp"
@@ -75,105 +76,78 @@
         </FrameLayout>
     </eightbitlab.com.blurview.BlurTarget>
 
-    <!-- Real-time Liquid Glass Top Bar -->
-    <eightbitlab.com.blurview.BlurView
+    <!-- Signature Curved Periwinkle-Violet Hero Header -->
+    <LinearLayout
         android:id="@+id/alarmsTopBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="top"
+        android:background="@drawable/bg_hero_violet_bar"
         android:elevation="12dp"
-        android:paddingTop="12dp">
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="16dp">
 
-        <LinearLayout
-            android:layout_width="match_parent"
+        <ImageButton
+            android:id="@+id/btnAlarmsBack"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/bg_circle_translucent_white"
+            android:contentDescription="@string/map_back_cd"
+            android:padding="12dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_back_arrow"
+            app:tint="@color/hero_text_on_violet" />
+
+        <ImageView
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:layout_marginStart="12dp"
+            android:contentDescription="@string/section_gps_alarms"
+            android:src="@drawable/ic_alarm_bell"
+            app:tint="@color/hero_text_on_violet" />
+
+        <TextView
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:orientation="vertical">
+            android:layout_marginStart="8dp"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="@string/section_gps_alarms"
+            android:textColor="@color/hero_text_on_violet"
+            android:textSize="18sp"
+            android:textStyle="bold" />
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="16dp"
-                android:paddingBottom="10dp">
+        <TextView
+            android:id="@+id/tvAlarmsPageActiveCount"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_circle_translucent_white"
+            android:maxLines="1"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="6dp"
+            android:textAppearance="@style/TextAppearance.PinWake.Mono"
+            android:textColor="@color/hero_text_on_violet"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            tools:text="1 Active" />
+    </LinearLayout>
 
-                <ImageButton
-                    android:id="@+id/btnAlarmsBack"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:background="@drawable/bg_luxury_glass_pill"
-                    android:contentDescription="@string/map_back_cd"
-                    android:elevation="4dp"
-                    android:padding="12dp"
-                    android:scaleType="centerInside"
-                    android:src="@drawable/ic_back_arrow"
-                    app:tint="@color/text_primary" />
-
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="48dp"
-                    android:layout_marginStart="10dp"
-                    android:background="@drawable/bg_luxury_glass_pill"
-                    android:elevation="4dp"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingStart="12dp"
-                    android:paddingEnd="16dp">
-
-                    <ImageView
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:contentDescription="@string/section_gps_alarms"
-                        android:src="@drawable/ic_alarm_bell"
-                        app:tint="@color/accent_cyan_glow" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:text="@string/section_gps_alarms"
-                        android:textAppearance="@style/TextAppearance.PinWake.Title"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-
-                <View
-                    android:layout_width="0dp"
-                    android:layout_height="0dp"
-                    android:layout_weight="1" />
-
-                <TextView
-                    android:id="@+id/tvAlarmsPageActiveCount"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/bg_liquid_glass_pill"
-                    android:paddingHorizontal="12dp"
-                    android:paddingVertical="6dp"
-                    android:textAppearance="@style/TextAppearance.PinWake.Mono"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="11sp"
-                    android:textStyle="bold"
-                    tools:text="1 Active" />
-            </LinearLayout>
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:background="@color/top_bar_divider" />
-        </LinearLayout>
-    </eightbitlab.com.blurview.BlurView>
-
-    <!-- Primary Pin New Alarm CTA Pill -->
+    <!-- Primary Pin New Alarm CTA Pill (Positioned cleanly above Bottom Nav Dock) -->
     <LinearLayout
         android:id="@+id/fabAlarmsPageNew"
         android:layout_width="wrap_content"
-        android:layout_height="56dp"
+        android:layout_height="54dp"
         android:layout_gravity="bottom|end"
         android:layout_marginEnd="16dp"
-        android:layout_marginBottom="20dp"
+        android:layout_marginBottom="92dp"
         android:background="@drawable/bg_luxury_cta_pill"
         android:clickable="true"
-        android:elevation="14dp"
+        android:elevation="12dp"
         android:focusable="true"
         android:gravity="center_vertical"
         android:orientation="horizontal"
@@ -182,23 +156,26 @@
         android:translationZ="2dp">
 
         <ImageView
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:background="@drawable/bg_icon_circle_dark"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:background="@drawable/bg_circle_translucent_white"
             android:contentDescription="@string/btn_new_alarm"
-            android:padding="8dp"
+            android:padding="7dp"
             android:src="@drawable/ic_add"
-            app:tint="@color/accent_cyan_glow" />
+            app:tint="@color/text_on_accent" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="10dp"
             android:letterSpacing="0.01"
+            android:maxLines="1"
             android:text="@string/btn_new_alarm"
             android:textColor="@color/text_on_accent"
             android:textSize="14sp"
             android:textStyle="bold" />
     </LinearLayout>
+
+    <include layout="@layout/view_bottom_nav_dock" />
 
 </FrameLayout>

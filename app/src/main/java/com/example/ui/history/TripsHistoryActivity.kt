@@ -3,6 +3,7 @@ package com.example.ui.history
 import android.Manifest
 import android.os.Bundle
 import android.view.View
+import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
@@ -24,11 +25,12 @@ import com.example.service.PinWakeService
 import com.example.ui.dashboard.DashboardUiState
 import com.example.ui.dashboard.DashboardViewModel
 import com.example.ui.dashboard.TripHistoryAdapter
+import com.example.util.BottomNavHelper
+import com.example.util.BottomNavTab
 import com.example.util.GpsEnforcementHelper
 import com.example.util.PermissionHelper
 import com.example.util.ThemeManager
 import com.example.util.TransitionHelper
-import com.example.util.setupLiquidGlass
 import kotlinx.coroutines.launch
 
 class TripsHistoryActivity : AppCompatActivity() {
@@ -77,7 +79,11 @@ class TripsHistoryActivity : AppCompatActivity() {
         enableEdgeToEdge()
         binding = ActivityTripsHistoryBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        ThemeManager.applySystemBarIcons(this)
+        ThemeManager.applySystemBarIcons(
+            this,
+            isLightBackground = false,
+            isLightNavBar = !ThemeManager.isNightModeActive(this)
+        )
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -94,28 +100,34 @@ class TripsHistoryActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        ThemeManager.applySystemBarIcons(this)
+        ThemeManager.applySystemBarIcons(
+            this,
+            isLightBackground = false,
+            isLightNavBar = !ThemeManager.isNightModeActive(this)
+        )
         setupLiquidGlassUi()
     }
 
     private fun setupLiquidGlassUi() {
-        binding.historyTopBar.setupLiquidGlass(
+        BottomNavHelper.bind(
+            activity = this,
+            rootView = binding.root,
             blurTarget = binding.blurTargetHistory,
-            glassBackgroundRes = R.drawable.glass_header_bar,
-            fallbackBackgroundRes = R.drawable.glass_header_bar_fallback
+            activeTab = BottomNavTab.HISTORY
         )
     }
 
     private fun applyInsets() {
         val density = resources.displayMetrics.density
         val baseTopBarPad = binding.historyTopBar.paddingTop
-        val baseListBottom = (32f * density).toInt()
+        val baseListBottom = (104f * density).toInt()
+        val baseDockBottom = (14f * density).toInt()
         var currentTopInset = 0
         var currentBottomInset = 0
 
         fun updateListPadding() {
             val headerH = binding.historyTopBar.height
-            val minHeader = (76f * density).toInt() + currentTopInset
+            val minHeader = (80f * density).toInt() + currentTopInset
             val targetTop = maxOf(headerH, minHeader) + (10f * density).toInt()
             val targetBottom = baseListBottom + currentBottomInset
             if (binding.rvTripsHistoryPage.paddingTop != targetTop ||
@@ -138,6 +150,16 @@ class TripsHistoryActivity : AppCompatActivity() {
             currentBottomInset = sysBars.bottom
 
             binding.historyTopBar.updatePadding(top = baseTopBarPad + sysBars.top)
+
+            binding.root.findViewById<View>(R.id.bottomNavDock)?.let { dock ->
+                val dockParams = dock.layoutParams as? FrameLayout.LayoutParams
+                val targetDockMargin = baseDockBottom + sysBars.bottom
+                if (dockParams != null && dockParams.bottomMargin != targetDockMargin) {
+                    dockParams.bottomMargin = targetDockMargin
+                    dock.layoutParams = dockParams
+                }
+            }
+
             updateListPadding()
             insets
         }

@@ -59,6 +59,8 @@ import com.example.ui.map.MapPickerActivity
 import com.example.ui.settings.SettingsActivity
 import com.example.util.ApkUpdateManager
 import com.example.util.AppUpdateInfo
+import com.example.util.BottomNavHelper
+import com.example.util.BottomNavTab
 import com.example.util.DistanceFormatter
 import com.example.util.GpsEnforcementHelper
 import com.example.util.LanguageManager
@@ -223,6 +225,7 @@ class MainActivity : AppCompatActivity() {
         setupBottomSheet(savedInstanceState == null)
         applyEdgeToEdgeInsets()
         setupLiquidGlassUi()
+        setupBottomNav()
         setupHeroMap()
         setupClicks()
         observeDashboard()
@@ -294,6 +297,9 @@ class MainActivity : AppCompatActivity() {
         binding.rootCoordinator.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
             updateBottomSheetGeometry()
         }
+        binding.heroVioletHeader.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            updateBottomSheetGeometry()
+        }
     }
 
     override fun onStart() {
@@ -306,6 +312,7 @@ class MainActivity : AppCompatActivity() {
         isResumedForNavAssist = true
         binding.dashboardMapView.onResume()
         setupLiquidGlassUi()
+        setupBottomNav()
         refreshSettingsAttentionDot()
         syncTrackingServiceIfPossible()
         renderTelemetryBanner(viewModel.uiState.value)
@@ -356,8 +363,8 @@ class MainActivity : AppCompatActivity() {
         )
         binding.btnMyLocationFullMap.setupLiquidGlass(
             blurTarget = binding.blurTargetMain,
-            glassBackgroundRes = R.drawable.glass_circle,
-            fallbackBackgroundRes = R.drawable.glass_circle_fallback
+            glassBackgroundRes = R.drawable.bg_circle_indigo_fab,
+            fallbackBackgroundRes = R.drawable.bg_circle_indigo_fab
         )
         binding.btnQuickWorkFullMap.setupLiquidGlass(
             blurTarget = binding.blurTargetMain,
@@ -376,6 +383,19 @@ class MainActivity : AppCompatActivity() {
         )
         renderFullMapQuickDockStates(viewModel.uiState.value)
         renderBrandUpdateIndicator(viewModel.updateState.value)
+    }
+
+    private fun setupBottomNav() {
+        BottomNavHelper.bind(
+            activity = this,
+            rootView = binding.root,
+            blurTarget = binding.blurTargetMain,
+            activeTab = BottomNavTab.HOME,
+            onPinNewClick = { openMapPicker() },
+            onHomeReclicked = {
+                sheetBehavior.state = BottomSheetBehavior.STATE_EXPANDED
+            }
+        )
     }
 
     override fun onPause() {
@@ -429,7 +449,9 @@ class MainActivity : AppCompatActivity() {
     private fun applyEdgeToEdgeInsets() {
         val density = resources.displayMetrics.density
         val baseTopPad = binding.topFloatingBar.paddingTop
+        val baseHeroTopPad = (72f * density).toInt()
         val baseSheetContentBottom = binding.contentContainer.paddingBottom
+        val baseDockBottomMargin = (14f * density).toInt()
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.rootCoordinator) { _, insets ->
             val sysBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -441,9 +463,23 @@ class MainActivity : AppCompatActivity() {
                 binding.topFloatingBar.updatePadding(top = targetTopPad)
             }
 
+            val targetHeroTopPad = baseHeroTopPad + sysBars.top
+            if (binding.heroVioletHeader.paddingTop != targetHeroTopPad) {
+                binding.heroVioletHeader.updatePadding(top = targetHeroTopPad)
+            }
+
             val targetContentBottom = baseSheetContentBottom + sysBars.bottom
             if (binding.contentContainer.paddingBottom != targetContentBottom) {
                 binding.contentContainer.updatePadding(bottom = targetContentBottom)
+            }
+
+            binding.root.findViewById<View>(R.id.bottomNavDock)?.let { dock ->
+                val dockLp = dock.layoutParams as? android.view.ViewGroup.MarginLayoutParams
+                val targetDockBottom = baseDockBottomMargin + sysBars.bottom
+                if (dockLp != null && dockLp.bottomMargin != targetDockBottom) {
+                    dockLp.bottomMargin = targetDockBottom
+                    dock.layoutParams = dockLp
+                }
             }
 
             val targetBlurHeight = (94f * density).toInt() + sysBars.top
@@ -464,12 +500,17 @@ class MainActivity : AppCompatActivity() {
         if (parentHeight <= 0) return
 
         val density = resources.displayMetrics.density
-        val expandedOffsetPx = (78f * density).toInt() + sysTopInset
+        val measuredHeroHeight = binding.heroVioletHeader.height
+        val expandedOffsetPx = if (measuredHeroHeight > 0) {
+            (measuredHeroHeight - (8f * density).toInt()).coerceAtLeast((168f * density).toInt() + sysTopInset)
+        } else {
+            (204f * density).toInt() + sysTopInset
+        }
 
         val handleHeight = if (binding.layoutSheetHandle.height > 0) {
             binding.layoutSheetHandle.height
         } else {
-            (30f * density).toInt()
+            (28f * density).toInt()
         }
         val whereToHeight = if (binding.btnWhereTo.height > 0) {
             binding.btnWhereTo.height
@@ -477,9 +518,9 @@ class MainActivity : AppCompatActivity() {
             (62f * density).toInt()
         }
         val topPadPx = binding.contentContainer.paddingTop
-        val bottomGapPx = (16f * density).toInt() + sysBottomInset
-        val targetPeekHeight = (topPadPx + handleHeight + whereToHeight + bottomGapPx)
-            .coerceAtMost((parentHeight * 0.45f).toInt())
+        val dockClearancePx = (90f * density).toInt() + sysBottomInset
+        val targetPeekHeight = (topPadPx + handleHeight + whereToHeight + dockClearancePx)
+            .coerceAtMost((parentHeight * 0.48f).toInt())
 
         if (sheetBehavior.peekHeight != targetPeekHeight) {
             sheetBehavior.peekHeight = targetPeekHeight
@@ -513,6 +554,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateChromeForSlideOffset(slideOffset: Float) {
         val collapseFactor = slideOffset.coerceIn(0f, 1f)
+        val density = resources.displayMetrics.density
 
         val bodyAlpha = ((collapseFactor - 0.12f) / 0.48f).coerceIn(0f, 1f)
         binding.sheetBodyContainer.alpha = bodyAlpha
@@ -521,22 +563,29 @@ class MainActivity : AppCompatActivity() {
             binding.sheetBodyContainer.visibility = bodyVis
         }
 
-        // Top command bar & liquid glass canopy stay visible in ALL modes (including Full Map Mode)
+        val heroAlpha = ((collapseFactor - 0.10f) / 0.55f).coerceIn(0f, 1f)
+        binding.heroVioletHeader.alpha = heroAlpha
+        binding.heroVioletHeader.translationY = -(1f - heroAlpha) * (36f * density)
+        val heroVis = if (heroAlpha <= 0.01f) View.INVISIBLE else View.VISIBLE
+        if (binding.heroVioletHeader.visibility != heroVis) {
+            binding.heroVioletHeader.visibility = heroVis
+        }
+
+        // Top command bar stays visible in all modes; top blur fade activates in Full Map Mode
         if (binding.topFloatingBar.visibility != View.VISIBLE) {
             binding.topFloatingBar.visibility = View.VISIBLE
         }
         binding.topFloatingBar.alpha = 1f
         binding.topFloatingBar.translationY = 0f
-        binding.topLiquidGlassBlur.alpha = 1f
+        binding.topLiquidGlassBlur.alpha = 1f - heroAlpha
         binding.topLiquidGlassBlur.scaleY = 1f
         binding.mapScrimBottom.alpha = collapseFactor
 
-        val density = resources.displayMetrics.density
         val measuredSheetTop = binding.scrollDashboard.top
         val sheetTop = if (measuredSheetTop > 0) {
             measuredSheetTop.toFloat()
         } else {
-            (280f * density) + sysTopInset
+            (260f * density) + sysTopInset
         }
         val pillH = if (binding.pillLiveRadar.height > 0) {
             binding.pillLiveRadar.height.toFloat()
@@ -551,9 +600,9 @@ class MainActivity : AppCompatActivity() {
         binding.pillLiveRadar.translationY =
             minRadarTop + (halfRadarY - minRadarTop) * collapseFactor
 
-        val hasRoomAboveSheet = sheetTop >= minRadarTop + pillH * 0.4f
+        val hasRoomAboveSheet = heroAlpha < 0.35f && sheetTop >= minRadarTop + pillH * 0.4f
         val showRadarPill = isHeroRadarActive && hasRoomAboveSheet
-        binding.pillLiveRadar.alpha = if (showRadarPill) 1f else 0f
+        binding.pillLiveRadar.alpha = if (showRadarPill) (1f - heroAlpha).coerceIn(0f, 1f) else 0f
         val pillVis = if (showRadarPill) View.VISIBLE else View.INVISIBLE
         if (binding.pillLiveRadar.visibility != pillVis) {
             binding.pillLiveRadar.visibility = pillVis
@@ -709,7 +758,7 @@ class MainActivity : AppCompatActivity() {
             val puckAccent = if (isDark) {
                 ContextCompat.getColor(this, R.color.accent_cyan)
             } else {
-                Color.parseColor("#1A73E8")
+                Color.parseColor("#5E54E8")
             }
             val options = LocationComponentOptions.builder(this)
                 .pulseEnabled(true)
@@ -882,6 +931,17 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupClicks() {
+        binding.cardHeroFromLocation.setOnClickListener {
+            enterFullMapMode()
+            if (hasFineOrCoarseLocation()) {
+                centerHeroOnCurrentLocation(silentIfUnavailable = false)
+            } else {
+                pendingCenterOnLocation = true
+                requestFineLocation()
+            }
+        }
+        binding.btnHeroQuickPin.setOnClickListener { openMapPicker() }
+        binding.btnHeroShowMap.setOnClickListener { enterFullMapMode() }
         binding.cardPinNewAlarm.setOnClickListener { openMapPicker() }
         binding.btnWhereTo.setOnClickListener { openMapPicker() }
         binding.btnOpenAlarms.setOnClickListener {
@@ -894,6 +954,9 @@ class MainActivity : AppCompatActivity() {
         attachMapOneSecondHoldDetector()
 
         listOf(
+            binding.cardHeroFromLocation,
+            binding.btnHeroQuickPin,
+            binding.btnHeroShowMap,
             binding.btnWhereTo,
             binding.cardPinNewAlarm,
             binding.btnOpenAlarms,
@@ -1275,6 +1338,18 @@ class MainActivity : AppCompatActivity() {
 
     private fun renderTelemetryBanner(state: DashboardUiState) {
         val gpsEnabled = GpsEnforcementHelper.isGpsProviderEnabled(this)
+        val hasPerm = hasFineOrCoarseLocation()
+        if (!hasPerm || !gpsEnabled) {
+            binding.tvHeroFromStatus.setText(R.string.hero_from_gps_off)
+        } else {
+            binding.tvHeroFromStatus.setText(R.string.hero_from_gps_ready)
+        }
+        binding.tvHeroRouteSummary.text = if (state.activeCount > 0) {
+            getString(R.string.hero_summary_armed_format, state.activeCount)
+        } else {
+            getString(R.string.hero_summary_ready)
+        }
+
         val showGpsBanner = !gpsEnabled
         val wasGpsBannerVisible = binding.cardGpsDisabledBanner.visibility == View.VISIBLE
         if (wasGpsBannerVisible != showGpsBanner) {

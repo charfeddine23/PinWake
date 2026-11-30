@@ -280,30 +280,30 @@ object MapStyleHelper {
         )
 
         style.getLayerAs<BackgroundLayer>("background")?.setProperties(
-            PropertyFactory.backgroundColor("#F1F3F4")
+            PropertyFactory.backgroundColor("#EFF1F6")
         )
 
-        setFillColor(style, "landuse_residential", "#E8EAEB", opacity = 0.85f)
+        setFillColor(style, "landuse_residential", "#ECEEF4", opacity = 0.85f)
         setFillColor(style, "landcover_sand", "#F5ECD7")
-        setFillColor(style, "aeroway_fill", "#E3E5E9")
-        setFillColor(style, "landuse_hospital", "#FCE8E6")
-        setFillColor(style, "landuse_school", "#FEF3D6")
-        setFillColor(style, "landuse_cemetery", "#D5EAD8")
-        setFillColor(style, "landuse_track", "#EAECEF")
+        setFillColor(style, "aeroway_fill", "#E5E8F0")
+        setFillColor(style, "landuse_hospital", "#FCE8EE")
+        setFillColor(style, "landuse_school", "#F5F2FF")
+        setFillColor(style, "landuse_cemetery", "#D4F0DE")
+        setFillColor(style, "landuse_track", "#ECEEF5")
 
-        // Google Maps Azure Water (#9CC0FA)
-        setFillColor(style, "water", "#9CC0FA")
+        // Clean Azure Water
+        setFillColor(style, "water", "#A8D1FF")
         setFillColor(style, "landcover_ice", "#E8F0FE")
-        setLineColor(style, "waterway_river", "#7FB3F5")
-        setLineColor(style, "waterway_other", "#94C0F9")
-        setLineColor(style, "waterway_tunnel", "#B5D4FC")
+        setLineColor(style, "waterway_river", "#8FC0FA")
+        setLineColor(style, "waterway_other", "#A0CBFD")
+        setLineColor(style, "waterway_tunnel", "#BDD9FE")
 
-        // Google Maps Mint Green Parks & Nature (#C3E8C8)
-        setFillColor(style, "park", "#C3E8C8")
-        setFillColor(style, "landcover_wood", "#B5E0BC")
-        setFillColor(style, "landcover_grass", "#CEECD2")
-        setFillColor(style, "landuse_pitch", "#B8E3C0")
-        setLineColor(style, "park_outline", "#97CFA2")
+        // Reference Mint Green Parks & Nature (#9CE2B5 / #BCEAD5)
+        setFillColor(style, "park", "#A3E4BA")
+        setFillColor(style, "landcover_wood", "#96DCB0")
+        setFillColor(style, "landcover_grass", "#BCEAD5")
+        setFillColor(style, "landuse_pitch", "#9EE1B7")
+        setLineColor(style, "park_outline", "#7FD09E")
 
         setLineColor(style, "aeroway_runway", "#D0D4DA")
         setLineColor(style, "aeroway_taxiway", "#DEE1E6")
@@ -492,8 +492,8 @@ object MapStyleHelper {
         features: FeatureCollection,
         isDark: Boolean = true
     ) {
-        val fillColorHex = if (isDark) "#22D3EE" else "#1A73E8"
-        val lineColorHex = if (isDark) "#38BDF8" else "#1967D2"
+        val fillColorHex = if (isDark) "#8A80FF" else "#5E54E8"
+        val lineColorHex = if (isDark) "#A39BFF" else "#4B41CC"
 
         val existingSource = style.getSourceAs<GeoJsonSource>(sourceId)
         if (existingSource == null) {
@@ -559,7 +559,7 @@ object MapStyleHelper {
         isDark: Boolean = true
     ) {
         if (!style.isFullyLoaded) return
-        val routeColorHex = if (isDark) "#22D3EE" else "#1A73E8"
+        val routeColorHex = if (isDark) "#8A80FF" else "#5E54E8"
 
         val hasValidRoute = visible &&
             fromLat != null &&
@@ -644,8 +644,8 @@ object MapStyleHelper {
         isDark: Boolean = true
     ) {
         if (!style.isFullyLoaded) return
-        val casingColorHex = if (isDark) "#0E7490" else "#0D47A1"
-        val lineColorHex = if (isDark) "#22D3EE" else "#1A73E8"
+        val casingColorHex = if (isDark) "#4D42C4" else "#3D34B3"
+        val lineColorHex = if (isDark) "#8A80FF" else "#5E54E8"
 
         val hasValidRoute = visible && points.size >= 2
         val collection = if (hasValidRoute) {
@@ -797,11 +797,11 @@ object MapStyleHelper {
 
         val categoryHaloColorExpr = Expression.match(
             Expression.get("category"),
-            Expression.color(Color.parseColor("#00D4FF")),
-            Expression.stop("HOME", Expression.color(Color.parseColor("#10B981"))),
+            Expression.color(Color.parseColor("#5E54E8")),
+            Expression.stop("HOME", Expression.color(Color.parseColor("#18B268"))),
             Expression.stop("WORK", Expression.color(Color.parseColor("#F59E0B"))),
-            Expression.stop("STATION", Expression.color(Color.parseColor("#06B6D4"))),
-            Expression.stop("CUSTOM", Expression.color(Color.parseColor("#38BDF8")))
+            Expression.stop("STATION", Expression.color(Color.parseColor("#5E54E8"))),
+            Expression.stop("CUSTOM", Expression.color(Color.parseColor("#7A70F7")))
         )
         val haloRadiusExpr = Expression.match(
             Expression.get("activeState"),
@@ -918,11 +918,11 @@ object MapStyleHelper {
 
     private fun registerFavoriteMarkerImages(context: Context, style: Style) {
         val specs = listOf(
-            Triple(MARKER_IMAGE_HOME, R.drawable.ic_home, Color.parseColor("#10B981")),
+            Triple(MARKER_IMAGE_HOME, R.drawable.ic_home, Color.parseColor("#18B268")),
             Triple(MARKER_IMAGE_WORK, R.drawable.ic_work, Color.parseColor("#F59E0B")),
-            Triple(MARKER_IMAGE_STATION, R.drawable.ic_train, Color.parseColor("#06B6D4")),
-            Triple(MARKER_IMAGE_CUSTOM, R.drawable.ic_star, Color.parseColor("#38BDF8")),
-            Triple(MARKER_IMAGE_ALARM, R.drawable.ic_alarm_bell, Color.parseColor("#00D4FF"))
+            Triple(MARKER_IMAGE_STATION, R.drawable.ic_train, Color.parseColor("#5E54E8")),
+            Triple(MARKER_IMAGE_CUSTOM, R.drawable.ic_star, Color.parseColor("#7A70F7")),
+            Triple(MARKER_IMAGE_ALARM, R.drawable.ic_alarm_bell, Color.parseColor("#5E54E8"))
         )
         specs.forEach { (id, drawableRes, pinColor) ->
             if (style.getImage(id) == null) {

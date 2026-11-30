@@ -310,7 +310,7 @@
     <string name="settings_tab_alerts">GPS &amp; Alerts</string>
     <string name="settings_tab_permissions">Permissions</string>
     <string name="settings_tab_appearance">Appearance</string>
-    <string name="settings_tab_data">Updates &amp; Data</string>
+    <string name="settings_tab_data">System &amp; Data</string>
     <string name="map_vibrate_short">Vibrate</string>
 
     <!-- Battery Saver Mode -->
@@ -331,10 +331,23 @@
 
     <!-- App Theme & Liquid Glass Blur Settings -->
     <string name="settings_section_theme">App Theme</string>
-    <string name="settings_theme_subtitle">Switch between Night Liquid Glass, Google Maps Day mode, or follow system</string>
+    <string name="settings_theme_subtitle">Switch between Night Liquid Glass, Daylight Indigo Mode, or follow system</string>
     <string name="theme_dark">Night</string>
     <string name="theme_light">Day</string>
     <string name="theme_system">Auto</string>
     <string name="settings_liquid_glass_title">Liquid Glass Blur</string>
     <string name="settings_liquid_glass_subtitle">Real-time frosted backdrop blur across floating bars, cards, and sheets</string>
+
+    <!-- Redesigned Planner Header, Navigation Dock & Telemetry Labels -->
+    <string name="nav_tab_home">Home</string>
+    <string name="hero_from_label">From</string>
+    <string name="hero_to_label">To</string>
+    <string name="hero_from_gps_ready">My current GPS location</string>
+    <string name="hero_from_gps_off">GPS off · Tap to enable</string>
+    <string name="hero_live_map_chip">Live Map</string>
+    <string name="hero_summary_ready">Offline GPS Ready · Swipe down for map</string>
+    <string name="hero_summary_armed_format">%1$d active alarm · Monitoring route</string>
+    <string name="nav_stat_remaining">Remaining</string>
+    <string name="nav_stat_arrival">Arrival</string>
+    <string name="map_picker_top_title">Destination</string>
 </resources>

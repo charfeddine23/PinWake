@@ -9,7 +9,7 @@
     android:layoutDirection="ltr"
     tools:context=".MainActivity">
 
-    <!-- Full-Screen Map Backdrop inside BlurTarget (Expands 100% when sheet is pulled down) -->
+    <!-- Full-Screen Map Backdrop inside BlurTarget (Expands 100% in Full Map Mode) -->
     <eightbitlab.com.blurview.BlurTarget
         android:id="@+id/blurTargetMain"
         android:layout_width="match_parent"
@@ -45,7 +45,173 @@
         </FrameLayout>
     </eightbitlab.com.blurview.BlurTarget>
 
-    <!-- Live Radar Pill anchored dynamically above Sheet Edge (Shown only during active tracking) -->
+    <!-- Top Fade-to-Blur Liquid Glass Canopy (Active in Full Map Mode) -->
+    <com.example.ui.widget.LiquidGlassTopFadeView
+        android:id="@+id/topLiquidGlassBlur"
+        android:layout_width="match_parent"
+        android:layout_height="120dp"
+        android:layout_gravity="top"
+        android:elevation="4dp" />
+
+    <!-- Signature Periwinkle-Violet Curved Wave Hero Banner (Fades up smoothly in Full Map Mode) -->
+    <LinearLayout
+        android:id="@+id/heroVioletHeader"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:background="@drawable/bg_hero_violet_wave"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:elevation="7dp"
+        android:orientation="vertical"
+        android:paddingHorizontal="18dp"
+        android:paddingTop="80dp"
+        android:paddingBottom="20dp">
+
+        <!-- White Origin Location Card + Overlapping Indigo Action Circle -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:clipChildren="false"
+            android:clipToPadding="false">
+
+            <LinearLayout
+                android:id="@+id/cardHeroFromLocation"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="14dp"
+                android:background="@drawable/bg_white_planner_card"
+                android:clickable="true"
+                android:elevation="5dp"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:minHeight="64dp"
+                android:orientation="horizontal"
+                android:paddingStart="14dp"
+                android:paddingTop="12dp"
+                android:paddingEnd="36dp"
+                android:paddingBottom="12dp">
+
+                <FrameLayout
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:background="@drawable/bg_badge_cyan">
+
+                    <View
+                        android:layout_width="10dp"
+                        android:layout_height="10dp"
+                        android:layout_gravity="center"
+                        android:background="@drawable/bg_circle_indigo_fab" />
+                </FrameLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/hero_from_label"
+                        android:textColor="@color/text_muted"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvHeroFromStatus"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="@string/hero_from_gps_ready"
+                        android:textColor="@color/text_primary"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Overlapping Royal Indigo Quick-Pin Circle Button -->
+            <ImageButton
+                android:id="@+id/btnHeroQuickPin"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_gravity="center_vertical|end"
+                android:background="@drawable/bg_circle_indigo_fab"
+                android:contentDescription="@string/btn_new_alarm"
+                android:elevation="8dp"
+                android:padding="12dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_add"
+                app:tint="@color/white" />
+        </FrameLayout>
+
+        <!-- Route / GPS Summary Strip & Live Map Chip -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:layout_width="15dp"
+                android:layout_height="15dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_navigation"
+                app:tint="@color/hero_text_on_violet" />
+
+            <TextView
+                android:id="@+id/tvHeroRouteSummary"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/hero_summary_ready"
+                android:textColor="@color/hero_text_on_violet"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:id="@+id/btnHeroShowMap"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:background="@drawable/bg_circle_translucent_white"
+                android:clickable="true"
+                android:contentDescription="@string/cd_drag_sheet"
+                android:focusable="true"
+                android:gravity="center"
+                android:minWidth="48dp"
+                android:minHeight="48dp"
+                android:orientation="horizontal"
+                android:paddingHorizontal="12dp">
+
+                <ImageView
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_layers"
+                    app:tint="@color/hero_text_on_violet" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="5dp"
+                    android:maxLines="1"
+                    android:text="@string/hero_live_map_chip"
+                    android:textColor="@color/hero_text_on_violet"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Live Radar Pill anchored dynamically above Sheet Edge in Full Map Mode -->
     <eightbitlab.com.blurview.BlurView
         android:id="@+id/pillLiveRadar"
         android:layout_width="wrap_content"
@@ -83,21 +249,13 @@
         </LinearLayout>
     </eightbitlab.com.blurview.BlurView>
 
-    <!-- Top Fade-to-Blur Liquid Glass Canopy -->
-    <com.example.ui.widget.LiquidGlassTopFadeView
-        android:id="@+id/topLiquidGlassBlur"
-        android:layout_width="match_parent"
-        android:layout_height="128dp"
-        android:layout_gravity="top"
-        android:elevation="9dp" />
-
-    <!-- Floating Top Command Bar (Always visible in all modes including Full Map) -->
+    <!-- Floating Top Command Bar (Always visible across Dashboard & Full Map Modes) -->
     <LinearLayout
         android:id="@+id/topFloatingBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="top"
-        android:elevation="10dp"
+        android:elevation="12dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingHorizontal="16dp"
@@ -107,7 +265,7 @@
         <eightbitlab.com.blurview.BlurView
             android:id="@+id/pillBrandHeader"
             android:layout_width="wrap_content"
-            android:layout_height="48dp"
+            android:layout_height="46dp"
             android:background="@drawable/glass_pill"
             android:clickable="false"
             android:elevation="6dp"
@@ -119,12 +277,12 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:paddingStart="6dp"
-                android:paddingEnd="15dp">
+                android:paddingEnd="14dp">
 
                 <FrameLayout
                     android:id="@+id/brandLeadingSlot"
-                    android:layout_width="36dp"
-                    android:layout_height="36dp">
+                    android:layout_width="34dp"
+                    android:layout_height="34dp">
 
                     <ImageView
                         android:id="@+id/ivBrandLogo"
@@ -138,8 +296,8 @@
 
                     <FrameLayout
                         android:id="@+id/layoutBrandUpdateSlot"
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
+                        android:layout_width="34dp"
+                        android:layout_height="34dp"
                         android:layout_gravity="center"
                         android:visibility="gone">
 
@@ -157,8 +315,8 @@
                         <ProgressBar
                             android:id="@+id/progressBrandUpdate"
                             style="?android:attr/progressBarStyleSmall"
-                            android:layout_width="36dp"
-                            android:layout_height="36dp"
+                            android:layout_width="34dp"
+                            android:layout_height="34dp"
                             android:layout_gravity="center"
                             android:indeterminate="true"
                             android:indeterminateTint="@color/accent_cyan"
@@ -189,7 +347,7 @@
                     android:textColor="@color/accent_cyan_glow"
                     android:textSize="10sp"
                     android:textStyle="bold"
-                    tools:text="v1.0.11" />
+                    tools:text="v1.0.24" />
             </LinearLayout>
         </eightbitlab.com.blurview.BlurView>
 
@@ -228,7 +386,7 @@
         </eightbitlab.com.blurview.BlurView>
     </LinearLayout>
 
-    <!-- Draggable Mobility Bottom Sheet (Pull down to leave only "Where are you heading?") -->
+    <!-- Draggable White / Frosted Sheet (Expands below Violet Header, Collapses to Peek Bar over Map) -->
     <androidx.core.widget.NestedScrollView
         android:id="@+id/scrollDashboard"
         android:layout_width="match_parent"
@@ -236,11 +394,11 @@
         android:background="@android:color/transparent"
         android:clipChildren="false"
         android:clipToPadding="false"
-        android:elevation="8dp"
+        android:elevation="9dp"
         android:fillViewport="false"
         app:behavior_fitToContents="true"
         app:behavior_hideable="false"
-        app:behavior_peekHeight="116dp"
+        app:behavior_peekHeight="192dp"
         app:behavior_skipCollapsed="false"
         app:layout_behavior="com.google.android.material.bottomsheet.BottomSheetBehavior">
 
@@ -257,580 +415,587 @@
                 android:clipChildren="false"
                 android:clipToPadding="false"
                 android:orientation="vertical"
-                android:paddingHorizontal="20dp"
+                android:paddingHorizontal="18dp"
                 android:paddingTop="2dp"
-                android:paddingBottom="28dp">
+                android:paddingBottom="96dp">
 
-            <!-- Drag Handle (Tap or drag down for Full Map Mode) -->
-            <FrameLayout
-                android:id="@+id/layoutSheetHandle"
-                android:layout_width="match_parent"
-                android:layout_height="30dp"
-                android:clickable="true"
-                android:contentDescription="@string/cd_drag_sheet"
-                android:focusable="true">
+                <!-- Drag Handle (Tap or drag down for Full Map Mode) -->
+                <FrameLayout
+                    android:id="@+id/layoutSheetHandle"
+                    android:layout_width="match_parent"
+                    android:layout_height="28dp"
+                    android:clickable="true"
+                    android:contentDescription="@string/cd_drag_sheet"
+                    android:focusable="true">
 
-                <View
-                    android:id="@+id/viewSheetHandle"
-                    android:layout_width="44dp"
-                    android:layout_height="5dp"
-                    android:layout_gravity="center"
-                    android:background="@drawable/bg_sheet_handle" />
-            </FrameLayout>
+                    <View
+                        android:id="@+id/viewSheetHandle"
+                        android:layout_width="42dp"
+                        android:layout_height="4dp"
+                        android:layout_gravity="center"
+                        android:background="@drawable/bg_sheet_handle" />
+                </FrameLayout>
 
-            <!-- Uber / Yassir "Where are you heading?" / Home & Work Navigate Bar -->
-            <LinearLayout
-                android:id="@+id/btnWhereTo"
-                android:layout_width="match_parent"
-                android:layout_height="62dp"
-                android:background="@drawable/bg_where_to_box"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingStart="12dp"
-                android:paddingEnd="10dp">
-
-                <ImageView
-                    android:id="@+id/ivWhereToLeading"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:background="@drawable/bg_icon_circle_dark"
-                    android:contentDescription="@string/where_to_hint"
-                    android:padding="10dp"
-                    android:src="@drawable/ic_search"
-                    app:tint="@color/accent_cyan_glow" />
-
+                <!-- Destination / Quick Navigate Bar ("To: Where are you heading?") -->
                 <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:layout_marginEnd="8dp"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:id="@+id/tvWhereToTitle"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:text="@string/where_to_hint"
-                        android:textAppearance="@style/TextAppearance.PinWake.Title"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tvWhereToSubtitle"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:text="@string/where_to_sub"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="11sp" />
-                </LinearLayout>
-
-                <TextView
-                    android:id="@+id/chipWhereToMap"
-                    android:layout_width="wrap_content"
-                    android:layout_height="34dp"
-                    android:layout_marginEnd="2dp"
-                    android:background="@drawable/bg_badge_cyan"
-                    android:gravity="center"
-                    android:paddingHorizontal="12dp"
-                    android:text="@string/where_to_map_chip"
-                    android:textColor="@color/accent_cyan_glow"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
-
-                <LinearLayout
-                    android:id="@+id/layoutWhereToNavActions"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                    android:id="@+id/btnWhereTo"
+                    android:layout_width="match_parent"
+                    android:layout_height="62dp"
+                    android:background="@drawable/bg_where_to_box"
+                    android:clickable="true"
+                    android:elevation="2dp"
+                    android:focusable="true"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:visibility="gone"
-                    tools:visibility="visible">
-
-                    <LinearLayout
-                        android:id="@+id/btnWhereToNavigate"
-                        android:layout_width="wrap_content"
-                        android:layout_height="48dp"
-                        android:background="@drawable/bg_cyan_gradient_button"
-                        android:clickable="true"
-                        android:contentDescription="@string/cd_launch_navigation"
-                        android:focusable="true"
-                        android:gravity="center"
-                        android:minWidth="48dp"
-                        android:orientation="horizontal"
-                        android:paddingHorizontal="14dp">
-
-                        <ImageView
-                            android:layout_width="16dp"
-                            android:layout_height="16dp"
-                            android:contentDescription="@null"
-                            android:src="@drawable/ic_navigation"
-                            app:tint="@color/text_on_accent" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="6dp"
-                            android:text="@string/nav_assist_navigate"
-                            android:textColor="@color/text_on_accent"
-                            android:textSize="12sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
-                    <ImageButton
-                        android:id="@+id/btnClearQuickNav"
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
-                        android:layout_marginStart="6dp"
-                        android:background="@drawable/bg_luxury_glass_pill"
-                        android:contentDescription="@string/cd_clear_quick_nav"
-                        android:padding="14dp"
-                        android:scaleType="centerInside"
-                        android:src="@drawable/ic_close"
-                        app:tint="@color/text_secondary" />
-                </LinearLayout>
-            </LinearLayout>
-
-            <!-- Collapsible Sheet Body (Hidden when pulled down to Full Map Mode) -->
-            <LinearLayout
-                android:id="@+id/sheetBodyContainer"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical">
-
-            <!-- Mandatory GPS-Off Alert Banner -->
-            <LinearLayout
-                android:id="@+id/cardGpsDisabledBanner"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:background="@drawable/bg_liquid_glass_card"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center_vertical"
-                android:minHeight="60dp"
-                android:orientation="horizontal"
-                android:paddingHorizontal="14dp"
-                android:paddingVertical="12dp"
-                android:visibility="gone"
-                tools:visibility="visible">
-
-                <ImageView
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:background="@drawable/bg_icon_circle_dark"
-                    android:contentDescription="@string/gps_disabled_banner_title"
-                    android:padding="6dp"
-                    android:src="@drawable/ic_gps_warning" />
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:layout_marginEnd="8dp"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/gps_disabled_banner_title"
-                        android:textColor="@color/accent_amber"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="@string/gps_disabled_banner_body"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="11sp" />
-                </LinearLayout>
-
-                <TextView
-                    android:id="@+id/btnEnableGpsBanner"
-                    android:layout_width="wrap_content"
-                    android:layout_height="36dp"
-                    android:background="@drawable/bg_badge_amber"
-                    android:gravity="center"
-                    android:minHeight="48dp"
-                    android:paddingHorizontal="12dp"
-                    android:text="@string/notif_action_enable_gps"
-                    android:textColor="@color/accent_amber"
-                    android:textSize="11sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <!-- Quick Favorite Destinations Strip (Directly below Where-To / Navigate bar) -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:text="@string/section_quick_favorites"
-                android:textAppearance="@style/TextAppearance.PinWake.Title"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:baselineAligned="false"
-                android:orientation="horizontal">
-
-                <!-- Home Quick Card -->
-                <LinearLayout
-                    android:id="@+id/cardFavHome"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="6dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_liquid_glass_card"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:foreground="?attr/selectableItemBackground"
-                    android:gravity="center_horizontal"
-                    android:minHeight="90dp"
-                    android:orientation="vertical"
-                    android:padding="11dp">
+                    android:paddingStart="12dp"
+                    android:paddingEnd="10dp">
 
                     <ImageView
+                        android:id="@+id/ivWhereToLeading"
                         android:layout_width="38dp"
                         android:layout_height="38dp"
-                        android:background="@drawable/bg_icon_circle_dark"
-                        android:contentDescription="@string/fav_home"
-                        android:padding="8dp"
-                        android:src="@drawable/ic_home"
-                        app:tint="@color/accent_emerald" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="7dp"
-                        android:text="@string/fav_home"
-                        android:textColor="@color/text_primary"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tvFavHomeStatus"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:text="@string/fav_tap_to_pin"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="11sp" />
-
-                    <TextView
-                        android:id="@+id/tvFavHomeRadius"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
                         android:background="@drawable/bg_badge_cyan"
-                        android:maxLines="1"
-                        android:paddingHorizontal="7dp"
-                        android:paddingVertical="1dp"
-                        android:textAppearance="@style/TextAppearance.PinWake.Mono"
-                        android:textColor="@color/accent_cyan_glow"
-                        android:textSize="9sp"
-                        android:textStyle="bold"
-                        android:visibility="gone"
-                        tools:text="500 m"
-                        tools:visibility="visible" />
-                </LinearLayout>
-
-                <!-- Work Quick Card -->
-                <LinearLayout
-                    android:id="@+id/cardFavWork"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="4dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_liquid_glass_card"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:foreground="?attr/selectableItemBackground"
-                    android:gravity="center_horizontal"
-                    android:minHeight="90dp"
-                    android:orientation="vertical"
-                    android:padding="11dp">
-
-                    <ImageView
-                        android:layout_width="38dp"
-                        android:layout_height="38dp"
-                        android:background="@drawable/bg_icon_circle_dark"
-                        android:contentDescription="@string/fav_work"
-                        android:padding="8dp"
-                        android:src="@drawable/ic_work"
-                        app:tint="@color/accent_amber" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="7dp"
-                        android:text="@string/fav_work"
-                        android:textColor="@color/text_primary"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tvFavWorkStatus"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:text="@string/fav_tap_to_pin"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="11sp" />
-
-                    <TextView
-                        android:id="@+id/tvFavWorkRadius"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:background="@drawable/bg_badge_cyan"
-                        android:maxLines="1"
-                        android:paddingHorizontal="7dp"
-                        android:paddingVertical="1dp"
-                        android:textAppearance="@style/TextAppearance.PinWake.Mono"
-                        android:textColor="@color/accent_cyan_glow"
-                        android:textSize="9sp"
-                        android:textStyle="bold"
-                        android:visibility="gone"
-                        tools:text="500 m"
-                        tools:visibility="visible" />
-                </LinearLayout>
-
-                <!-- Pin New Alarm Quick Card (Moved from FAB into 3rd slot) -->
-                <LinearLayout
-                    android:id="@+id/cardPinNewAlarm"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_liquid_glass_card"
-                    android:clickable="true"
-                    android:contentDescription="@string/btn_new_alarm"
-                    android:focusable="true"
-                    android:foreground="?attr/selectableItemBackground"
-                    android:gravity="center_horizontal"
-                    android:minHeight="90dp"
-                    android:orientation="vertical"
-                    android:padding="11dp">
-
-                    <ImageView
-                        android:layout_width="38dp"
-                        android:layout_height="38dp"
-                        android:background="@drawable/bg_icon_circle_dark"
-                        android:contentDescription="@string/btn_new_alarm"
-                        android:padding="8dp"
-                        android:src="@drawable/ic_add"
+                        android:contentDescription="@string/where_to_hint"
+                        android:padding="9dp"
+                        android:src="@drawable/ic_search"
                         app:tint="@color/accent_cyan_glow" />
 
-                    <TextView
-                        android:layout_width="wrap_content"
+                    <LinearLayout
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="7dp"
-                        android:ellipsize="end"
+                        android:layout_marginStart="12dp"
+                        android:layout_marginEnd="8dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tvWhereToTitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="@string/where_to_hint"
+                            android:textAppearance="@style/TextAppearance.PinWake.Title"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvWhereToSubtitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="@string/where_to_sub"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/chipWhereToMap"
+                        android:layout_width="wrap_content"
+                        android:layout_height="34dp"
+                        android:layout_marginEnd="2dp"
+                        android:background="@drawable/bg_pill_lavender_soft"
                         android:gravity="center"
-                        android:maxLines="1"
-                        android:text="@string/btn_new_alarm"
-                        android:textColor="@color/text_primary"
+                        android:paddingHorizontal="13dp"
+                        android:text="@string/where_to_map_chip"
+                        android:textColor="@color/accent_cyan_glow"
                         android:textSize="12sp"
                         android:textStyle="bold" />
 
-                    <TextView
+                    <LinearLayout
+                        android:id="@+id/layoutWhereToNavActions"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:text="@string/fav_drop_on_map"
-                        android:textColor="@color/accent_cyan_glow"
-                        android:textSize="11sp" />
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:visibility="gone"
+                        tools:visibility="visible">
+
+                        <LinearLayout
+                            android:id="@+id/btnWhereToNavigate"
+                            android:layout_width="wrap_content"
+                            android:layout_height="46dp"
+                            android:background="@drawable/bg_cyan_gradient_button"
+                            android:clickable="true"
+                            android:contentDescription="@string/cd_launch_navigation"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:minWidth="48dp"
+                            android:minHeight="48dp"
+                            android:orientation="horizontal"
+                            android:paddingHorizontal="14dp">
+
+                            <ImageView
+                                android:layout_width="16dp"
+                                android:layout_height="16dp"
+                                android:contentDescription="@null"
+                                android:src="@drawable/ic_navigation"
+                                app:tint="@color/text_on_accent" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="6dp"
+                                android:text="@string/nav_assist_navigate"
+                                android:textColor="@color/text_on_accent"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <ImageButton
+                            android:id="@+id/btnClearQuickNav"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:layout_marginStart="6dp"
+                            android:background="@drawable/bg_luxury_glass_pill"
+                            android:contentDescription="@string/cd_clear_quick_nav"
+                            android:padding="14dp"
+                            android:scaleType="centerInside"
+                            android:src="@drawable/ic_close"
+                            app:tint="@color/text_secondary" />
+                    </LinearLayout>
                 </LinearLayout>
-            </LinearLayout>
 
-            <!-- GPS Wake Alarms Page Button -->
-            <LinearLayout
-                android:id="@+id/btnOpenAlarms"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:background="@drawable/bg_liquid_glass_card"
-                android:clickable="true"
-                android:contentDescription="@string/cd_open_alarms"
-                android:focusable="true"
-                android:foreground="?attr/selectableItemBackground"
-                android:gravity="center_vertical"
-                android:minHeight="72dp"
-                android:orientation="horizontal"
-                android:paddingHorizontal="14dp"
-                android:paddingVertical="12dp">
-
-                <ImageView
-                    android:layout_width="42dp"
-                    android:layout_height="42dp"
-                    android:background="@drawable/bg_icon_circle_dark"
-                    android:contentDescription="@string/section_gps_alarms"
-                    android:padding="10dp"
-                    android:src="@drawable/ic_alarm_bell"
-                    app:tint="@color/accent_cyan_glow" />
-
+                <!-- Collapsible Sheet Body (Hidden in Full Map Mode) -->
                 <LinearLayout
-                    android:layout_width="0dp"
+                    android:id="@+id/sheetBodyContainer"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:layout_marginEnd="8dp"
-                    android:layout_weight="1"
                     android:orientation="vertical">
 
+                    <!-- Mandatory GPS-Off Alert Banner -->
+                    <LinearLayout
+                        android:id="@+id/cardGpsDisabledBanner"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:background="@drawable/bg_liquid_glass_card"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:minHeight="60dp"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="14dp"
+                        android:paddingVertical="12dp"
+                        android:visibility="gone"
+                        tools:visibility="visible">
+
+                        <ImageView
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:background="@drawable/bg_icon_circle_dark"
+                            android:contentDescription="@string/gps_disabled_banner_title"
+                            android:padding="6dp"
+                            android:src="@drawable/ic_gps_warning" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_marginEnd="8dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/gps_disabled_banner_title"
+                                android:textColor="@color/accent_amber"
+                                android:textSize="13sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="@string/gps_disabled_banner_body"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="11sp" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/btnEnableGpsBanner"
+                            android:layout_width="wrap_content"
+                            android:layout_height="36dp"
+                            android:background="@drawable/bg_badge_amber"
+                            android:gravity="center"
+                            android:minHeight="48dp"
+                            android:paddingHorizontal="12dp"
+                            android:text="@string/notif_action_enable_gps"
+                            android:textColor="@color/accent_amber"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <!-- Quick Favorites & Pin Strip -->
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:text="@string/section_gps_alarms"
+                        android:layout_marginTop="14dp"
+                        android:text="@string/section_quick_favorites"
                         android:textAppearance="@style/TextAppearance.PinWake.Title"
                         android:textSize="15sp"
                         android:textStyle="bold" />
 
-                    <TextView
-                        android:id="@+id/tvAlarmsButtonSubtitle"
-                        android:layout_width="wrap_content"
+                    <LinearLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:text="@string/alarms_button_subtitle_empty"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="11sp" />
+                        android:layout_marginTop="10dp"
+                        android:baselineAligned="false"
+                        android:orientation="horizontal">
+
+                        <!-- Home Quick Card -->
+                        <LinearLayout
+                            android:id="@+id/cardFavHome"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_liquid_glass_card"
+                            android:clickable="true"
+                            android:elevation="2dp"
+                            android:focusable="true"
+                            android:foreground="?attr/selectableItemBackground"
+                            android:gravity="center_horizontal"
+                            android:minHeight="94dp"
+                            android:orientation="vertical"
+                            android:padding="11dp">
+
+                            <ImageView
+                                android:layout_width="38dp"
+                                android:layout_height="38dp"
+                                android:background="@drawable/bg_badge_emerald"
+                                android:contentDescription="@string/fav_home"
+                                android:padding="8dp"
+                                android:src="@drawable/ic_home"
+                                app:tint="@color/accent_emerald" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="7dp"
+                                android:text="@string/fav_home"
+                                android:textColor="@color/text_primary"
+                                android:textSize="13sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvFavHomeStatus"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:text="@string/fav_tap_to_pin"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="11sp" />
+
+                            <TextView
+                                android:id="@+id/tvFavHomeRadius"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:background="@drawable/bg_badge_cyan"
+                                android:maxLines="1"
+                                android:paddingHorizontal="7dp"
+                                android:paddingVertical="1dp"
+                                android:textAppearance="@style/TextAppearance.PinWake.Mono"
+                                android:textColor="@color/accent_cyan_glow"
+                                android:textSize="9sp"
+                                android:textStyle="bold"
+                                android:visibility="gone"
+                                tools:text="500 m"
+                                tools:visibility="visible" />
+                        </LinearLayout>
+
+                        <!-- Work Quick Card -->
+                        <LinearLayout
+                            android:id="@+id/cardFavWork"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginHorizontal="4dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_liquid_glass_card"
+                            android:clickable="true"
+                            android:elevation="2dp"
+                            android:focusable="true"
+                            android:foreground="?attr/selectableItemBackground"
+                            android:gravity="center_horizontal"
+                            android:minHeight="94dp"
+                            android:orientation="vertical"
+                            android:padding="11dp">
+
+                            <ImageView
+                                android:layout_width="38dp"
+                                android:layout_height="38dp"
+                                android:background="@drawable/bg_badge_amber"
+                                android:contentDescription="@string/fav_work"
+                                android:padding="8dp"
+                                android:src="@drawable/ic_work"
+                                app:tint="@color/accent_amber" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="7dp"
+                                android:text="@string/fav_work"
+                                android:textColor="@color/text_primary"
+                                android:textSize="13sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvFavWorkStatus"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:text="@string/fav_tap_to_pin"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="11sp" />
+
+                            <TextView
+                                android:id="@+id/tvFavWorkRadius"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:background="@drawable/bg_badge_cyan"
+                                android:maxLines="1"
+                                android:paddingHorizontal="7dp"
+                                android:paddingVertical="1dp"
+                                android:textAppearance="@style/TextAppearance.PinWake.Mono"
+                                android:textColor="@color/accent_cyan_glow"
+                                android:textSize="9sp"
+                                android:textStyle="bold"
+                                android:visibility="gone"
+                                tools:text="500 m"
+                                tools:visibility="visible" />
+                        </LinearLayout>
+
+                        <!-- Pin New Alarm Quick Card -->
+                        <LinearLayout
+                            android:id="@+id/cardPinNewAlarm"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_liquid_glass_card"
+                            android:clickable="true"
+                            android:contentDescription="@string/btn_new_alarm"
+                            android:elevation="2dp"
+                            android:focusable="true"
+                            android:foreground="?attr/selectableItemBackground"
+                            android:gravity="center_horizontal"
+                            android:minHeight="94dp"
+                            android:orientation="vertical"
+                            android:padding="11dp">
+
+                            <ImageView
+                                android:layout_width="38dp"
+                                android:layout_height="38dp"
+                                android:background="@drawable/bg_circle_indigo_fab"
+                                android:contentDescription="@string/btn_new_alarm"
+                                android:padding="8dp"
+                                android:src="@drawable/ic_add"
+                                app:tint="@color/white" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="7dp"
+                                android:ellipsize="end"
+                                android:gravity="center"
+                                android:maxLines="1"
+                                android:text="@string/btn_new_alarm"
+                                android:textColor="@color/text_primary"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:text="@string/fav_drop_on_map"
+                                android:textColor="@color/accent_cyan_glow"
+                                android:textSize="11sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- GPS Wake Alarms Page Card -->
+                    <LinearLayout
+                        android:id="@+id/btnOpenAlarms"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:background="@drawable/bg_alarm_card_luxury"
+                        android:clickable="true"
+                        android:contentDescription="@string/cd_open_alarms"
+                        android:elevation="2dp"
+                        android:focusable="true"
+                        android:foreground="?attr/selectableItemBackground"
+                        android:gravity="center_vertical"
+                        android:minHeight="72dp"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="14dp"
+                        android:paddingVertical="12dp">
+
+                        <ImageView
+                            android:layout_width="42dp"
+                            android:layout_height="42dp"
+                            android:background="@drawable/bg_badge_cyan"
+                            android:contentDescription="@string/section_gps_alarms"
+                            android:padding="10dp"
+                            android:src="@drawable/ic_alarm_bell"
+                            app:tint="@color/accent_cyan_glow" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_marginEnd="8dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:text="@string/section_gps_alarms"
+                                android:textAppearance="@style/TextAppearance.PinWake.Title"
+                                android:textSize="15sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvAlarmsButtonSubtitle"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:text="@string/alarms_button_subtitle_empty"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="11sp" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/tvActiveAlarmCount"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="8dp"
+                            android:background="@drawable/bg_pill_lavender_soft"
+                            android:paddingHorizontal="11dp"
+                            android:paddingVertical="5dp"
+                            android:textAppearance="@style/TextAppearance.PinWake.Mono"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="11sp"
+                            android:textStyle="bold"
+                            tools:text="1 Active" />
+
+                        <ImageView
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_chevron_right"
+                            app:tint="@color/text_secondary" />
+                    </LinearLayout>
+
+                    <!-- Trips & History Page Card -->
+                    <LinearLayout
+                        android:id="@+id/btnOpenHistory"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/bg_alarm_card_luxury"
+                        android:clickable="true"
+                        android:contentDescription="@string/cd_open_history"
+                        android:elevation="2dp"
+                        android:focusable="true"
+                        android:foreground="?attr/selectableItemBackground"
+                        android:gravity="center_vertical"
+                        android:minHeight="72dp"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="14dp"
+                        android:paddingVertical="12dp">
+
+                        <ImageView
+                            android:layout_width="42dp"
+                            android:layout_height="42dp"
+                            android:background="@drawable/bg_badge_emerald"
+                            android:contentDescription="@string/section_trip_history"
+                            android:padding="10dp"
+                            android:src="@drawable/ic_replay"
+                            app:tint="@color/accent_emerald" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_marginEnd="8dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:text="@string/section_trip_history"
+                                android:textAppearance="@style/TextAppearance.PinWake.Title"
+                                android:textSize="15sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvHistoryButtonSubtitle"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:text="@string/history_button_subtitle_empty"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="11sp" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/tvHistoryCountBadge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="8dp"
+                            android:background="@drawable/bg_pill_lavender_soft"
+                            android:paddingHorizontal="11dp"
+                            android:paddingVertical="5dp"
+                            android:textAppearance="@style/TextAppearance.PinWake.Mono"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="11sp"
+                            android:textStyle="bold"
+                            tools:text="0" />
+
+                        <ImageView
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_chevron_right"
+                            app:tint="@color/text_secondary" />
+                    </LinearLayout>
+
                 </LinearLayout>
 
-                <TextView
-                    android:id="@+id/tvActiveAlarmCount"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="8dp"
-                    android:background="@drawable/bg_liquid_glass_pill"
-                    android:paddingHorizontal="11dp"
-                    android:paddingVertical="5dp"
-                    android:textAppearance="@style/TextAppearance.PinWake.Mono"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="11sp"
-                    android:textStyle="bold"
-                    tools:text="1 Active" />
-
-                <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_chevron_right"
-                    app:tint="@color/text_secondary" />
             </LinearLayout>
-
-            <!-- Trips & History Page Button -->
-            <LinearLayout
-                android:id="@+id/btnOpenHistory"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:background="@drawable/bg_liquid_glass_card"
-                android:clickable="true"
-                android:contentDescription="@string/cd_open_history"
-                android:focusable="true"
-                android:foreground="?attr/selectableItemBackground"
-                android:gravity="center_vertical"
-                android:minHeight="72dp"
-                android:orientation="horizontal"
-                android:paddingHorizontal="14dp"
-                android:paddingVertical="12dp">
-
-                <ImageView
-                    android:layout_width="42dp"
-                    android:layout_height="42dp"
-                    android:background="@drawable/bg_icon_circle_dark"
-                    android:contentDescription="@string/section_trip_history"
-                    android:padding="10dp"
-                    android:src="@drawable/ic_replay"
-                    app:tint="@color/accent_emerald" />
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:layout_marginEnd="8dp"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:text="@string/section_trip_history"
-                        android:textAppearance="@style/TextAppearance.PinWake.Title"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tvHistoryButtonSubtitle"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:text="@string/history_button_subtitle_empty"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="11sp" />
-                </LinearLayout>
-
-                <TextView
-                    android:id="@+id/tvHistoryCountBadge"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="8dp"
-                    android:background="@drawable/bg_liquid_glass_pill"
-                    android:paddingHorizontal="11dp"
-                    android:paddingVertical="5dp"
-                    android:textAppearance="@style/TextAppearance.PinWake.Mono"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="11sp"
-                    android:textStyle="bold"
-                    tools:text="0" />
-
-                <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_chevron_right"
-                    app:tint="@color/text_secondary" />
-            </LinearLayout>
-
-            </LinearLayout>
-
-        </LinearLayout>
         </eightbitlab.com.blurview.BlurView>
     </androidx.core.widget.NestedScrollView>
 
-    <!-- Full-Map Quick Stacked Dock (Top: My Location, Middle: Work, Bottom: Home) -->
+    <!-- Full-Map Quick Stacked Dock (Top: Solid Indigo My Location, Middle: Work, Bottom: Home) -->
     <LinearLayout
         android:id="@+id/stackQuickFavMapButtons"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
         android:layout_marginEnd="16dp"
-        android:layout_marginBottom="132dp"
+        android:layout_marginBottom="206dp"
         android:clipChildren="false"
         android:clipToPadding="false"
         android:elevation="11dp"
@@ -839,12 +1004,12 @@
         android:visibility="invisible"
         tools:visibility="visible">
 
-        <!-- Current GPS Location Button (above Work) -->
+        <!-- Current GPS Location FAB (Indigo Circle matching Reference Screenshot 2 Right) -->
         <eightbitlab.com.blurview.BlurView
             android:id="@+id/btnMyLocationFullMap"
             android:layout_width="50dp"
             android:layout_height="50dp"
-            android:background="@drawable/glass_circle"
+            android:background="@drawable/bg_circle_indigo_fab"
             android:clickable="true"
             android:contentDescription="@string/map_current_location_cd"
             android:elevation="8dp"
@@ -856,7 +1021,7 @@
                 android:layout_gravity="center"
                 android:contentDescription="@string/map_current_location_cd"
                 android:src="@drawable/ic_my_location"
-                app:tint="@color/accent_cyan_glow" />
+                app:tint="@color/white" />
         </eightbitlab.com.blurview.BlurView>
 
         <!-- Work Quick Fly-To Pill -->
@@ -884,7 +1049,7 @@
                     android:id="@+id/ivQuickWorkFullMap"
                     android:layout_width="30dp"
                     android:layout_height="30dp"
-                    android:background="@drawable/bg_icon_circle_dark"
+                    android:background="@drawable/bg_badge_amber"
                     android:contentDescription="@string/fav_work"
                     android:padding="6dp"
                     android:src="@drawable/ic_work"
@@ -937,7 +1102,7 @@
                     android:id="@+id/ivQuickHomeFullMap"
                     android:layout_width="30dp"
                     android:layout_height="30dp"
-                    android:background="@drawable/bg_icon_circle_dark"
+                    android:background="@drawable/bg_badge_emerald"
                     android:contentDescription="@string/fav_home"
                     android:padding="6dp"
                     android:src="@drawable/ic_home"
@@ -965,5 +1130,8 @@
             </LinearLayout>
         </eightbitlab.com.blurview.BlurView>
     </LinearLayout>
+
+    <!-- Floating Bottom Navigation Dock (Screenshot 2 Reference) -->
+    <include layout="@layout/view_bottom_nav_dock" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

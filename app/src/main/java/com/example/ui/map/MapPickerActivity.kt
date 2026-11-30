@@ -268,17 +268,17 @@ class MapPickerActivity : AppCompatActivity() {
     }
 
     private fun applyInsets() {
-        val searchTopMargin = (12f * resources.displayMetrics.density).toInt()
+        val headerTopMargin = (10f * resources.displayMetrics.density).toInt()
         val sheetBottomPad = binding.bottomSheet.paddingBottom
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.mapRoot) { _, insets ->
             val sysBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            val searchParams = binding.searchBarContainer.layoutParams as
+            val headerParams = binding.pickerTopBar.layoutParams as
                 androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
-            val targetTopMargin = searchTopMargin + sysBars.top
-            if (searchParams.topMargin != targetTopMargin) {
-                searchParams.topMargin = targetTopMargin
-                binding.searchBarContainer.layoutParams = searchParams
+            val targetTopMargin = headerTopMargin + sysBars.top
+            if (headerParams.topMargin != targetTopMargin) {
+                headerParams.topMargin = targetTopMargin
+                binding.pickerTopBar.layoutParams = headerParams
             }
 
             val targetBottomPad = sheetBottomPad + sysBars.bottom
@@ -286,7 +286,7 @@ class MapPickerActivity : AppCompatActivity() {
                 binding.bottomSheet.updatePadding(bottom = targetBottomPad)
             }
 
-            val targetBlurHeight = (94f * resources.displayMetrics.density).toInt() + sysBars.top
+            val targetBlurHeight = (138f * resources.displayMetrics.density).toInt() + sysBars.top
             val blurParams = binding.topLiquidGlassBlur.layoutParams
             if (blurParams.height != targetBlurHeight) {
                 blurParams.height = targetBlurHeight
@@ -313,11 +313,6 @@ class MapPickerActivity : AppCompatActivity() {
             fallbackBackgroundRes = R.drawable.glass_card_fallback
         )
         binding.fabMapStyle.setupLiquidGlass(
-            blurTarget = binding.blurTargetMapPicker,
-            glassBackgroundRes = R.drawable.glass_circle,
-            fallbackBackgroundRes = R.drawable.glass_circle_fallback
-        )
-        binding.fabMyLocation.setupLiquidGlass(
             blurTarget = binding.blurTargetMapPicker,
             glassBackgroundRes = R.drawable.glass_circle,
             fallbackBackgroundRes = R.drawable.glass_circle_fallback
@@ -970,7 +965,7 @@ class MapPickerActivity : AppCompatActivity() {
             val puckAccent = if (isDark) {
                 ContextCompat.getColor(this, R.color.accent_cyan)
             } else {
-                Color.parseColor("#1A73E8")
+                Color.parseColor("#5E54E8")
             }
             val options = LocationComponentOptions.builder(this)
                 .pulseEnabled(true)

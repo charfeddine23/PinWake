@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="315"
+                android:centerColor="@color/hero_violet_mid"
+                android:endColor="@color/hero_violet_end"
+                android:startColor="@color/hero_violet_start"
+                android:type="linear" />
+            <corners
+                android:bottomLeftRadius="28dp"
+                android:bottomRightRadius="28dp" />
+        </shape>
+    </item>
+    <item
+        android:bottom="36dp"
+        android:left="-80dp"
+        android:right="110dp"
+        android:top="-90dp">
+        <shape android:shape="oval">
+            <solid android:color="@color/hero_violet_wave" />
+        </shape>
+    </item>
+    <item
+        android:bottom="-40dp"
+        android:left="140dp"
+        android:right="-60dp"
+        android:top="48dp">
+        <shape android:shape="oval">
+            <solid android:color="@color/hero_violet_wave_soft" />
+        </shape>
+    </item>
+</layer-list>

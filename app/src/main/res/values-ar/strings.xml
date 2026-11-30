@@ -310,7 +310,7 @@
     <string name="settings_tab_alerts">GPS والتنبيهات</string>
     <string name="settings_tab_permissions">الأذونات</string>
     <string name="settings_tab_appearance">المظهر واللغة</string>
-    <string name="settings_tab_data">التحديث والنسخ</string>
+    <string name="settings_tab_data">النظام والبيانات</string>
     <string name="map_vibrate_short">اهتزاز</string>
 
     <!-- وضع توفير البطارية -->
@@ -331,10 +331,23 @@
 
     <!-- مظهر التطبيق والزجاج السائل -->
     <string name="settings_section_theme">مظهر التطبيق</string>
-    <string name="settings_theme_subtitle">التبديل بين الوضع الليلي، الوضع النهاري (خريطة Google)، أو حسب النظام</string>
+    <string name="settings_theme_subtitle">التبديل بين الوضع الليلي، الوضع النهاري، أو حسب النظام</string>
     <string name="theme_dark">ليلي</string>
     <string name="theme_light">نهاري</string>
     <string name="theme_system">تلقائي</string>
     <string name="settings_liquid_glass_title">تأثير الزجاج السائل</string>
     <string name="settings_liquid_glass_subtitle">ضبابية زجاجية حقيقية للخلفية في القوائم والأزرار والبطاقات العائمة</string>
+
+    <!-- عناوين التصميم الجديد للمخطط وشريط التنقل والملاحة -->
+    <string name="nav_tab_home">الرئيسية</string>
+    <string name="hero_from_label">من</string>
+    <string name="hero_to_label">إلى</string>
+    <string name="hero_from_gps_ready">موقعي الحالي (GPS)</string>
+    <string name="hero_from_gps_off">الـ GPS مغلق · اضغط للتفعيل</string>
+    <string name="hero_live_map_chip">الخريطة</string>
+    <string name="hero_summary_ready">تحديد المواقع جاهز · اسحب للأسفل للخريطة</string>
+    <string name="hero_summary_armed_format">%1$d منبه مفعّل · مراقبة المسار</string>
+    <string name="nav_stat_remaining">المتبقي</string>
+    <string name="nav_stat_arrival">الوصول</string>
+    <string name="map_picker_top_title">تحديد الوجهة</string>
 </resources>

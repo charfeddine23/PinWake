@@ -27,8 +27,8 @@
                 android:clipChildren="false"
                 android:clipToPadding="false"
                 android:paddingHorizontal="20dp"
-                android:paddingTop="84dp"
-                android:paddingBottom="32dp"
+                android:paddingTop="88dp"
+                android:paddingBottom="104dp"
                 tools:itemCount="3"
                 tools:listitem="@layout/item_trip_history" />
 
@@ -40,6 +40,7 @@
                 android:layout_gravity="center"
                 android:layout_marginHorizontal="24dp"
                 android:background="@drawable/bg_alarm_card_luxury"
+                android:elevation="3dp"
                 android:gravity="center"
                 android:orientation="vertical"
                 android:padding="28dp"
@@ -76,98 +77,74 @@
         </FrameLayout>
     </eightbitlab.com.blurview.BlurTarget>
 
-    <!-- Real-time Liquid Glass Top Bar -->
-    <eightbitlab.com.blurview.BlurView
+    <!-- Signature Curved Periwinkle-Violet Hero Header -->
+    <LinearLayout
         android:id="@+id/historyTopBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="top"
+        android:background="@drawable/bg_hero_violet_bar"
         android:elevation="12dp"
-        android:paddingTop="12dp">
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="16dp">
 
-        <LinearLayout
-            android:layout_width="match_parent"
+        <ImageButton
+            android:id="@+id/btnHistoryBack"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/bg_circle_translucent_white"
+            android:contentDescription="@string/map_back_cd"
+            android:padding="12dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_back_arrow"
+            app:tint="@color/hero_text_on_violet" />
+
+        <ImageView
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:layout_marginStart="12dp"
+            android:contentDescription="@string/section_trip_history"
+            android:src="@drawable/ic_replay"
+            app:tint="@color/hero_text_on_violet" />
+
+        <TextView
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:orientation="vertical">
+            android:layout_marginStart="8dp"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="@string/section_trip_history"
+            android:textColor="@color/hero_text_on_violet"
+            android:textSize="18sp"
+            android:textStyle="bold" />
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="16dp"
-                android:paddingBottom="10dp">
+        <TextView
+            android:id="@+id/btnHistoryClearAll"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:background="@drawable/bg_white_planner_card"
+            android:clickable="true"
+            android:contentDescription="@string/action_clear_history"
+            android:elevation="2dp"
+            android:focusable="true"
+            android:gravity="center"
+            android:maxLines="1"
+            android:minWidth="48dp"
+            android:minHeight="48dp"
+            android:paddingHorizontal="14dp"
+            android:text="@string/action_clear_history"
+            android:textColor="@color/accent_rose"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:visibility="gone"
+            tools:visibility="visible" />
+    </LinearLayout>
 
-                <ImageButton
-                    android:id="@+id/btnHistoryBack"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:background="@drawable/bg_luxury_glass_pill"
-                    android:contentDescription="@string/map_back_cd"
-                    android:elevation="4dp"
-                    android:padding="12dp"
-                    android:scaleType="centerInside"
-                    android:src="@drawable/ic_back_arrow"
-                    app:tint="@color/text_primary" />
-
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="48dp"
-                    android:layout_marginStart="10dp"
-                    android:background="@drawable/bg_luxury_glass_pill"
-                    android:elevation="4dp"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingStart="12dp"
-                    android:paddingEnd="16dp">
-
-                    <ImageView
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:contentDescription="@string/section_trip_history"
-                        android:src="@drawable/ic_replay"
-                        app:tint="@color/accent_emerald" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
-                        android:text="@string/section_trip_history"
-                        android:textAppearance="@style/TextAppearance.PinWake.Title"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-
-                <View
-                    android:layout_width="0dp"
-                    android:layout_height="0dp"
-                    android:layout_weight="1" />
-
-                <TextView
-                    android:id="@+id/btnHistoryClearAll"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/bg_luxury_glass_pill_rose"
-                    android:clickable="true"
-                    android:contentDescription="@string/action_clear_history"
-                    android:focusable="true"
-                    android:gravity="center"
-                    android:minWidth="48dp"
-                    android:minHeight="48dp"
-                    android:paddingHorizontal="14dp"
-                    android:text="@string/action_clear_history"
-                    android:textColor="@color/accent_rose"
-                    android:textSize="12sp"
-                    android:textStyle="bold"
-                    android:visibility="gone"
-                    tools:visibility="visible" />
-            </LinearLayout>
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:background="@color/top_bar_divider" />
-        </LinearLayout>
-    </eightbitlab.com.blurview.BlurView>
+    <include layout="@layout/view_bottom_nav_dock" />
 
 </FrameLayout>

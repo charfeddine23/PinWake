@@ -19,11 +19,11 @@ object ThemeManager {
 
     fun getSavedThemeMode(context: Context): AppThemeMode {
         val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .getString(KEY_APP_THEME, AppThemeMode.DARK.prefValue)
+            .getString(KEY_APP_THEME, AppThemeMode.LIGHT.prefValue)
         return when (raw) {
-            AppThemeMode.LIGHT.prefValue -> AppThemeMode.LIGHT
+            AppThemeMode.DARK.prefValue -> AppThemeMode.DARK
             AppThemeMode.SYSTEM.prefValue -> AppThemeMode.SYSTEM
-            else -> AppThemeMode.DARK
+            else -> AppThemeMode.LIGHT
         }
     }
 
@@ -63,11 +63,15 @@ object ThemeManager {
         }
     }
 
-    fun applySystemBarIcons(activity: Activity, isLightBackground: Boolean = !isNightModeActive(activity)) {
+    fun applySystemBarIcons(
+        activity: Activity,
+        isLightBackground: Boolean = !isNightModeActive(activity),
+        isLightNavBar: Boolean = isLightBackground
+    ) {
         val window = activity.window ?: return
         val controller = WindowCompat.getInsetsController(window, window.decorView)
         controller.isAppearanceLightStatusBars = isLightBackground
-        controller.isAppearanceLightNavigationBars = isLightBackground
+        controller.isAppearanceLightNavigationBars = isLightNavBar
     }
 
     private fun applyDelegateNightMode(mode: AppThemeMode) {

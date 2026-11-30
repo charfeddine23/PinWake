@@ -391,7 +391,7 @@ class InAppNavigationActivity : AppCompatActivity() {
             val puckAccent = if (isDark) {
                 ContextCompat.getColor(this, R.color.accent_cyan)
             } else {
-                Color.parseColor("#1A73E8")
+                Color.parseColor("#5E54E8")
             }
             val options = LocationComponentOptions.builder(this)
                 .pulseEnabled(true)
@@ -603,7 +603,7 @@ class InAppNavigationActivity : AppCompatActivity() {
 
         val arrivalMs = System.currentTimeMillis() + progress.remainingDurationSeconds * 1000L
         val clock = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(arrivalMs))
-        binding.tvNavArrivalClock.text = getString(R.string.nav_arrive_clock, clock)
+        binding.tvNavArrivalClock.text = clock
 
         val kmh = ((speedMps ?: 0f).coerceAtLeast(0f) * 3.6f).roundToInt()
         binding.tvNavSpeed.text = getString(R.string.nav_speed_kmh, kmh)
@@ -619,9 +619,9 @@ class InAppNavigationActivity : AppCompatActivity() {
     private fun renderWaitingGpsState() {
         binding.tvManeuverDistance.text = "--"
         binding.tvManeuverInstruction.setText(R.string.nav_assist_waiting_gps)
-        binding.tvNavEtaDuration.setText(R.string.nav_assist_eta_unknown)
-        binding.tvNavRemainingDist.text = ""
-        binding.tvNavArrivalClock.text = ""
+        binding.tvNavEtaDuration.text = "--"
+        binding.tvNavRemainingDist.text = "--"
+        binding.tvNavArrivalClock.text = "--"
         binding.tvNavSpeed.text = getString(R.string.nav_speed_kmh, 0)
     }
 

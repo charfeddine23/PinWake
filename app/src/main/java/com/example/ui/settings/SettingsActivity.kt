@@ -2,6 +2,7 @@ package com.example.ui.settings
 
 import android.Manifest
 import android.view.View
+import android.widget.FrameLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
@@ -32,6 +33,8 @@ import android.os.Build
 import android.os.Bundle
 import com.example.util.ApkUpdateManager
 import com.example.util.AppThemeMode
+import com.example.util.BottomNavHelper
+import com.example.util.BottomNavTab
 import com.example.util.GpsEnforcementHelper
 import com.example.util.LanguageManager
 import com.example.util.OpenFreeMapStyle
@@ -40,7 +43,6 @@ import com.example.util.PermissionHelper
 import com.example.util.PreAlertPreferences
 import com.example.util.ThemeManager
 import com.example.util.TransitionHelper
-import com.example.util.setupLiquidGlass
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -124,7 +126,11 @@ class SettingsActivity : AppCompatActivity() {
         enableEdgeToEdge()
         binding = ActivitySettingsBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        ThemeManager.applySystemBarIcons(this)
+        ThemeManager.applySystemBarIcons(
+            this,
+            isLightBackground = false,
+            isLightNavBar = !ThemeManager.isNightModeActive(this)
+        )
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -157,7 +163,11 @@ class SettingsActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        ThemeManager.applySystemBarIcons(this)
+        ThemeManager.applySystemBarIcons(
+            this,
+            isLightBackground = false,
+            isLightNavBar = !ThemeManager.isNightModeActive(this)
+        )
         setupLiquidGlassUi()
         refreshPermissionsUi()
         syncLanguageUi()
@@ -168,24 +178,26 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun setupLiquidGlassUi() {
-        binding.settingsTopBar.setupLiquidGlass(
+        BottomNavHelper.bind(
+            activity = this,
+            rootView = binding.root,
             blurTarget = binding.blurTargetSettings,
-            glassBackgroundRes = R.drawable.glass_header_bar,
-            fallbackBackgroundRes = R.drawable.glass_header_bar_fallback
+            activeTab = BottomNavTab.SETTINGS
         )
     }
 
     private fun applyInsets() {
         val density = resources.displayMetrics.density
         val baseTopBarPad = binding.settingsTopBar.paddingTop
-        val baseScrollBottom = (32f * density).toInt()
+        val baseScrollBottom = (104f * density).toInt()
+        val baseDockBottom = (14f * density).toInt()
         var currentBottomInset = 0
         var currentTopInset = 0
 
         fun updateScrollTopClearance() {
             val headerH = binding.settingsTopBar.height
-            val minHeader = (122f * density).toInt() + currentTopInset
-            val targetTop = maxOf(headerH, minHeader) + (6f * density).toInt()
+            val minHeader = (126f * density).toInt() + currentTopInset
+            val targetTop = maxOf(headerH, minHeader) + (8f * density).toInt()
             if (binding.scrollSettings.paddingTop != targetTop) {
                 binding.scrollSettings.updatePadding(top = targetTop)
             }
@@ -202,6 +214,16 @@ class SettingsActivity : AppCompatActivity() {
 
             binding.settingsTopBar.updatePadding(top = baseTopBarPad + sysBars.top)
             binding.scrollSettings.updatePadding(bottom = baseScrollBottom + currentBottomInset)
+
+            binding.root.findViewById<View>(R.id.bottomNavDock)?.let { dock ->
+                val dockParams = dock.layoutParams as? FrameLayout.LayoutParams
+                val targetDockMargin = baseDockBottom + sysBars.bottom
+                if (dockParams != null && dockParams.bottomMargin != targetDockMargin) {
+                    dockParams.bottomMargin = targetDockMargin
+                    dock.layoutParams = dockParams
+                }
+            }
+
             updateScrollTopClearance()
             insets
         }
@@ -492,7 +514,11 @@ class SettingsActivity : AppCompatActivity() {
         ThemeManager.saveThemeMode(this, mode, syncMapStyle = true)
         syncThemeAndGlassUi()
         syncMapStyleUi()
-        ThemeManager.applySystemBarIcons(this)
+        ThemeManager.applySystemBarIcons(
+            this,
+            isLightBackground = false,
+            isLightNavBar = !ThemeManager.isNightModeActive(this)
+        )
     }
 
     private fun syncThemeAndGlassUi() {
@@ -702,7 +728,6 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun highlightQuickJumpTab(activeTab: TextView) {
         currentActiveTab = activeTab
-        val glassEnabled = PreAlertPreferences.isLiquidGlassEnabled(this)
         val tabs = listOf(
             binding.tabSettingsAlerts,
             binding.tabSettingsPermissions,
@@ -711,22 +736,12 @@ class SettingsActivity : AppCompatActivity() {
         )
         tabs.forEach { tab ->
             val selected = tab === activeTab
-            if (glassEnabled) {
-                if (selected) {
-                    tab.setBackgroundResource(R.drawable.tab_indicator)
-                    tab.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
-                } else {
-                    tab.setBackgroundColor(android.graphics.Color.TRANSPARENT)
-                    tab.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
-                }
+            if (selected) {
+                tab.setBackgroundResource(R.drawable.bg_white_planner_card)
+                tab.setTextColor(ContextCompat.getColor(this, R.color.accent_cyan))
             } else {
-                if (selected) {
-                    tab.setBackgroundResource(R.drawable.bg_luxury_glass_pill_cyan)
-                    tab.setTextColor(ContextCompat.getColor(this, R.color.accent_cyan_glow))
-                } else {
-                    tab.setBackgroundResource(R.drawable.bg_luxury_glass_pill)
-                    tab.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
-                }
+                tab.setBackgroundResource(R.drawable.bg_circle_translucent_white)
+                tab.setTextColor(ContextCompat.getColor(this, R.color.hero_text_on_violet))
             }
         }
     }

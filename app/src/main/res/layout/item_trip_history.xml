@@ -8,13 +8,14 @@
     android:layout_marginTop="8dp"
     android:background="@drawable/bg_liquid_glass_card"
     android:clickable="true"
+    android:elevation="2dp"
     android:focusable="true"
     android:foreground="?attr/selectableItemBackground"
     android:gravity="center_vertical"
     android:layoutDirection="ltr"
     android:orientation="horizontal"
     android:paddingHorizontal="14dp"
-    android:paddingVertical="10dp">
+    android:paddingVertical="12dp">
 
     <ImageView
         android:layout_width="38dp"

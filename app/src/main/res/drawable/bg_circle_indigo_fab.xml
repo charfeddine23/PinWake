@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="@color/ripple_white_soft">
+    <item>
+        <shape android:shape="oval">
+            <gradient
+                android:angle="135"
+                android:endColor="@color/accent_cyan_bright"
+                android:startColor="@color/accent_cyan"
+                android:type="linear" />
+            <stroke
+                android:width="2dp"
+                android:color="@color/bg_surface_deep" />
+        </shape>
+    </item>
+</ripple>

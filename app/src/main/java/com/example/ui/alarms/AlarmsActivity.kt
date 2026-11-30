@@ -30,13 +30,14 @@ import com.example.ui.dashboard.AlarmAdapter
 import com.example.ui.dashboard.DashboardUiState
 import com.example.ui.dashboard.DashboardViewModel
 import com.example.ui.map.MapPickerActivity
+import com.example.util.BottomNavHelper
+import com.example.util.BottomNavTab
 import com.example.util.GpsEnforcementHelper
 import com.example.util.NavigationAssistHelper
 import com.example.util.PermissionHelper
 import com.example.util.ShareTripHelper
 import com.example.util.ThemeManager
 import com.example.util.TransitionHelper
-import com.example.util.setupLiquidGlass
 import kotlinx.coroutines.launch
 
 class AlarmsActivity : AppCompatActivity() {
@@ -81,7 +82,11 @@ class AlarmsActivity : AppCompatActivity() {
         enableEdgeToEdge()
         binding = ActivityAlarmsBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        ThemeManager.applySystemBarIcons(this)
+        ThemeManager.applySystemBarIcons(
+            this,
+            isLightBackground = false,
+            isLightNavBar = !ThemeManager.isNightModeActive(this)
+        )
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -98,29 +103,36 @@ class AlarmsActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        ThemeManager.applySystemBarIcons(this)
+        ThemeManager.applySystemBarIcons(
+            this,
+            isLightBackground = false,
+            isLightNavBar = !ThemeManager.isNightModeActive(this)
+        )
         setupLiquidGlassUi()
     }
 
     private fun setupLiquidGlassUi() {
-        binding.alarmsTopBar.setupLiquidGlass(
+        BottomNavHelper.bind(
+            activity = this,
+            rootView = binding.root,
             blurTarget = binding.blurTargetAlarms,
-            glassBackgroundRes = R.drawable.glass_header_bar,
-            fallbackBackgroundRes = R.drawable.glass_header_bar_fallback
+            activeTab = BottomNavTab.ALARMS,
+            onPinNewClick = { openMapPicker() }
         )
     }
 
     private fun applyInsets() {
         val density = resources.displayMetrics.density
         val baseTopBarPad = binding.alarmsTopBar.paddingTop
-        val baseListBottom = (104f * density).toInt()
-        val baseFabBottom = (20f * density).toInt()
+        val baseListBottom = (168f * density).toInt()
+        val baseFabBottom = (92f * density).toInt()
+        val baseDockBottom = (14f * density).toInt()
         var currentTopInset = 0
         var currentBottomInset = 0
 
         fun updateListPadding() {
             val headerH = binding.alarmsTopBar.height
-            val minHeader = (76f * density).toInt() + currentTopInset
+            val minHeader = (80f * density).toInt() + currentTopInset
             val targetTop = maxOf(headerH, minHeader) + (10f * density).toInt()
             val targetBottom = baseListBottom + currentBottomInset
             if (binding.rvAlarmsPage.paddingTop != targetTop ||
@@ -149,6 +161,15 @@ class AlarmsActivity : AppCompatActivity() {
             if (fabParams.bottomMargin != targetFabMargin) {
                 fabParams.bottomMargin = targetFabMargin
                 binding.fabAlarmsPageNew.layoutParams = fabParams
+            }
+
+            binding.root.findViewById<View>(R.id.bottomNavDock)?.let { dock ->
+                val dockParams = dock.layoutParams as? FrameLayout.LayoutParams
+                val targetDockMargin = baseDockBottom + sysBars.bottom
+                if (dockParams != null && dockParams.bottomMargin != targetDockMargin) {
+                    dockParams.bottomMargin = targetDockMargin
+                    dock.layoutParams = dockParams
+                }
             }
 
             updateListPadding()
@@ -248,14 +269,14 @@ class AlarmsActivity : AppCompatActivity() {
             getString(R.string.status_active_count, state.activeCount)
 
         if (state.activeCount > 0) {
-            binding.tvAlarmsPageActiveCount.setBackgroundResource(R.drawable.bg_badge_emerald)
+            binding.tvAlarmsPageActiveCount.setBackgroundResource(R.drawable.bg_pill_mint_solid)
             binding.tvAlarmsPageActiveCount.setTextColor(
-                ContextCompat.getColor(this, R.color.accent_emerald)
+                ContextCompat.getColor(this, R.color.text_on_accent)
             )
         } else {
-            binding.tvAlarmsPageActiveCount.setBackgroundResource(R.drawable.bg_liquid_glass_pill)
+            binding.tvAlarmsPageActiveCount.setBackgroundResource(R.drawable.bg_circle_translucent_white)
             binding.tvAlarmsPageActiveCount.setTextColor(
-                ContextCompat.getColor(this, R.color.text_secondary)
+                ContextCompat.getColor(this, R.color.hero_text_on_violet)
             )
         }
     }

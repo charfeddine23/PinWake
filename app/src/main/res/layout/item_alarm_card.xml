@@ -232,7 +232,7 @@
             android:layout_width="0dp"
             android:layout_height="48dp"
             android:layout_weight="1.08"
-            android:background="@drawable/bg_luxury_glass_pill_cyan"
+            android:background="@drawable/bg_cyan_gradient_button"
             android:clickable="true"
             android:contentDescription="@string/cd_navigate_alarm"
             android:focusable="true"
@@ -245,7 +245,7 @@
                 android:layout_height="16dp"
                 android:contentDescription="@null"
                 android:src="@drawable/ic_navigation"
-                app:tint="@color/accent_cyan_glow" />
+                app:tint="@color/text_on_accent" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -254,7 +254,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:text="@string/nav_assist_navigate"
-                android:textColor="@color/accent_cyan_glow"
+                android:textColor="@color/text_on_accent"
                 android:textSize="13sp"
                 android:textStyle="bold" />
         </LinearLayout>

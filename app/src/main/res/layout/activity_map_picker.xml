@@ -211,18 +211,18 @@
             </LinearLayout>
         </eightbitlab.com.blurview.BlurView>
 
-        <!-- Current Location FAB -->
-        <eightbitlab.com.blurview.BlurView
+        <!-- Current Location FAB (Solid Royal Indigo Circle) -->
+        <FrameLayout
             android:id="@+id/fabMyLocation"
-            android:layout_width="50dp"
-            android:layout_height="50dp"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
             android:layout_gravity="bottom|end"
             android:layout_marginEnd="16dp"
             android:layout_marginBottom="16dp"
-            android:background="@drawable/glass_circle"
+            android:background="@drawable/bg_circle_indigo_fab"
             android:clickable="true"
             android:contentDescription="@string/map_current_location_cd"
-            android:elevation="7dp"
+            android:elevation="8dp"
             android:focusable="true">
 
             <ImageView
@@ -231,39 +231,74 @@
                 android:layout_gravity="center"
                 android:contentDescription="@string/map_current_location_cd"
                 android:src="@drawable/ic_my_location"
-                app:tint="@color/accent_cyan_glow" />
-        </eightbitlab.com.blurview.BlurView>
+                app:tint="@color/text_on_accent" />
+        </FrameLayout>
     </FrameLayout>
 
-    <!-- Floating Search Pill Bar (Uber / Yassir Destination Search) -->
+    <!-- Clean Destination Top Header Bar (Matches Screenshot Reference) -->
+    <LinearLayout
+        android:id="@+id/pickerTopBar"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="14dp"
+        android:layout_marginTop="10dp"
+        android:elevation="8dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <ImageButton
+            android:id="@+id/btnMapBack"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/bg_luxury_glass_pill"
+            android:contentDescription="@string/map_back_cd"
+            android:elevation="3dp"
+            android:padding="12dp"
+            android:scaleType="centerInside"
+            android:src="@drawable/ic_back_arrow"
+            app:tint="@color/accent_cyan" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="1"
+            android:text="@string/map_picker_top_title"
+            android:textAppearance="@style/TextAppearance.PinWake.Title"
+            android:textColor="@color/text_primary"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <View
+            android:layout_width="48dp"
+            android:layout_height="48dp" />
+    </LinearLayout>
+
+    <!-- Floating Search Pill Bar (Destination Search) -->
     <eightbitlab.com.blurview.BlurView
         android:id="@+id/searchBarContainer"
         android:layout_width="0dp"
-        android:layout_height="54dp"
+        android:layout_height="52dp"
         android:layout_marginHorizontal="16dp"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="8dp"
         android:background="@drawable/glass_pill"
         android:elevation="8dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent">
+        app:layout_constraintTop_toBottomOf="@+id/pickerTopBar">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingHorizontal="6dp">
-
-            <ImageButton
-                android:id="@+id/btnMapBack"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/map_back_cd"
-                android:padding="12dp"
-                android:src="@drawable/ic_back_arrow"
-                app:tint="@color/text_primary" />
+            android:paddingStart="16dp"
+            android:paddingEnd="6dp">
 
             <ImageView
                 android:layout_width="18dp"
