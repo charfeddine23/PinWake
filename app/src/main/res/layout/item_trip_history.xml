@@ -107,4 +107,18 @@
             android:textStyle="bold" />
     </LinearLayout>
 
+    <ImageButton
+        android:id="@+id/btnTripMore"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_marginStart="6dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/cd_trip_more"
+        android:minWidth="48dp"
+        android:minHeight="48dp"
+        android:padding="9dp"
+        android:scaleType="centerInside"
+        android:src="@drawable/ic_more_vert"
+        app:tint="@color/text_secondary" />
+
 </LinearLayout>

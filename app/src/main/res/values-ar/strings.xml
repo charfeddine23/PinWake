@@ -350,4 +350,95 @@
     <string name="nav_stat_remaining">المتبقي</string>
     <string name="nav_stat_arrival">الوصول</string>
     <string name="map_picker_top_title">تحديد الوجهة</string>
+
+    <!-- خيارات الغفوة المتعددة عند رنين المنبه -->
+    <string name="alarm_snooze_200m">+200م</string>
+    <string name="alarm_snooze_500m_short">+500م</string>
+    <string name="alarm_snooze_1km">+1كم</string>
+    <string name="alarm_snooze_label">تأجيل التنبيه لمسافة أقرب</string>
+    <string name="alarm_snooze_toast_meters">تم التأجيل — سيعاد التنبيه على بُعد %1$dم أقرب</string>
+
+    <!-- منتقي النطاق الذكي ثلاثي المستويات -->
+    <string name="radius_preset_50m">50م</string>
+    <string name="radius_preset_150m">150م</string>
+    <string name="radius_preset_300m">300م</string>
+    <string name="radius_preset_500m">500م</string>
+    <string name="radius_preset_1km">1كم</string>
+    <string name="radius_preset_2km">2كم</string>
+    <string name="radius_manual_dialog_title">النطاق الدقيق بالمتر</string>
+    <string name="radius_manual_hint">من 5 إلى 5000 متر</string>
+    <string name="cd_radius_decrease">إنقاص نطاق التنبيه</string>
+    <string name="cd_radius_increase">زيادة نطاق التنبيه</string>
+    <string name="cd_radius_manual_edit">اضغط لإدخال المسافة بالأمتار</string>
+
+    <!-- خريطة التثبيت من خطوتين ونسخ/لصق الإحداثيات -->
+    <string name="map_confirm_location">تأكيد الموقع</string>
+    <string name="map_change_location">تغيير</string>
+    <string name="map_save_favorite_only">حفظ فقط</string>
+    <string name="coords_sheet_title">إحداثيات النقطة</string>
+    <string name="coords_copy_action">نسخ الإحداثيات</string>
+    <string name="coords_paste_hint">ألصق الإحداثيات أو رابط خرائط Google / OSM…</string>
+    <string name="coords_paste_apply">الانتقال إلى الموقع</string>
+    <string name="coords_copied_toast">تم نسخ الإحداثيات: %1$s</string>
+    <string name="coords_invalid_toast">تعذّر العثور على إحداثيات صالحة في النص</string>
+    <string name="cd_coords_actions">نسخ أو لصق الإحداثيات</string>
+
+    <!-- نافذة التعديل السريع -->
+    <string name="quick_edit_title">تعديل سريع للمنبه</string>
+    <string name="quick_edit_use_current_gps">استخدام موقعي الحالي الآن</string>
+    <string name="quick_edit_move_on_map">تحريك على الخريطة</string>
+    <string name="quick_edit_save">حفظ التغييرات</string>
+    <string name="quick_edit_saved_toast">تم تحديث %1$s</string>
+    <string name="quick_edit_gps_updated">تم تحديث النقطة إلى موقع الـ GPS الحالي</string>
+
+    <!-- فلاتر المنبهات والقائمة والسحب للتراجع -->
+    <string name="filter_all">الكل</string>
+    <string name="filter_armed">المفعّلة</string>
+    <string name="filter_favorites">المفضلة</string>
+    <string name="action_quick_edit">تعديل</string>
+    <string name="action_duplicate_alarm">تكرار</string>
+    <string name="action_share_alarm">مشاركة النقطة</string>
+    <string name="alarm_duplicated_toast">تم تكرار %1$s</string>
+    <string name="alarm_deleted_undo">تم حذف %1$s</string>
+    <string name="action_undo">تراجع</string>
+    <string name="cd_alarm_more">إجراءات إضافية للمنبه</string>
+    <string name="empty_filtered_alarms">لا توجد منبهات تطابق هذا الفلتر</string>
+
+    <!-- إحصائيات وفلاتر وتقسيم سجل الرحلات -->
+    <string name="history_insights_total">%1$d رحلة</string>
+    <string name="history_insights_top_dest">الأكثر: %1$s</string>
+    <string name="history_insights_none">فعّل منبهاً لبدء تسجيل إحصائياتك</string>
+    <string name="filter_outcome_arrived">تم الوصول</string>
+    <string name="filter_outcome_snoozed">مؤجّل</string>
+    <string name="filter_outcome_cancelled">ملغى</string>
+    <string name="history_section_today">اليوم</string>
+    <string name="history_section_week">هذا الأسبوع</string>
+    <string name="history_section_earlier">سابقاً</string>
+    <string name="action_save_as_favorite">حفظ كمفضلة</string>
+    <string name="trip_saved_favorite_toast">تم حفظ %1$s في المفضلة</string>
+    <string name="trip_deleted_undo">تم حذف الرحلة من السجل</string>
+    <string name="cd_trip_more">إجراءات إضافية للرحلة</string>
+
+    <!-- درجة جاهزية الأذونات والمعاينة المباشرة بالإعدادات -->
+    <string name="settings_perm_score_format">جاهز %1$d / %2$d</string>
+    <string name="settings_perm_score_subtitle_missing">فعّل العناصر المميّزة لضمان العمل على شاشة القفل وبدون إنترنت</string>
+    <string name="settings_perm_score_subtitle_ok">جميع أذونات الخلفية الحرجة مفعّلة وجاهزة</string>
+    <string name="settings_perm_show_granted">عرض العناصر الجاهزة (%1$d)</string>
+    <string name="settings_perm_hide_granted">إخفاء العناصر الجاهزة</string>
+    <string name="settings_preview_label">معاينة مباشرة للمظهر</string>
+    <string name="settings_preview_sample_title">المحطة المركزية</string>
+    <string name="settings_preview_sample_sub">500 م · الزجاج السائل مفعّل</string>
+    <string name="settings_preview_sample_sub_solid">500 م · خلفية صلبة</string>
+
+    <!-- درج خطوات المسار القادمة أثناء الملاحة -->
+    <string name="nav_steps_header">خطوات المسار القادمة (%1$d)</string>
+    <string name="nav_steps_empty">متابعة المسار المباشر نحو الوجهة بالـ GPS</string>
+    <string name="cd_nav_steps_toggle">عرض أو إخفاء خطوات المسار</string>
+
+    <!-- البطاقة الذكية التفاعلية بالرئيسية -->
+    <string name="hero_disarm_now">إيقاف</string>
+    <string name="cd_hero_disarm">إيقاف المنبهات النشطة</string>
+    <string name="fav_recent_trip">الأخيرة</string>
+    <string name="fav_quick_replay">اضغط للتفعيل</string>
+    <string name="fav_long_press_hint">اضغط مطولاً للتعديل السريع</string>
 </resources>

@@ -28,11 +28,11 @@ class AlarmAdapter(
     private val onToggleActive: (GeoAlarmEntity, Boolean) -> Unit,
     private val onEditClick: (GeoAlarmEntity) -> Unit,
     private val onNavigateClick: (GeoAlarmEntity) -> Unit,
-    private val onShareClick: (GeoAlarmEntity) -> Unit,
-    private val onDeleteClick: (GeoAlarmEntity) -> Unit
+    private val onMoreClick: (View, GeoAlarmEntity) -> Unit
 ) : ListAdapter<GeoAlarmEntity, AlarmAdapter.AlarmViewHolder>(AlarmDiffCallback) {
 
     private val seenAlarmIds = mutableSetOf<Long>()
+    private val baselineDistancesMeters = mutableMapOf<Long, Float>()
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): AlarmViewHolder {
         val binding = ItemAlarmCardBinding.inflate(
@@ -63,8 +63,7 @@ class AlarmAdapter(
             attachLuxuryPressFeedback(binding.cardAlarmRoot)
             attachLuxuryPressFeedback(binding.btnEditAlarm)
             attachLuxuryPressFeedback(binding.btnNavigateAlarm)
-            attachLuxuryPressFeedback(binding.btnShareAlarm)
-            attachLuxuryPressFeedback(binding.btnDeleteAlarm)
+            attachLuxuryPressFeedback(binding.btnAlarmMore)
         }
 
         fun bind(item: GeoAlarmEntity) {
@@ -151,12 +150,30 @@ class AlarmAdapter(
                     )
                     binding.tvDistanceBadge.text = DistanceFormatter.formatDistanceBadge(ctx, dist)
                 }
+
+                // Live proximity progress bar
+                if (dist != null) {
+                    val prevMax = baselineDistancesMeters[item.id] ?: dist
+                    val baseline = maxOf(prevMax, dist, (item.radiusMeters * 3).toFloat())
+                    baselineDistancesMeters[item.id] = baseline
+                    val denom = (baseline - item.radiusMeters).coerceAtLeast(100f)
+                    val remaining = (dist - item.radiusMeters).coerceAtLeast(0f)
+                    val progress = (100f * (1f - (remaining / denom))).toInt().coerceIn(8, 100)
+                    binding.progressAlarmProximity.visibility = View.VISIBLE
+                    binding.progressAlarmProximity.setProgressCompat(progress, true)
+                } else {
+                    binding.progressAlarmProximity.visibility = View.VISIBLE
+                    binding.progressAlarmProximity.progress = 8
+                }
+
                 binding.dotAlarmStatus.setBackgroundResource(R.drawable.bg_badge_cyan)
                 binding.tvAlarmCategoryEyebrow.setTextColor(
                     ContextCompat.getColor(ctx, R.color.accent_cyan_glow)
                 )
                 startActiveEffects()
             } else {
+                baselineDistancesMeters.remove(item.id)
+                binding.progressAlarmProximity.visibility = View.GONE
                 binding.tvDistanceBadge.setBackgroundResource(R.drawable.bg_liquid_glass_pill)
                 binding.tvDistanceBadge.setTextColor(
                     ContextCompat.getColor(ctx, R.color.text_secondary)
@@ -179,8 +196,7 @@ class AlarmAdapter(
 
             binding.btnEditAlarm.setOnClickListener { onEditClick(item) }
             binding.btnNavigateAlarm.setOnClickListener { onNavigateClick(item) }
-            binding.btnShareAlarm.setOnClickListener { onShareClick(item) }
-            binding.btnDeleteAlarm.setOnClickListener { onDeleteClick(item) }
+            binding.btnAlarmMore.setOnClickListener { anchor -> onMoreClick(anchor, item) }
             binding.cardAlarmRoot.setOnClickListener { onEditClick(item) }
 
             if (seenAlarmIds.add(item.id)) {

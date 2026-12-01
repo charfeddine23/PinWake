@@ -350,4 +350,95 @@
     <string name="nav_stat_remaining">Remaining</string>
     <string name="nav_stat_arrival">Arrival</string>
     <string name="map_picker_top_title">Destination</string>
+
+    <!-- Multi-Option Snooze (Alarm Ringing) -->
+    <string name="alarm_snooze_200m">+200m</string>
+    <string name="alarm_snooze_500m_short">+500m</string>
+    <string name="alarm_snooze_1km">+1km</string>
+    <string name="alarm_snooze_label">SNOOZE CLOSER</string>
+    <string name="alarm_snooze_toast_meters">Snoozed — will re-alert %1$dm closer</string>
+
+    <!-- Smart 3-Tier Radius Picker -->
+    <string name="radius_preset_50m">50m</string>
+    <string name="radius_preset_150m">150m</string>
+    <string name="radius_preset_300m">300m</string>
+    <string name="radius_preset_500m">500m</string>
+    <string name="radius_preset_1km">1km</string>
+    <string name="radius_preset_2km">2km</string>
+    <string name="radius_manual_dialog_title">Exact Geofence Radius (meters)</string>
+    <string name="radius_manual_hint">5 to 5000 meters</string>
+    <string name="cd_radius_decrease">Decrease geofence radius</string>
+    <string name="cd_radius_increase">Increase geofence radius</string>
+    <string name="cd_radius_manual_edit">Tap to enter exact meters</string>
+
+    <!-- 2-Step Map Picker & Coordinate Copy/Paste -->
+    <string name="map_confirm_location">Confirm Location</string>
+    <string name="map_change_location">Change</string>
+    <string name="map_save_favorite_only">Save Only</string>
+    <string name="coords_sheet_title">Pin Coordinates</string>
+    <string name="coords_copy_action">Copy Coordinates</string>
+    <string name="coords_paste_hint">Paste lat,lon or Google Maps / OSM link…</string>
+    <string name="coords_paste_apply">Jump to Location</string>
+    <string name="coords_copied_toast">Copied coordinates: %1$s</string>
+    <string name="coords_invalid_toast">Could not find valid latitude, longitude in text</string>
+    <string name="cd_coords_actions">Copy or paste coordinates</string>
+
+    <!-- Inline Quick Edit Sheet -->
+    <string name="quick_edit_title">Quick Edit Alarm</string>
+    <string name="quick_edit_use_current_gps">Use Current GPS Now</string>
+    <string name="quick_edit_move_on_map">Move on Map</string>
+    <string name="quick_edit_save">Save Changes</string>
+    <string name="quick_edit_saved_toast">Updated %1$s</string>
+    <string name="quick_edit_gps_updated">Updated pin to current GPS location</string>
+
+    <!-- Alarms Filters, Overflow & Swipe Undo -->
+    <string name="filter_all">All</string>
+    <string name="filter_armed">Armed</string>
+    <string name="filter_favorites">Favorites</string>
+    <string name="action_quick_edit">Edit</string>
+    <string name="action_duplicate_alarm">Duplicate</string>
+    <string name="action_share_alarm">Share Pin</string>
+    <string name="alarm_duplicated_toast">Duplicated %1$s</string>
+    <string name="alarm_deleted_undo">Deleted %1$s</string>
+    <string name="action_undo">Undo</string>
+    <string name="cd_alarm_more">More alarm actions</string>
+    <string name="empty_filtered_alarms">No alarms match this filter</string>
+
+    <!-- Trips & History Insights, Filters, Sections -->
+    <string name="history_insights_total">%1$d Trips</string>
+    <string name="history_insights_top_dest">Top: %1$s</string>
+    <string name="history_insights_none">Start an alarm to build trip stats</string>
+    <string name="filter_outcome_arrived">Arrived</string>
+    <string name="filter_outcome_snoozed">Snoozed</string>
+    <string name="filter_outcome_cancelled">Cancelled</string>
+    <string name="history_section_today">Today</string>
+    <string name="history_section_week">This Week</string>
+    <string name="history_section_earlier">Earlier</string>
+    <string name="action_save_as_favorite">Save as Favorite</string>
+    <string name="trip_saved_favorite_toast">Saved %1$s to favorites</string>
+    <string name="trip_deleted_undo">Removed trip from history</string>
+    <string name="cd_trip_more">More trip actions</string>
+
+    <!-- Settings Readiness Score, Collapse & Live Preview -->
+    <string name="settings_perm_score_format">%1$d / %2$d Ready</string>
+    <string name="settings_perm_score_subtitle_missing">Grant highlighted items for lock-screen &amp; offline wake reliability</string>
+    <string name="settings_perm_score_subtitle_ok">All critical background permissions are active</string>
+    <string name="settings_perm_show_granted">Show %1$d ready items</string>
+    <string name="settings_perm_hide_granted">Hide ready items</string>
+    <string name="settings_preview_label">LIVE STYLE PREVIEW</string>
+    <string name="settings_preview_sample_title">Central Station</string>
+    <string name="settings_preview_sample_sub">500 m · Liquid Glass Active</string>
+    <string name="settings_preview_sample_sub_solid">500 m · Solid Surface</string>
+
+    <!-- In-App Navigation Upcoming Steps Drawer -->
+    <string name="nav_steps_header">Upcoming Route Steps (%1$d)</string>
+    <string name="nav_steps_empty">Following direct GPS heading to destination</string>
+    <string name="cd_nav_steps_toggle">Show or hide upcoming route turns</string>
+
+    <!-- Dynamic Smart Cockpit (MainActivity) -->
+    <string name="hero_disarm_now">Disarm</string>
+    <string name="cd_hero_disarm">Disarm active alarms</string>
+    <string name="fav_recent_trip">Recent</string>
+    <string name="fav_quick_replay">Tap to re-arm</string>
+    <string name="fav_long_press_hint">Hold tile to quick edit</string>
 </resources>

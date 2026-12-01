@@ -15,6 +15,8 @@ import android.graphics.PointF
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
+import android.media.RingtoneManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -51,6 +53,8 @@ import com.example.databinding.DialogInstallUpdateBinding
 import com.example.databinding.DialogQuickAssignPinBinding
 import com.example.service.PinWakeService
 import com.example.ui.alarms.AlarmsActivity
+import com.example.ui.common.QuickEditAlarmSheet
+import com.example.ui.common.SmartRadiusPickerController
 import com.example.ui.dashboard.DashboardUiState
 import com.example.ui.dashboard.DashboardViewModel
 import com.example.ui.dashboard.UpdateUiState
@@ -134,6 +138,28 @@ class MainActivity : AppCompatActivity() {
     private var promptedGpsThisSession = false
     private var isGpsDialogShowing = false
     private var providersReceiverRegistered = false
+    private var pendingRingtoneCallback: ((uri: String?, title: String) -> Unit)? = null
+
+    private val ringtonePickerLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val callback = pendingRingtoneCallback
+        pendingRingtoneCallback = null
+        if (result.resultCode != RESULT_OK || callback == null) return@registerForActivityResult
+        val uri: Uri? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            result.data?.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI, Uri::class.java)
+        } else {
+            @Suppress("DEPRECATION")
+            result.data?.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
+        }
+        val title = if (uri != null) {
+            RingtoneManager.getRingtone(this, uri)?.getTitle(this)
+                ?: getString(R.string.ringtone_default_alarm)
+        } else {
+            getString(R.string.ringtone_default_alarm)
+        }
+        callback(uri?.toString(), title)
+    }
 
     private val providersChangedReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -1316,6 +1342,7 @@ class MainActivity : AppCompatActivity() {
             favorite = state.workFavorite,
             category = FavoriteCategory.WORK
         )
+        renderQuickRecentTile(state)
         renderFullMapQuickDockStates(state)
     }
 
@@ -1339,11 +1366,90 @@ class MainActivity : AppCompatActivity() {
     private fun renderTelemetryBanner(state: DashboardUiState) {
         val gpsEnabled = GpsEnforcementHelper.isGpsProviderEnabled(this)
         val hasPerm = hasFineOrCoarseLocation()
-        if (!hasPerm || !gpsEnabled) {
-            binding.tvHeroFromStatus.setText(R.string.hero_from_gps_off)
+        val telemetry = state.telemetry
+        val closestActive = state.alarms
+            .filter { it.isActive }
+            .minByOrNull { it.lastDistanceMeters ?: Float.MAX_VALUE }
+
+        if (closestActive != null) {
+            binding.tvHeroTopLabel.text = closestActive.title
+            val dist = closestActive.lastDistanceMeters
+            val statusLine = when {
+                !hasPerm || !gpsEnabled -> getString(R.string.hero_from_gps_off)
+                dist == null -> getString(R.string.badge_waiting_gps)
+                dist <= closestActive.radiusMeters -> getString(R.string.badge_inside_zone)
+                else -> {
+                    val distStr = DistanceFormatter.formatCompactDistance(dist)
+                    val etaSec = telemetry.closestEtaSeconds
+                    if (telemetry.closestAlarmId == closestActive.id && etaSec != null) {
+                        val etaStr = NavigationAssistCalculator.formatEtaCompact(
+                            context = this,
+                            etaSeconds = etaSec,
+                            isLiveSpeed = telemetry.isEtaFromLiveSpeed
+                        )
+                        "$distStr · $etaStr"
+                    } else {
+                        distStr
+                    }
+                }
+            }
+            binding.tvHeroFromStatus.text = statusLine
+
+            val progressVal = when {
+                dist == null -> 8
+                dist <= closestActive.radiusMeters -> 100
+                else -> {
+                    val maxSpan = (closestActive.radiusMeters * 8f).coerceAtLeast(1500f)
+                    ((1f - (dist / maxSpan)).coerceIn(0.06f, 1f) * 100f).toInt()
+                }
+            }
+            binding.progressHeroProximity.visibility = View.VISIBLE
+            binding.progressHeroProximity.setProgressCompat(progressVal, true)
+
+            binding.btnHeroQuickPin.setImageResource(R.drawable.ic_close)
+            binding.btnHeroQuickPin.setBackgroundResource(R.drawable.bg_circle_indigo_fab)
+            binding.btnHeroQuickPin.backgroundTintList =
+                ColorStateList.valueOf(ContextCompat.getColor(this, R.color.accent_rose))
+            binding.btnHeroQuickPin.contentDescription = getString(R.string.cd_hero_disarm)
+            binding.btnHeroQuickPin.setOnClickListener {
+                viewModel.deactivateAllAlarms {
+                    PinWakeService.stopTracking(this)
+                }
+            }
+            binding.cardHeroFromLocation.setOnClickListener {
+                NavigationAssistHelper.launchTurnByTurnNavigation(
+                    context = this,
+                    latitude = closestActive.latitude,
+                    longitude = closestActive.longitude,
+                    label = closestActive.title,
+                    alarmId = closestActive.id,
+                    radiusMeters = closestActive.radiusMeters
+                )
+            }
         } else {
-            binding.tvHeroFromStatus.setText(R.string.hero_from_gps_ready)
+            binding.tvHeroTopLabel.setText(R.string.hero_from_label)
+            if (!hasPerm || !gpsEnabled) {
+                binding.tvHeroFromStatus.setText(R.string.hero_from_gps_off)
+            } else {
+                binding.tvHeroFromStatus.setText(R.string.hero_from_gps_ready)
+            }
+            binding.progressHeroProximity.visibility = View.GONE
+            binding.btnHeroQuickPin.setImageResource(R.drawable.ic_add)
+            binding.btnHeroQuickPin.backgroundTintList = null
+            binding.btnHeroQuickPin.setBackgroundResource(R.drawable.bg_circle_indigo_fab)
+            binding.btnHeroQuickPin.contentDescription = getString(R.string.btn_new_alarm)
+            binding.btnHeroQuickPin.setOnClickListener { openMapPicker() }
+            binding.cardHeroFromLocation.setOnClickListener {
+                enterFullMapMode()
+                if (hasFineOrCoarseLocation()) {
+                    centerHeroOnCurrentLocation(silentIfUnavailable = false)
+                } else {
+                    pendingCenterOnLocation = true
+                    requestFineLocation()
+                }
+            }
         }
+
         binding.tvHeroRouteSummary.text = if (state.activeCount > 0) {
             getString(R.string.hero_summary_armed_format, state.activeCount)
         } else {
@@ -1357,7 +1463,6 @@ class MainActivity : AppCompatActivity() {
         }
         binding.cardGpsDisabledBanner.visibility = if (showGpsBanner) View.VISIBLE else View.GONE
 
-        val telemetry = state.telemetry
         isHeroRadarActive = telemetry.isTracking && state.activeCount > 0
         if (isHeroRadarActive) {
             binding.viewHeroRadarDot.setBackgroundResource(R.drawable.bg_badge_emerald)
@@ -1374,6 +1479,67 @@ class MainActivity : AppCompatActivity() {
             stopTelemetryDotPulse()
             binding.pillLiveRadar.alpha = 0f
             binding.pillLiveRadar.visibility = View.INVISIBLE
+        }
+    }
+
+    private fun renderQuickRecentTile(state: DashboardUiState) {
+        val latestTrip = state.recentTrips.firstOrNull()
+        if (latestTrip == null) {
+            binding.cardPinNewAlarm.setBackgroundResource(R.drawable.bg_liquid_glass_card)
+            binding.ivQuickRecentIcon.setBackgroundResource(R.drawable.bg_circle_indigo_fab)
+            binding.ivQuickRecentIcon.setImageResource(R.drawable.ic_add)
+            ImageViewCompat.setImageTintList(
+                binding.ivQuickRecentIcon,
+                ColorStateList.valueOf(ContextCompat.getColor(this, R.color.white))
+            )
+            binding.tvQuickRecentTitle.setText(R.string.btn_new_alarm)
+            binding.tvQuickRecentSub.setText(R.string.fav_drop_on_map)
+            binding.tvQuickRecentSub.setTextColor(ContextCompat.getColor(this, R.color.accent_cyan_glow))
+            binding.tvQuickRecentBadge.visibility = View.GONE
+            binding.cardPinNewAlarm.contentDescription = getString(R.string.btn_new_alarm)
+            binding.cardPinNewAlarm.setOnClickListener { openMapPicker() }
+            binding.cardPinNewAlarm.setOnLongClickListener(null)
+        } else {
+            binding.cardPinNewAlarm.setBackgroundResource(R.drawable.bg_liquid_glass_card)
+            binding.ivQuickRecentIcon.setBackgroundResource(R.drawable.bg_badge_cyan)
+            binding.ivQuickRecentIcon.setImageResource(R.drawable.ic_replay)
+            ImageViewCompat.setImageTintList(
+                binding.ivQuickRecentIcon,
+                ColorStateList.valueOf(ContextCompat.getColor(this, R.color.accent_cyan_glow))
+            )
+            binding.tvQuickRecentTitle.text = latestTrip.alarmTitle
+            binding.tvQuickRecentSub.setText(R.string.fav_quick_replay)
+            binding.tvQuickRecentSub.setTextColor(ContextCompat.getColor(this, R.color.accent_cyan_glow))
+            binding.tvQuickRecentBadge.visibility = View.VISIBLE
+            binding.tvQuickRecentBadge.text =
+                DistanceFormatter.formatCompactDistance(latestTrip.radiusMeters.toFloat())
+            binding.cardPinNewAlarm.contentDescription = getString(R.string.cd_rearm_trip)
+            binding.cardPinNewAlarm.setOnClickListener {
+                if (!PermissionHelper.hasTrackingLocation(this)) {
+                    Toast.makeText(this, R.string.perm_location_needed_to_arm, Toast.LENGTH_LONG).show()
+                    requestFineLocation()
+                    return@setOnClickListener
+                }
+                viewModel.replayTrip(latestTrip) { rearmed, hasAnyActive ->
+                    if (hasAnyActive && PermissionHelper.hasTrackingLocation(this)) {
+                        PinWakeService.startOrSync(this)
+                        if (!GpsEnforcementHelper.isGpsProviderEnabled(this)) {
+                            showGpsEnablePromptIfNeeded(mandatory = true)
+                        } else {
+                            PermissionHelper.promptMandatoryBackgroundReadinessIfNeeded(this)
+                        }
+                    }
+                    Toast.makeText(
+                        this,
+                        getString(R.string.trip_rearmed_toast, rearmed.title),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+            binding.cardPinNewAlarm.setOnLongClickListener {
+                openMapPicker()
+                true
+            }
         }
     }
 
@@ -1464,7 +1630,7 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             card.setOnLongClickListener {
-                openMapPicker(alarmId = favorite.id)
+                openQuickEditForAlarm(favorite)
                 true
             }
         }
@@ -1546,7 +1712,7 @@ class MainActivity : AppCompatActivity() {
             }
 
             button.setOnLongClickListener {
-                openMapPicker(alarmId = favorite.id)
+                openQuickEditForAlarm(favorite)
                 true
             }
         }
@@ -1862,13 +2028,21 @@ class MainActivity : AppCompatActivity() {
             syncQuickAssignIcon()
         }
 
-        dialogBinding.tvQuickAssignRadius.text = DistanceFormatter.formatRadiusSliderValue(
-            this,
-            dialogBinding.sliderQuickAssignRadius.value.toInt()
+        val radiusController = SmartRadiusPickerController(
+            rootView = dialogBinding.includeQuickAssignRadius.root,
+            initialRadiusMeters = 500
         )
-        dialogBinding.sliderQuickAssignRadius.addOnChangeListener { _, value, _ ->
-            dialogBinding.tvQuickAssignRadius.text =
-                DistanceFormatter.formatRadiusSliderValue(this, value.toInt())
+
+        var selectedRingtoneUri: String? = null
+        var selectedRingtoneTitle: String = getString(R.string.ringtone_default_alarm)
+        dialogBinding.tvQuickAssignRingtone.text = selectedRingtoneTitle
+
+        dialogBinding.rowQuickAssignRingtone.setOnClickListener {
+            launchRingtonePicker(selectedRingtoneUri) { pickedUri, pickedTitle ->
+                selectedRingtoneUri = pickedUri
+                selectedRingtoneTitle = pickedTitle
+                dialogBinding.tvQuickAssignRingtone.text = pickedTitle
+            }
         }
 
         dialogBinding.rowQuickAssignAlarmToggle.setOnClickListener {
@@ -1912,7 +2086,7 @@ class MainActivity : AppCompatActivity() {
             val finalAddress = resolvedAddressText.ifBlank {
                 getString(R.string.map_unknown_address, latitude, longitude)
             }
-            val radiusMeters = dialogBinding.sliderQuickAssignRadius.value.toInt()
+            val radiusMeters = radiusController.radiusMeters
             val canTrack = PermissionHelper.hasTrackingLocation(this)
             val activateAlarm = dialogBinding.switchQuickAssignActive.isChecked && canTrack
 
@@ -1929,7 +2103,9 @@ class MainActivity : AppCompatActivity() {
                 longitude = longitude,
                 radiusMeters = radiusMeters,
                 isActive = activateAlarm,
-                vibrateEnabled = dialogBinding.switchQuickAssignVibrate.isChecked
+                vibrateEnabled = dialogBinding.switchQuickAssignVibrate.isChecked,
+                ringtoneUri = selectedRingtoneUri,
+                ringtoneTitle = selectedRingtoneTitle
             ) { savedId, hasAnyActive ->
                 if (isDestroyed || isFinishing) return@saveQuickAssignedLocation
                 focusedPlaceLockId = savedId
@@ -1952,6 +2128,53 @@ class MainActivity : AppCompatActivity() {
         }
 
         dialog.show()
+    }
+
+    private fun openQuickEditForAlarm(alarm: GeoAlarmEntity) {
+        QuickEditAlarmSheet(
+            context = this,
+            alarm = alarm,
+            onPickRingtone = { currentUri, onPicked ->
+                launchRingtonePicker(currentUri, onPicked)
+            },
+            onReverseGeocode = { lat, lon, code, onResult ->
+                viewModel.reverseGeocodeCoordinate(lat, lon, code, onResult)
+            },
+            onMoveOnMap = { target ->
+                openMapPicker(alarmId = target.id)
+            },
+            onSave = { updated ->
+                viewModel.updateAlarmInline(updated) { hasAnyActive ->
+                    if (hasAnyActive && PermissionHelper.hasTrackingLocation(this)) {
+                        PinWakeService.startOrSync(this)
+                    } else if (!hasAnyActive) {
+                        PinWakeService.stopTracking(this)
+                    }
+                    Toast.makeText(
+                        this,
+                        getString(R.string.quick_edit_saved_toast, updated.title),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        ).show()
+    }
+
+    private fun launchRingtonePicker(
+        currentUri: String?,
+        onPicked: (uri: String?, title: String) -> Unit
+    ) {
+        pendingRingtoneCallback = onPicked
+        val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
+            putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM)
+            putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+            putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
+            putExtra(
+                RingtoneManager.EXTRA_RINGTONE_EXISTING_URI,
+                currentUri?.let { Uri.parse(it) }
+            )
+        }
+        runCatching { ringtonePickerLauncher.launch(intent) }
     }
 
     private fun renderBrandUpdateIndicator(update: UpdateUiState) {

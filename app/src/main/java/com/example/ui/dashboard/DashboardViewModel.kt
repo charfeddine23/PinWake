@@ -115,6 +115,60 @@ class DashboardViewModel(
         }
     }
 
+    fun restoreAlarm(alarm: GeoAlarmEntity, onDone: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            repository.restoreAlarm(alarm)
+            val hasAnyActive = repository.getActiveAlarmsOnce().isNotEmpty()
+            onDone(hasAnyActive)
+        }
+    }
+
+    fun duplicateAlarm(alarm: GeoAlarmEntity, onDone: (GeoAlarmEntity) -> Unit) {
+        viewModelScope.launch {
+            val created = repository.duplicateAlarm(alarm)
+            onDone(created)
+        }
+    }
+
+    fun updateAlarmInline(alarm: GeoAlarmEntity, onDone: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            repository.saveAlarm(alarm)
+            val hasAnyActive = repository.getActiveAlarmsOnce().isNotEmpty()
+            if (!hasAnyActive) {
+                repository.trackingStateManager.resetToStandby()
+            }
+            onDone(hasAnyActive)
+        }
+    }
+
+    fun saveFavoriteFromTrip(trip: TripHistoryEntity, onDone: () -> Unit) {
+        viewModelScope.launch {
+            repository.saveFavoriteFromTrip(trip)
+            onDone()
+        }
+    }
+
+    fun deleteTrip(tripId: Long, onDone: () -> Unit = {}) {
+        viewModelScope.launch {
+            repository.deleteTrip(tripId)
+            onDone()
+        }
+    }
+
+    fun restoreTrip(trip: TripHistoryEntity, onDone: () -> Unit = {}) {
+        viewModelScope.launch {
+            repository.restoreTrip(trip)
+            onDone()
+        }
+    }
+
+    fun deactivateAllAlarms(onDone: () -> Unit = {}) {
+        viewModelScope.launch {
+            repository.deactivateAllAlarms()
+            onDone()
+        }
+    }
+
     fun replayTrip(trip: TripHistoryEntity, onDone: (GeoAlarmEntity, Boolean) -> Unit) {
         viewModelScope.launch {
             val rearmed = repository.replayTrip(trip)
@@ -179,6 +233,8 @@ class DashboardViewModel(
         radiusMeters: Int,
         isActive: Boolean,
         vibrateEnabled: Boolean = true,
+        ringtoneUri: String? = null,
+        ringtoneTitle: String? = null,
         onDone: (savedId: Long, hasAnyActive: Boolean) -> Unit
     ) {
         viewModelScope.launch {
@@ -190,7 +246,9 @@ class DashboardViewModel(
                 longitude = longitude,
                 radiusMeters = radiusMeters,
                 isActive = isActive,
-                vibrateEnabled = vibrateEnabled
+                vibrateEnabled = vibrateEnabled,
+                ringtoneUri = ringtoneUri,
+                ringtoneTitle = ringtoneTitle
             )
             val hasAnyActive = repository.getActiveAlarmsOnce().isNotEmpty()
             if (!hasAnyActive) {

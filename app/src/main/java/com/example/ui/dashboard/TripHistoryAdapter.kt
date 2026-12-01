@@ -8,6 +8,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.OvershootInterpolator
+import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
@@ -16,25 +17,51 @@ import com.example.R
 import com.example.data.local.entity.TripHistoryEntity
 import com.example.data.local.entity.TripOutcome
 import com.example.databinding.ItemTripHistoryBinding
+import com.example.databinding.ItemTripSectionHeaderBinding
 import java.util.Date
 
+sealed class HistoryListItem {
+    data class SectionHeader(@StringRes val titleRes: Int) : HistoryListItem()
+    data class TripRow(val trip: TripHistoryEntity) : HistoryListItem()
+}
+
 class TripHistoryAdapter(
-    private val onReplayClick: (TripHistoryEntity) -> Unit = {}
-) : ListAdapter<TripHistoryEntity, TripHistoryAdapter.HistoryViewHolder>(DiffCallback) {
+    private val onReplayClick: (TripHistoryEntity) -> Unit = {},
+    private val onMoreClick: (View, TripHistoryEntity) -> Unit = { _, _ -> }
+) : ListAdapter<HistoryListItem, RecyclerView.ViewHolder>(DiffCallback) {
 
     private val seenTripIds = mutableSetOf<Long>()
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): HistoryViewHolder {
-        val binding = ItemTripHistoryBinding.inflate(
-            LayoutInflater.from(parent.context),
-            parent,
-            false
-        )
-        return HistoryViewHolder(binding)
+    override fun getItemViewType(position: Int): Int = when (getItem(position)) {
+        is HistoryListItem.SectionHeader -> VIEW_TYPE_HEADER
+        is HistoryListItem.TripRow -> VIEW_TYPE_TRIP
     }
 
-    override fun onBindViewHolder(holder: HistoryViewHolder, position: Int) {
-        holder.bind(getItem(position))
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+        val inflater = LayoutInflater.from(parent.context)
+        return when (viewType) {
+            VIEW_TYPE_HEADER -> SectionHeaderViewHolder(
+                ItemTripSectionHeaderBinding.inflate(inflater, parent, false)
+            )
+            else -> HistoryViewHolder(
+                ItemTripHistoryBinding.inflate(inflater, parent, false)
+            )
+        }
+    }
+
+    override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+        when (val item = getItem(position)) {
+            is HistoryListItem.SectionHeader -> (holder as SectionHeaderViewHolder).bind(item)
+            is HistoryListItem.TripRow -> (holder as HistoryViewHolder).bind(item.trip)
+        }
+    }
+
+    inner class SectionHeaderViewHolder(
+        private val binding: ItemTripSectionHeaderBinding
+    ) : RecyclerView.ViewHolder(binding.root) {
+        fun bind(header: HistoryListItem.SectionHeader) {
+            binding.tvSectionHeader.setText(header.titleRes)
+        }
     }
 
     inner class HistoryViewHolder(
@@ -63,9 +90,9 @@ class TripHistoryAdapter(
                     binding.tvHistoryOutcome.setText(R.string.outcome_arrived)
                 }
                 TripOutcome.SNOOZED -> {
-                    binding.tvHistoryOutcome.setBackgroundResource(R.drawable.bg_badge_cyan)
+                    binding.tvHistoryOutcome.setBackgroundResource(R.drawable.bg_badge_amber)
                     binding.tvHistoryOutcome.setTextColor(
-                        ContextCompat.getColor(ctx, R.color.accent_cyan_glow)
+                        ContextCompat.getColor(ctx, R.color.accent_amber)
                     )
                     binding.tvHistoryOutcome.setText(R.string.outcome_snoozed)
                 }
@@ -80,6 +107,7 @@ class TripHistoryAdapter(
 
             binding.btnReplayTrip.setOnClickListener { onReplayClick(item) }
             binding.cardHistoryRoot.setOnClickListener { onReplayClick(item) }
+            binding.btnTripMore.setOnClickListener { anchor -> onMoreClick(anchor, item) }
 
             if (seenTripIds.add(item.id)) {
                 binding.cardHistoryRoot.alpha = 0f
@@ -123,15 +151,26 @@ class TripHistoryAdapter(
         }
     }
 
-    private object DiffCallback : DiffUtil.ItemCallback<TripHistoryEntity>() {
+    private object DiffCallback : DiffUtil.ItemCallback<HistoryListItem>() {
         override fun areItemsTheSame(
-            oldItem: TripHistoryEntity,
-            newItem: TripHistoryEntity
-        ): Boolean = oldItem.id == newItem.id
+            oldItem: HistoryListItem,
+            newItem: HistoryListItem
+        ): Boolean = when {
+            oldItem is HistoryListItem.SectionHeader && newItem is HistoryListItem.SectionHeader ->
+                oldItem.titleRes == newItem.titleRes
+            oldItem is HistoryListItem.TripRow && newItem is HistoryListItem.TripRow ->
+                oldItem.trip.id == newItem.trip.id
+            else -> false
+        }
 
         override fun areContentsTheSame(
-            oldItem: TripHistoryEntity,
-            newItem: TripHistoryEntity
+            oldItem: HistoryListItem,
+            newItem: HistoryListItem
         ): Boolean = oldItem == newItem
+    }
+
+    companion object {
+        private const val VIEW_TYPE_HEADER = 0
+        private const val VIEW_TYPE_TRIP = 1
     }
 }

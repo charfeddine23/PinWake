@@ -505,7 +505,7 @@
         </LinearLayout>
     </eightbitlab.com.blurview.BlurView>
 
-    <!-- Bottom Mobility Confirmation Sheet (Spacious Map + Scrollable Form + Pinned Save CTA) -->
+    <!-- Bottom Mobility Confirmation Sheet (2-Step: Compact Location Step 1 -> Full Form Step 2) -->
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/bottomSheet"
         android:layout_width="0dp"
@@ -518,10 +518,10 @@
         app:layout_constrainedHeight="true"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHeight_percent="0.48"
+        app:layout_constraintHeight_percent="0.52"
         app:layout_constraintStart_toStartOf="parent">
 
-        <!-- Pinned Header: Handle, Title, Coordinates, Share & Address -->
+        <!-- Pinned Header: Handle, Title, Copy/Paste Coordinates, Share & Address -->
         <LinearLayout
             android:id="@+id/pickerSheetHeader"
             android:layout_width="0dp"
@@ -553,17 +553,52 @@
                     android:textSize="16sp"
                     android:textStyle="bold" />
 
-                <TextView
-                    android:id="@+id/tvCoordinatesMono"
+                <LinearLayout
+                    android:id="@+id/pillCoordinatesActions"
                     android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                    android:layout_height="34dp"
                     android:background="@drawable/bg_liquid_glass_pill"
+                    android:clickable="true"
+                    android:contentDescription="@string/cd_coords_actions"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="10dp">
+
+                    <ImageView
+                        android:layout_width="13dp"
+                        android:layout_height="13dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_content_copy"
+                        app:tint="@color/accent_cyan_glow" />
+
+                    <TextView
+                        android:id="@+id/tvCoordinatesMono"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="5dp"
+                        android:textAppearance="@style/TextAppearance.PinWake.Mono"
+                        android:textColor="@color/accent_cyan_glow"
+                        android:textSize="10sp"
+                        tools:text="36.77274, 3.05884" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/btnChangePinLocation"
+                    android:layout_width="wrap_content"
+                    android:layout_height="34dp"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/bg_luxury_glass_pill"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
                     android:paddingHorizontal="10dp"
-                    android:paddingVertical="4dp"
-                    android:textAppearance="@style/TextAppearance.PinWake.Mono"
-                    android:textColor="@color/accent_cyan_glow"
-                    android:textSize="10sp"
-                    tools:text="36.77274, 3.05884" />
+                    android:text="@string/map_change_location"
+                    android:textColor="@color/text_primary"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:visibility="gone"
+                    tools:visibility="visible" />
 
                 <ImageButton
                     android:id="@+id/btnSharePin"
@@ -592,7 +627,51 @@
                 android:textSize="12sp" />
         </LinearLayout>
 
-        <!-- Scrollable Form Controls -->
+        <!-- Step 1 Compact Action Row (Keeps 70%+ Map Unobstructed) -->
+        <LinearLayout
+            android:id="@+id/layoutPickerStep1"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/pickerSheetHeader">
+
+            <TextView
+                android:id="@+id/tvStep1RadiusChip"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:background="@drawable/bg_badge_cyan"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:paddingHorizontal="14dp"
+                android:textAppearance="@style/TextAppearance.PinWake.Mono"
+                android:textColor="@color/accent_cyan_glow"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                tools:text="500 m" />
+
+            <TextView
+                android:id="@+id/btnConfirmLocation"
+                android:layout_width="0dp"
+                android:layout_height="52dp"
+                android:layout_marginStart="10dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_cyan_gradient_button"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:text="@string/map_confirm_location"
+                android:textColor="@color/text_on_accent"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Step 2 Scrollable Form Controls -->
         <androidx.core.widget.NestedScrollView
             android:id="@+id/scrollPickerForm"
             android:layout_width="0dp"
@@ -600,11 +679,13 @@
             android:layout_marginTop="8dp"
             android:layout_marginBottom="10dp"
             android:scrollbars="none"
+            android:visibility="gone"
             app:layout_constrainedHeight="true"
-            app:layout_constraintBottom_toTopOf="@+id/btnSaveAlarm"
+            app:layout_constraintBottom_toTopOf="@+id/layoutPickerStep2Actions"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/pickerSheetHeader">
+            app:layout_constraintTop_toBottomOf="@+id/pickerSheetHeader"
+            tools:visibility="visible">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -698,51 +779,19 @@
                     </com.google.android.material.chip.ChipGroup>
                 </HorizontalScrollView>
 
-                <!-- Radius Slider Header -->
-                <LinearLayout
+                <!-- Smart 3-Tier Radius Picker -->
+                <include
+                    android:id="@+id/includeMapRadius"
+                    layout="@layout/view_smart_radius_picker"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="@string/map_radius_label"
-                        android:textColor="@color/text_primary"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tvRadiusValue"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:background="@drawable/bg_badge_cyan"
-                        android:paddingHorizontal="10dp"
-                        android:paddingVertical="4dp"
-                        android:textAppearance="@style/TextAppearance.PinWake.Mono"
-                        android:textColor="@color/accent_cyan_glow"
-                        android:textSize="12sp"
-                        tools:text="500 m" />
-                </LinearLayout>
-
-                <com.google.android.material.slider.Slider
-                    android:id="@+id/sliderRadius"
-                    style="@style/Widget.PinWake.Slider"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:stepSize="5.0"
-                    android:value="500.0"
-                    android:valueFrom="5.0"
-                    android:valueTo="5000.0" />
+                    android:layout_marginTop="10dp" />
 
                 <!-- Unified Side-by-Side Ringtone & Vibrate Row -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
+                    android:layout_marginTop="4dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
@@ -835,22 +884,50 @@
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>
 
-        <!-- Pinned Confirm & Activate Button -->
-        <TextView
-            android:id="@+id/btnSaveAlarm"
+        <!-- Step 2 Dual Action Row: Save Only + Save & Activate -->
+        <LinearLayout
+            android:id="@+id/layoutPickerStep2Actions"
             android:layout_width="0dp"
-            android:layout_height="52dp"
-            android:background="@drawable/bg_cyan_gradient_button"
-            android:clickable="true"
-            android:focusable="true"
-            android:gravity="center"
-            android:text="@string/map_save_activate"
-            android:textColor="@color/text_on_accent"
-            android:textSize="15sp"
-            android:textStyle="bold"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent" />
+            app:layout_constraintStart_toStartOf="parent"
+            tools:visibility="visible">
+
+            <TextView
+                android:id="@+id/btnSaveFavoriteOnly"
+                android:layout_width="0dp"
+                android:layout_height="52dp"
+                android:layout_weight="0.72"
+                android:background="@drawable/bg_luxury_glass_pill"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text="@string/map_save_favorite_only"
+                android:textColor="@color/text_primary"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnSaveAlarm"
+                android:layout_width="0dp"
+                android:layout_height="52dp"
+                android:layout_marginStart="10dp"
+                android:layout_weight="1.28"
+                android:background="@drawable/bg_cyan_gradient_button"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text="@string/map_save_activate"
+                android:textColor="@color/text_on_accent"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+        </LinearLayout>
     </androidx.constraintlayout.widget.ConstraintLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

@@ -77,72 +77,167 @@
         </FrameLayout>
     </eightbitlab.com.blurview.BlurTarget>
 
-    <!-- Signature Curved Periwinkle-Violet Hero Header -->
+    <!-- Signature Curved Periwinkle-Violet Hero Header + Insights & Filter Bar -->
     <LinearLayout
-        android:id="@+id/historyTopBar"
+        android:id="@+id/historyHeaderContainer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="top"
-        android:background="@drawable/bg_hero_violet_bar"
         android:elevation="12dp"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingHorizontal="16dp"
-        android:paddingTop="12dp"
-        android:paddingBottom="16dp">
+        android:orientation="vertical">
 
-        <ImageButton
-            android:id="@+id/btnHistoryBack"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="@drawable/bg_circle_translucent_white"
-            android:contentDescription="@string/map_back_cd"
-            android:padding="12dp"
-            android:scaleType="centerInside"
-            android:src="@drawable/ic_back_arrow"
-            app:tint="@color/hero_text_on_violet" />
-
-        <ImageView
-            android:layout_width="22dp"
-            android:layout_height="22dp"
-            android:layout_marginStart="12dp"
-            android:contentDescription="@string/section_trip_history"
-            android:src="@drawable/ic_replay"
-            app:tint="@color/hero_text_on_violet" />
-
-        <TextView
-            android:layout_width="0dp"
+        <LinearLayout
+            android:id="@+id/historyTopBar"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:layout_marginEnd="8dp"
-            android:layout_weight="1"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:text="@string/section_trip_history"
-            android:textColor="@color/hero_text_on_violet"
-            android:textSize="18sp"
-            android:textStyle="bold" />
+            android:background="@drawable/bg_hero_violet_bar"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="16dp"
+            android:paddingTop="12dp"
+            android:paddingBottom="16dp">
 
-        <TextView
-            android:id="@+id/btnHistoryClearAll"
-            android:layout_width="wrap_content"
-            android:layout_height="40dp"
-            android:background="@drawable/bg_white_planner_card"
-            android:clickable="true"
-            android:contentDescription="@string/action_clear_history"
-            android:elevation="2dp"
-            android:focusable="true"
-            android:gravity="center"
-            android:maxLines="1"
-            android:minWidth="48dp"
-            android:minHeight="48dp"
+            <ImageButton
+                android:id="@+id/btnHistoryBack"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="@drawable/bg_circle_translucent_white"
+                android:contentDescription="@string/map_back_cd"
+                android:padding="12dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_back_arrow"
+                app:tint="@color/hero_text_on_violet" />
+
+            <ImageView
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:layout_marginStart="12dp"
+                android:contentDescription="@string/section_trip_history"
+                android:src="@drawable/ic_replay"
+                app:tint="@color/hero_text_on_violet" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/section_trip_history"
+                android:textColor="@color/hero_text_on_violet"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnHistoryClearAll"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:background="@drawable/bg_white_planner_card"
+                android:clickable="true"
+                android:contentDescription="@string/action_clear_history"
+                android:elevation="2dp"
+                android:focusable="true"
+                android:gravity="center"
+                android:maxLines="1"
+                android:minWidth="48dp"
+                android:minHeight="48dp"
+                android:paddingHorizontal="14dp"
+                android:text="@string/action_clear_history"
+                android:textColor="@color/accent_rose"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:visibility="gone"
+                tools:visibility="visible" />
+        </LinearLayout>
+
+        <!-- Compact Summary Insights Strip -->
+        <LinearLayout
+            android:id="@+id/cardHistoryInsights"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="20dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_liquid_glass_card"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
             android:paddingHorizontal="14dp"
-            android:text="@string/action_clear_history"
-            android:textColor="@color/accent_rose"
-            android:textSize="12sp"
-            android:textStyle="bold"
-            android:visibility="gone"
-            tools:visibility="visible" />
+            android:paddingVertical="9dp">
+
+            <TextView
+                android:id="@+id/tvHistoryInsightsTotal"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_badge_cyan"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="4dp"
+                android:textAppearance="@style/TextAppearance.PinWake.Mono"
+                android:textColor="@color/accent_cyan_glow"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                tools:text="14 Trips" />
+
+            <TextView
+                android:id="@+id/tvHistoryInsightsTopDest"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                tools:text="Top: Central Station" />
+        </LinearLayout>
+
+        <!-- Outcome Filter Chips -->
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:clipToPadding="false"
+            android:paddingHorizontal="20dp"
+            android:scrollbars="none">
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/chipGroupHistoryFilter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                app:chipSpacingHorizontal="8dp"
+                app:selectionRequired="true"
+                app:singleSelection="true">
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipHistoryAll"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="true"
+                    android:text="@string/filter_all" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipHistoryArrived"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/filter_outcome_arrived" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipHistorySnoozed"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/filter_outcome_snoozed" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipHistoryCancelled"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/filter_outcome_cancelled" />
+            </com.google.android.material.chip.ChipGroup>
+        </HorizontalScrollView>
     </LinearLayout>
 
     <include layout="@layout/view_bottom_nav_dock" />

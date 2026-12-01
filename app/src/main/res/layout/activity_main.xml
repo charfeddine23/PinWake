@@ -112,8 +112,11 @@
                     android:orientation="vertical">
 
                     <TextView
+                        android:id="@+id/tvHeroTopLabel"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxLines="1"
                         android:text="@string/hero_from_label"
                         android:textColor="@color/text_muted"
                         android:textSize="11sp"
@@ -130,6 +133,21 @@
                         android:textColor="@color/text_primary"
                         android:textSize="14sp"
                         android:textStyle="bold" />
+
+                    <com.google.android.material.progressindicator.LinearProgressIndicator
+                        android:id="@+id/progressHeroProximity"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="5dp"
+                        android:max="100"
+                        android:progress="0"
+                        android:visibility="gone"
+                        app:indicatorColor="@color/accent_emerald"
+                        app:trackColor="@color/glass_stroke_subtle"
+                        app:trackCornerRadius="4dp"
+                        app:trackThickness="4dp"
+                        tools:progress="62"
+                        tools:visibility="visible" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -792,6 +810,7 @@
                             android:padding="11dp">
 
                             <ImageView
+                                android:id="@+id/ivQuickRecentIcon"
                                 android:layout_width="38dp"
                                 android:layout_height="38dp"
                                 android:background="@drawable/bg_circle_indigo_fab"
@@ -801,6 +820,7 @@
                                 app:tint="@color/white" />
 
                             <TextView
+                                android:id="@+id/tvQuickRecentTitle"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="7dp"
@@ -813,6 +833,7 @@
                                 android:textStyle="bold" />
 
                             <TextView
+                                android:id="@+id/tvQuickRecentSub"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
@@ -821,6 +842,23 @@
                                 android:text="@string/fav_drop_on_map"
                                 android:textColor="@color/accent_cyan_glow"
                                 android:textSize="11sp" />
+
+                            <TextView
+                                android:id="@+id/tvQuickRecentBadge"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:background="@drawable/bg_badge_cyan"
+                                android:maxLines="1"
+                                android:paddingHorizontal="7dp"
+                                android:paddingVertical="1dp"
+                                android:textAppearance="@style/TextAppearance.PinWake.Mono"
+                                android:textColor="@color/accent_cyan_glow"
+                                android:textSize="9sp"
+                                android:textStyle="bold"
+                                android:visibility="gone"
+                                tools:text="500 m"
+                                tools:visibility="visible" />
                         </LinearLayout>
                     </LinearLayout>
 

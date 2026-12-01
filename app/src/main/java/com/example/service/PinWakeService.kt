@@ -168,13 +168,14 @@ class PinWakeService : Service() {
                 val alarmId = intent.getLongExtra(EXTRA_ALARM_ID, -1L)
                 cancelAlarmNotifications(alarmId)
                 val dist = intent.getFloatExtra(EXTRA_DISTANCE_METERS, -1f).let { if (it >= 0f) it else null }
+                val snoozeMeters = intent.getIntExtra(EXTRA_SNOOZE_METERS, 500)
                 sendBroadcast(Intent(ACTION_FINISH_RINGING_UI).setPackage(packageName))
                 serviceScope.launch {
                     if (alarmId > 0L) {
                         triggeredUpdatedAt.remove(alarmId)
                         preAlertUpdatedAt.remove(alarmId)
                         repository.getAlarmById(alarmId)?.let { alarm ->
-                            repository.applySnooze500m(alarm, dist)
+                            repository.applySnooze(alarm, dist, snoozeMeters)
                         }
                     }
                     observeActiveAlarms()
@@ -927,6 +928,7 @@ class PinWakeService : Service() {
         const val EXTRA_ALARM_VIBRATE = "extra_alarm_vibrate"
         const val EXTRA_ALARM_RINGTONE_URI = "extra_alarm_ringtone_uri"
         const val EXTRA_DISTANCE_METERS = "extra_distance_meters"
+        const val EXTRA_SNOOZE_METERS = "extra_snooze_meters"
 
         fun alarmNotificationIdFor(alarmId: Long): Int =
             if (alarmId > 0L) NOTIFICATION_ALARM_BASE_ID + ((alarmId and 0x03FFL).toInt())
@@ -951,6 +953,15 @@ class PinWakeService : Service() {
         }
 
         fun snooze500m(context: Context, alarmId: Long, currentDistanceMeters: Float) {
+            snoozeMeters(context, alarmId, currentDistanceMeters, 500)
+        }
+
+        fun snoozeMeters(
+            context: Context,
+            alarmId: Long,
+            currentDistanceMeters: Float,
+            snoozeMeters: Int
+        ) {
             AlarmVibrationHelper.cancelVibration(context)
             val nm = context.getSystemService(NotificationManager::class.java)
             nm?.cancel(NOTIFICATION_ALARM_ID)
@@ -960,6 +971,7 @@ class PinWakeService : Service() {
                 action = ACTION_SNOOZE_500M
                 putExtra(EXTRA_ALARM_ID, alarmId)
                 putExtra(EXTRA_DISTANCE_METERS, currentDistanceMeters)
+                putExtra(EXTRA_SNOOZE_METERS, snoozeMeters)
             }
             runCatching { ContextCompat.startForegroundService(context, intent) }
         }

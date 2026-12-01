@@ -24,6 +24,7 @@ import android.view.animation.OvershootInterpolator
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -68,20 +69,22 @@ class AlarmRingingActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Night-safe alarm UI: never blind a sleeping commuter with bright Daylight colors
+        delegate.localNightMode = AppCompatDelegate.MODE_NIGHT_YES
         super.onCreate(savedInstanceState)
         configureLockScreenBehavior()
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
         binding = ActivityAlarmRingingBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        ThemeManager.applySystemBarIcons(this)
+        ThemeManager.applySystemBarIcons(this, isLightBackground = false, isLightNavBar = false)
         applySystemBarInsets()
         setupLiquidGlassUi()
 
         // Prevent accidental back-button dismissal while half-asleep
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                // Intentionally blocked: user must slide to dismiss or tap Snooze (500m)
+                // Intentionally blocked: user must slide to dismiss or tap Snooze
             }
         })
 
@@ -98,16 +101,18 @@ class AlarmRingingActivity : AppCompatActivity() {
             handleDismiss()
         }
 
-        binding.btnSnooze500m.setOnClickListener {
-            handleSnooze500m()
-        }
+        binding.btnSnooze200m.setOnClickListener { handleSnoozeMeters(200) }
+        binding.btnSnooze500m.setOnClickListener { handleSnoozeMeters(500) }
+        binding.btnSnooze1km.setOnClickListener { handleSnoozeMeters(1000) }
+        attachSnoozePressFeedback(binding.btnSnooze200m)
         attachSnoozePressFeedback(binding.btnSnooze500m)
+        attachSnoozePressFeedback(binding.btnSnooze1km)
         startRingingBadgePulse()
     }
 
     override fun onResume() {
         super.onResume()
-        ThemeManager.applySystemBarIcons(this)
+        ThemeManager.applySystemBarIcons(this, isLightBackground = false, isLightNavBar = false)
         setupLiquidGlassUi()
     }
 
@@ -283,12 +288,16 @@ class AlarmRingingActivity : AppCompatActivity() {
         vibrator = AlarmVibrationHelper.startLoopingArrivalVibration(this)
     }
 
-    private fun handleSnooze500m() {
+    private fun handleSnoozeMeters(meters: Int) {
         stopAudioAndVibration()
         if (alarmId > 0L) {
-            PinWakeService.snooze500m(this, alarmId, currentDistanceMeters)
+            PinWakeService.snoozeMeters(this, alarmId, currentDistanceMeters, meters)
         }
-        Toast.makeText(this, R.string.alarm_snooze_toast, Toast.LENGTH_SHORT).show()
+        Toast.makeText(
+            this,
+            getString(R.string.alarm_snooze_toast_meters, meters),
+            Toast.LENGTH_SHORT
+        ).show()
         finish()
     }
 

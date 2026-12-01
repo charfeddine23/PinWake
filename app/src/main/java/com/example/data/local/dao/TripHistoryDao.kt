@@ -30,6 +30,9 @@ interface TripHistoryDao {
         return insertedId
     }
 
+    @Query("DELETE FROM trip_history WHERE id = :id")
+    suspend fun deleteTripById(id: Long)
+
     @Query("DELETE FROM trip_history")
     suspend fun clearHistory()
 }

@@ -4,6 +4,7 @@ import android.Manifest
 import android.os.Bundle
 import android.view.View
 import android.widget.FrameLayout
+import android.widget.PopupMenu
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
@@ -16,14 +17,19 @@ import androidx.core.view.updatePadding
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.example.PinWakeApplication
 import com.example.R
 import com.example.data.local.entity.GeoAlarmEntity
+import com.example.data.local.entity.TripHistoryEntity
+import com.example.data.local.entity.TripOutcome
 import com.example.databinding.ActivityTripsHistoryBinding
 import com.example.service.PinWakeService
 import com.example.ui.dashboard.DashboardUiState
 import com.example.ui.dashboard.DashboardViewModel
+import com.example.ui.dashboard.HistoryListItem
 import com.example.ui.dashboard.TripHistoryAdapter
 import com.example.util.BottomNavHelper
 import com.example.util.BottomNavTab
@@ -31,9 +37,13 @@ import com.example.util.GpsEnforcementHelper
 import com.example.util.PermissionHelper
 import com.example.util.ThemeManager
 import com.example.util.TransitionHelper
+import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.launch
+import java.util.Calendar
 
 class TripsHistoryActivity : AppCompatActivity() {
+
+    private enum class HistoryOutcomeFilter { ALL, ARRIVED, SNOOZED, CANCELLED }
 
     private lateinit var binding: ActivityTripsHistoryBinding
 
@@ -45,6 +55,8 @@ class TripsHistoryActivity : AppCompatActivity() {
     private lateinit var historyAdapter: TripHistoryAdapter
     private var pendingArmAlarm: GeoAlarmEntity? = null
     private var isGpsDialogShowing = false
+    private var activeFilter: HistoryOutcomeFilter = HistoryOutcomeFilter.ALL
+    private var lastState: DashboardUiState = DashboardUiState()
 
     private val fineLocationLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -126,9 +138,9 @@ class TripsHistoryActivity : AppCompatActivity() {
         var currentBottomInset = 0
 
         fun updateListPadding() {
-            val headerH = binding.historyTopBar.height
-            val minHeader = (80f * density).toInt() + currentTopInset
-            val targetTop = maxOf(headerH, minHeader) + (10f * density).toInt()
+            val headerH = binding.historyHeaderContainer.height
+            val minHeader = (176f * density).toInt() + currentTopInset
+            val targetTop = maxOf(headerH, minHeader) + (8f * density).toInt()
             val targetBottom = baseListBottom + currentBottomInset
             if (binding.rvTripsHistoryPage.paddingTop != targetTop ||
                 binding.rvTripsHistoryPage.paddingBottom != targetBottom
@@ -140,7 +152,7 @@ class TripsHistoryActivity : AppCompatActivity() {
             }
         }
 
-        binding.historyTopBar.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+        binding.historyHeaderContainer.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
             updateListPadding()
         }
 
@@ -166,42 +178,42 @@ class TripsHistoryActivity : AppCompatActivity() {
     }
 
     private fun setupRecyclerView() {
-        historyAdapter = TripHistoryAdapter { trip ->
-            val hasPerm = PermissionHelper.hasTrackingLocation(this)
-            viewModel.replayTrip(trip) { rearmedAlarm, hasActive ->
-                if (isDestroyed || isFinishing) return@replayTrip
-                if (!hasPerm) {
-                    viewModel.setAlarmActive(rearmedAlarm, false) {
-                        pendingArmAlarm = rearmedAlarm
-                        fineLocationLauncher.launch(
-                            arrayOf(
-                                Manifest.permission.ACCESS_FINE_LOCATION,
-                                Manifest.permission.ACCESS_COARSE_LOCATION
-                            )
-                        )
-                    }
-                    return@replayTrip
-                }
-                if (hasActive) {
-                    PinWakeService.startOrSync(this)
-                    if (!GpsEnforcementHelper.isGpsProviderEnabled(this)) {
-                        showGpsEnablePromptIfNeeded(mandatory = true)
-                    } else {
-                        PermissionHelper.promptMandatoryBackgroundReadinessIfNeeded(this)
-                    }
-                }
-                Toast.makeText(
-                    this,
-                    getString(R.string.trip_rearmed_toast, rearmedAlarm.title),
-                    Toast.LENGTH_SHORT
-                ).show()
-            }
-        }
+        historyAdapter = TripHistoryAdapter(
+            onReplayClick = { trip -> replayTrip(trip) },
+            onMoreClick = { anchor, trip -> showTripOverflowMenu(anchor, trip) }
+        )
 
         binding.rvTripsHistoryPage.apply {
             layoutManager = LinearLayoutManager(this@TripsHistoryActivity)
             adapter = historyAdapter
         }
+
+        val swipeCallback = object : ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.LEFT) {
+            override fun onMove(
+                recyclerView: RecyclerView,
+                viewHolder: RecyclerView.ViewHolder,
+                target: RecyclerView.ViewHolder
+            ): Boolean = false
+
+            override fun getSwipeDirs(
+                recyclerView: RecyclerView,
+                viewHolder: RecyclerView.ViewHolder
+            ): Int {
+                return if (viewHolder is TripHistoryAdapter.HistoryViewHolder) {
+                    super.getSwipeDirs(recyclerView, viewHolder)
+                } else {
+                    0
+                }
+            }
+
+            override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {
+                val pos = viewHolder.bindingAdapterPosition
+                if (pos == RecyclerView.NO_POSITION) return
+                val row = historyAdapter.currentList.getOrNull(pos) as? HistoryListItem.TripRow ?: return
+                deleteTripWithUndo(row.trip)
+            }
+        }
+        ItemTouchHelper(swipeCallback).attachToRecyclerView(binding.rvTripsHistoryPage)
     }
 
     private fun setupControls() {
@@ -212,12 +224,23 @@ class TripsHistoryActivity : AppCompatActivity() {
         }
         TransitionHelper.attachLuxuryPressFeedback(binding.btnHistoryBack)
         TransitionHelper.attachLuxuryPressFeedback(binding.btnHistoryClearAll)
+
+        binding.chipGroupHistoryFilter.setOnCheckedStateChangeListener { _, checkedIds ->
+            activeFilter = when (checkedIds.firstOrNull()) {
+                R.id.chipHistoryArrived -> HistoryOutcomeFilter.ARRIVED
+                R.id.chipHistorySnoozed -> HistoryOutcomeFilter.SNOOZED
+                R.id.chipHistoryCancelled -> HistoryOutcomeFilter.CANCELLED
+                else -> HistoryOutcomeFilter.ALL
+            }
+            renderState(lastState)
+        }
     }
 
     private fun observeUiState() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.uiState.collect { state ->
+                    lastState = state
                     renderState(state)
                 }
             }
@@ -225,10 +248,94 @@ class TripsHistoryActivity : AppCompatActivity() {
     }
 
     private fun renderState(state: DashboardUiState) {
-        historyAdapter.submitList(state.recentTrips)
-        val isEmpty = state.recentTrips.isEmpty()
-        binding.emptyHistoryCard.visibility = if (isEmpty) View.VISIBLE else View.GONE
-        binding.btnHistoryClearAll.visibility = if (isEmpty) View.GONE else View.VISIBLE
+        val allTrips = state.recentTrips
+        binding.tvHistoryInsightsTotal.text = getString(R.string.history_insights_total, allTrips.size)
+        val topDest = allTrips
+            .groupingBy { it.alarmTitle }
+            .eachCount()
+            .maxByOrNull { it.value }
+            ?.key
+        binding.tvHistoryInsightsTopDest.text = if (topDest != null) {
+            getString(R.string.history_insights_top_dest, topDest)
+        } else {
+            getString(R.string.history_insights_none)
+        }
+
+        val filtered = when (activeFilter) {
+            HistoryOutcomeFilter.ALL -> allTrips
+            HistoryOutcomeFilter.ARRIVED -> allTrips.filter { it.outcome == TripOutcome.ARRIVED }
+            HistoryOutcomeFilter.SNOOZED -> allTrips.filter { it.outcome == TripOutcome.SNOOZED }
+            HistoryOutcomeFilter.CANCELLED -> allTrips.filter { it.outcome == TripOutcome.CANCELLED }
+        }
+        val grouped = groupTripsByRecency(filtered)
+        historyAdapter.submitList(grouped)
+
+        val isAllEmpty = allTrips.isEmpty()
+        binding.emptyHistoryCard.visibility = if (filtered.isEmpty()) View.VISIBLE else View.GONE
+        binding.btnHistoryClearAll.visibility = if (isAllEmpty) View.GONE else View.VISIBLE
+    }
+
+    private fun replayTrip(trip: TripHistoryEntity) {
+        val hasPerm = PermissionHelper.hasTrackingLocation(this)
+        viewModel.replayTrip(trip) { rearmedAlarm, hasActive ->
+            if (isDestroyed || isFinishing) return@replayTrip
+            if (!hasPerm) {
+                viewModel.setAlarmActive(rearmedAlarm, false) {
+                    pendingArmAlarm = rearmedAlarm
+                    fineLocationLauncher.launch(
+                        arrayOf(
+                            Manifest.permission.ACCESS_FINE_LOCATION,
+                            Manifest.permission.ACCESS_COARSE_LOCATION
+                        )
+                    )
+                }
+                return@replayTrip
+            }
+            if (hasActive) {
+                PinWakeService.startOrSync(this)
+                if (!GpsEnforcementHelper.isGpsProviderEnabled(this)) {
+                    showGpsEnablePromptIfNeeded(mandatory = true)
+                } else {
+                    PermissionHelper.promptMandatoryBackgroundReadinessIfNeeded(this)
+                }
+            }
+            Toast.makeText(
+                this,
+                getString(R.string.trip_rearmed_toast, rearmedAlarm.title),
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
+    private fun showTripOverflowMenu(anchor: View, trip: TripHistoryEntity) {
+        val popup = PopupMenu(this, anchor)
+        popup.menu.add(0, 1, 0, getString(R.string.action_save_as_favorite))
+        popup.menu.add(0, 2, 1, getString(R.string.action_delete_alarm))
+        popup.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                1 -> viewModel.saveFavoriteFromTrip(trip) {
+                    Toast.makeText(
+                        this,
+                        getString(R.string.trip_saved_favorite_toast, trip.alarmTitle),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+                2 -> deleteTripWithUndo(trip)
+            }
+            true
+        }
+        popup.show()
+    }
+
+    private fun deleteTripWithUndo(trip: TripHistoryEntity) {
+        viewModel.deleteTrip(trip.id)
+        Snackbar.make(
+            binding.rvTripsHistoryPage,
+            R.string.trip_deleted_undo,
+            Snackbar.LENGTH_LONG
+        ).setAction(R.string.action_undo) {
+            viewModel.restoreTrip(trip)
+        }.show()
     }
 
     private fun showGpsEnablePromptIfNeeded(mandatory: Boolean) {
@@ -241,5 +348,50 @@ class TripsHistoryActivity : AppCompatActivity() {
             onOpenSettings = { isGpsDialogShowing = false },
             onDismissed = { isGpsDialogShowing = false }
         )
+    }
+
+    companion object {
+        fun groupTripsByRecency(
+            trips: List<TripHistoryEntity>,
+            nowMs: Long = System.currentTimeMillis()
+        ): List<HistoryListItem> {
+            if (trips.isEmpty()) return emptyList()
+
+            val startOfToday = Calendar.getInstance().apply {
+                timeInMillis = nowMs
+                set(Calendar.HOUR_OF_DAY, 0)
+                set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }.timeInMillis
+            val startOfWeek = startOfToday - 6L * 24L * 60L * 60L * 1000L
+
+            val today = mutableListOf<TripHistoryEntity>()
+            val week = mutableListOf<TripHistoryEntity>()
+            val earlier = mutableListOf<TripHistoryEntity>()
+
+            trips.forEach { trip ->
+                when {
+                    trip.triggeredAt >= startOfToday -> today.add(trip)
+                    trip.triggeredAt >= startOfWeek -> week.add(trip)
+                    else -> earlier.add(trip)
+                }
+            }
+
+            return buildList {
+                if (today.isNotEmpty()) {
+                    add(HistoryListItem.SectionHeader(R.string.history_section_today))
+                    today.forEach { add(HistoryListItem.TripRow(it)) }
+                }
+                if (week.isNotEmpty()) {
+                    add(HistoryListItem.SectionHeader(R.string.history_section_week))
+                    week.forEach { add(HistoryListItem.TripRow(it)) }
+                }
+                if (earlier.isNotEmpty()) {
+                    add(HistoryListItem.SectionHeader(R.string.history_section_earlier))
+                    earlier.forEach { add(HistoryListItem.TripRow(it)) }
+                }
+            }
+        }
     }
 }

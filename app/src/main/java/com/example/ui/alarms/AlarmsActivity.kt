@@ -1,10 +1,14 @@
 package com.example.ui.alarms
 
 import android.Manifest
+import android.app.Activity
 import android.content.Intent
+import android.media.RingtoneManager
+import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.widget.FrameLayout
+import android.widget.PopupMenu
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
@@ -12,6 +16,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.content.IntentCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
@@ -19,13 +24,16 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.DefaultItemAnimator
+import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import com.example.PinWakeApplication
 import com.example.R
 import com.example.data.local.entity.FavoriteCategory
 import com.example.data.local.entity.GeoAlarmEntity
 import com.example.databinding.ActivityAlarmsBinding
 import com.example.service.PinWakeService
+import com.example.ui.common.QuickEditAlarmSheet
 import com.example.ui.dashboard.AlarmAdapter
 import com.example.ui.dashboard.DashboardUiState
 import com.example.ui.dashboard.DashboardViewModel
@@ -38,9 +46,12 @@ import com.example.util.PermissionHelper
 import com.example.util.ShareTripHelper
 import com.example.util.ThemeManager
 import com.example.util.TransitionHelper
+import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.launch
 
 class AlarmsActivity : AppCompatActivity() {
+
+    private enum class AlarmFilter { ALL, ARMED, FAVORITES }
 
     private lateinit var binding: ActivityAlarmsBinding
 
@@ -52,6 +63,33 @@ class AlarmsActivity : AppCompatActivity() {
     private lateinit var alarmAdapter: AlarmAdapter
     private var pendingArmAlarm: GeoAlarmEntity? = null
     private var isGpsDialogShowing = false
+    private var activeFilter: AlarmFilter = AlarmFilter.ALL
+    private var lastState: DashboardUiState = DashboardUiState()
+    private var ringtoneCallback: ((uri: String?, title: String) -> Unit)? = null
+
+    private val ringtonePickerLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val callback = ringtoneCallback
+        ringtoneCallback = null
+        if (result.resultCode != Activity.RESULT_OK || callback == null) return@registerForActivityResult
+        val pickedUri = result.data?.let {
+            IntentCompat.getParcelableExtra(it, RingtoneManager.EXTRA_RINGTONE_PICKED_URI, Uri::class.java)
+        }
+        val defaultUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+        if (pickedUri == null || pickedUri == defaultUri) {
+            callback(null, getString(R.string.ringtone_default_alarm))
+        } else {
+            val resolvedTitle = runCatching {
+                RingtoneManager.getRingtone(this, pickedUri)?.getTitle(this)
+            }.getOrNull()
+                ?.trim()
+                ?.takeIf { it.isNotBlank() }
+                ?: pickedUri.lastPathSegment
+                ?: getString(R.string.ringtone_default_alarm)
+            callback(pickedUri.toString(), resolvedTitle.take(80))
+        }
+    }
 
     private val fineLocationLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -131,9 +169,9 @@ class AlarmsActivity : AppCompatActivity() {
         var currentBottomInset = 0
 
         fun updateListPadding() {
-            val headerH = binding.alarmsTopBar.height
-            val minHeader = (80f * density).toInt() + currentTopInset
-            val targetTop = maxOf(headerH, minHeader) + (10f * density).toInt()
+            val headerH = binding.alarmsHeaderContainer.height
+            val minHeader = (128f * density).toInt() + currentTopInset
+            val targetTop = maxOf(headerH, minHeader) + (8f * density).toInt()
             val targetBottom = baseListBottom + currentBottomInset
             if (binding.rvAlarmsPage.paddingTop != targetTop ||
                 binding.rvAlarmsPage.paddingBottom != targetBottom
@@ -145,7 +183,7 @@ class AlarmsActivity : AppCompatActivity() {
             }
         }
 
-        binding.alarmsTopBar.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+        binding.alarmsHeaderContainer.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
             updateListPadding()
         }
 
@@ -180,32 +218,10 @@ class AlarmsActivity : AppCompatActivity() {
     private fun setupRecyclerView() {
         alarmAdapter = AlarmAdapter(
             onToggleActive = { alarm, active ->
-                if (active && !PermissionHelper.hasTrackingLocation(this)) {
-                    pendingArmAlarm = alarm
-                    alarmAdapter.notifyDataSetChanged()
-                    fineLocationLauncher.launch(
-                        arrayOf(
-                            Manifest.permission.ACCESS_FINE_LOCATION,
-                            Manifest.permission.ACCESS_COARSE_LOCATION
-                        )
-                    )
-                    return@AlarmAdapter
-                }
-                viewModel.setAlarmActive(alarm, active) { hasActive ->
-                    if (hasActive && PermissionHelper.hasTrackingLocation(this)) {
-                        PinWakeService.startOrSync(this)
-                        if (active && !GpsEnforcementHelper.isGpsProviderEnabled(this)) {
-                            showGpsEnablePromptIfNeeded(mandatory = true)
-                        } else if (active) {
-                            PermissionHelper.promptMandatoryBackgroundReadinessIfNeeded(this)
-                        }
-                    } else if (!hasActive) {
-                        PinWakeService.stopTracking(this)
-                    }
-                }
+                handleToggleAlarm(alarm, active)
             },
             onEditClick = { alarm ->
-                openMapPicker(alarmId = alarm.id)
+                openQuickEditSheet(alarm)
             },
             onNavigateClick = { alarm ->
                 NavigationAssistHelper.launchTurnByTurnNavigation(
@@ -217,19 +233,8 @@ class AlarmsActivity : AppCompatActivity() {
                     radiusMeters = alarm.radiusMeters
                 )
             },
-            onShareClick = { alarm ->
-                ShareTripHelper.launchShareSheet(
-                    context = this,
-                    text = ShareTripHelper.buildAlarmShareText(this, alarm),
-                    chooserTitle = getString(R.string.share_chooser_title)
-                )
-            },
-            onDeleteClick = { alarm ->
-                viewModel.deleteAlarm(alarm.id) { hasActive ->
-                    if (!hasActive) {
-                        PinWakeService.stopTracking(this)
-                    }
-                }
+            onMoreClick = { anchor, alarm ->
+                showAlarmOverflowMenu(anchor, alarm)
             }
         )
 
@@ -243,6 +248,30 @@ class AlarmsActivity : AppCompatActivity() {
                 moveDuration = 180L
             }
         }
+
+        val swipeCallback = object : ItemTouchHelper.SimpleCallback(
+            0,
+            ItemTouchHelper.LEFT or ItemTouchHelper.RIGHT
+        ) {
+            override fun onMove(
+                recyclerView: RecyclerView,
+                viewHolder: RecyclerView.ViewHolder,
+                target: RecyclerView.ViewHolder
+            ): Boolean = false
+
+            override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {
+                val pos = viewHolder.bindingAdapterPosition
+                if (pos == RecyclerView.NO_POSITION) return
+                val alarm = alarmAdapter.currentList.getOrNull(pos) ?: return
+                if (direction == ItemTouchHelper.LEFT) {
+                    deleteAlarmWithUndo(alarm)
+                } else {
+                    alarmAdapter.notifyItemChanged(pos)
+                    handleToggleAlarm(alarm, !alarm.isActive)
+                }
+            }
+        }
+        ItemTouchHelper(swipeCallback).attachToRecyclerView(binding.rvAlarmsPage)
     }
 
     private fun setupControls() {
@@ -250,12 +279,22 @@ class AlarmsActivity : AppCompatActivity() {
         binding.fabAlarmsPageNew.setOnClickListener { openMapPicker() }
         TransitionHelper.attachLuxuryPressFeedback(binding.btnAlarmsBack)
         TransitionHelper.attachLuxuryPressFeedback(binding.fabAlarmsPageNew)
+
+        binding.chipGroupAlarmFilter.setOnCheckedStateChangeListener { _, checkedIds ->
+            activeFilter = when (checkedIds.firstOrNull()) {
+                R.id.chipFilterArmed -> AlarmFilter.ARMED
+                R.id.chipFilterFavorites -> AlarmFilter.FAVORITES
+                else -> AlarmFilter.ALL
+            }
+            renderState(lastState)
+        }
     }
 
     private fun observeUiState() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 viewModel.uiState.collect { state ->
+                    lastState = state
                     renderState(state)
                 }
             }
@@ -263,8 +302,13 @@ class AlarmsActivity : AppCompatActivity() {
     }
 
     private fun renderState(state: DashboardUiState) {
-        alarmAdapter.submitList(state.alarms)
-        binding.emptyAlarmsCard.visibility = if (state.alarms.isEmpty()) View.VISIBLE else View.GONE
+        val filtered = when (activeFilter) {
+            AlarmFilter.ALL -> state.alarms
+            AlarmFilter.ARMED -> state.alarms.filter { it.isActive }
+            AlarmFilter.FAVORITES -> state.alarms.filter { it.isFavorite }
+        }
+        alarmAdapter.submitList(filtered)
+        binding.emptyAlarmsCard.visibility = if (filtered.isEmpty()) View.VISIBLE else View.GONE
         binding.tvAlarmsPageActiveCount.text =
             getString(R.string.status_active_count, state.activeCount)
 
@@ -279,6 +323,124 @@ class AlarmsActivity : AppCompatActivity() {
                 ContextCompat.getColor(this, R.color.hero_text_on_violet)
             )
         }
+    }
+
+    private fun handleToggleAlarm(alarm: GeoAlarmEntity, active: Boolean) {
+        if (active && !PermissionHelper.hasTrackingLocation(this)) {
+            pendingArmAlarm = alarm
+            alarmAdapter.notifyDataSetChanged()
+            fineLocationLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+                )
+            )
+            return
+        }
+        viewModel.setAlarmActive(alarm, active) { hasActive ->
+            if (hasActive && PermissionHelper.hasTrackingLocation(this)) {
+                PinWakeService.startOrSync(this)
+                if (active && !GpsEnforcementHelper.isGpsProviderEnabled(this)) {
+                    showGpsEnablePromptIfNeeded(mandatory = true)
+                } else if (active) {
+                    PermissionHelper.promptMandatoryBackgroundReadinessIfNeeded(this)
+                }
+            } else if (!hasActive) {
+                PinWakeService.stopTracking(this)
+            }
+        }
+    }
+
+    private fun openQuickEditSheet(alarm: GeoAlarmEntity) {
+        QuickEditAlarmSheet(
+            context = this,
+            alarm = alarm,
+            onPickRingtone = { currentUri, onPicked ->
+                ringtoneCallback = onPicked
+                launchRingtonePicker(currentUri)
+            },
+            onReverseGeocode = { lat, lon, lang, onResult ->
+                viewModel.reverseGeocodeCoordinate(lat, lon, lang, onResult)
+            },
+            onMoveOnMap = { target ->
+                openMapPicker(alarmId = target.id)
+            },
+            onSave = { updated ->
+                viewModel.updateAlarmInline(updated) { hasActive ->
+                    if (hasActive && PermissionHelper.hasTrackingLocation(this)) {
+                        PinWakeService.startOrSync(this)
+                    } else if (!hasActive) {
+                        PinWakeService.stopTracking(this)
+                    }
+                    Toast.makeText(
+                        this,
+                        getString(R.string.quick_edit_saved_toast, updated.title),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        ).show()
+    }
+
+    private fun launchRingtonePicker(currentUriString: String?) {
+        val defaultUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+        val existingUri = currentUriString?.let { runCatching { Uri.parse(it) }.getOrNull() } ?: defaultUri
+        val pickerIntent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
+            putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM)
+            putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, getString(R.string.map_ringtone_label))
+            putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+            putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
+            putExtra(RingtoneManager.EXTRA_RINGTONE_DEFAULT_URI, defaultUri)
+            putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, existingUri)
+        }
+        runCatching { ringtonePickerLauncher.launch(pickerIntent) }
+    }
+
+    private fun showAlarmOverflowMenu(anchor: View, alarm: GeoAlarmEntity) {
+        val popup = PopupMenu(this, anchor)
+        popup.menu.add(0, 1, 0, getString(R.string.action_edit_on_map))
+        popup.menu.add(0, 2, 1, getString(R.string.action_duplicate_alarm))
+        popup.menu.add(0, 3, 2, getString(R.string.action_share_alarm))
+        popup.menu.add(0, 4, 3, getString(R.string.action_delete_alarm))
+        popup.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                1 -> openMapPicker(alarmId = alarm.id)
+                2 -> viewModel.duplicateAlarm(alarm) { copy ->
+                    Toast.makeText(
+                        this,
+                        getString(R.string.alarm_duplicated_toast, copy.title),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+                3 -> ShareTripHelper.launchShareSheet(
+                    context = this,
+                    text = ShareTripHelper.buildAlarmShareText(this, alarm),
+                    chooserTitle = getString(R.string.share_chooser_title)
+                )
+                4 -> deleteAlarmWithUndo(alarm)
+            }
+            true
+        }
+        popup.show()
+    }
+
+    private fun deleteAlarmWithUndo(alarm: GeoAlarmEntity) {
+        viewModel.deleteAlarm(alarm.id) { hasActive ->
+            if (!hasActive) {
+                PinWakeService.stopTracking(this)
+            }
+        }
+        Snackbar.make(
+            binding.rvAlarmsPage,
+            getString(R.string.alarm_deleted_undo, alarm.title),
+            Snackbar.LENGTH_LONG
+        ).setAction(R.string.action_undo) {
+            viewModel.restoreAlarm(alarm) { hasActive ->
+                if (hasActive && PermissionHelper.hasTrackingLocation(this)) {
+                    PinWakeService.startOrSync(this)
+                }
+            }
+        }.show()
     }
 
     private fun openMapPicker(alarmId: Long = -1L) {

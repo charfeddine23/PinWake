@@ -312,6 +312,32 @@
         </eightbitlab.com.blurview.BlurView>
     </LinearLayout>
 
+    <!-- Floating Live Speed Pill above Bottom HUD -->
+    <eightbitlab.com.blurview.BlurView
+        android:id="@+id/pillNavSpeed"
+        android:layout_width="wrap_content"
+        android:layout_height="44dp"
+        android:layout_marginStart="14dp"
+        android:layout_marginBottom="14dp"
+        android:background="@drawable/glass_pill"
+        android:elevation="9dp"
+        app:layout_constraintBottom_toTopOf="@+id/cardNavBottomHud"
+        app:layout_constraintStart_toStartOf="parent">
+
+        <TextView
+            android:id="@+id/tvNavSpeed"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:maxLines="1"
+            android:paddingHorizontal="14dp"
+            android:textAppearance="@style/TextAppearance.PinWake.Mono"
+            android:textColor="@color/accent_cyan_glow"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            tools:text="42 km/h" />
+    </eightbitlab.com.blurview.BlurView>
+
     <!-- Bottom Liquid Glass Telemetry & Wake Control HUD -->
     <eightbitlab.com.blurview.BlurView
         android:id="@+id/cardNavBottomHud"
@@ -487,10 +513,61 @@
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
-                android:layout_marginVertical="12dp"
+                android:layout_marginTop="10dp"
                 android:background="@drawable/bg_hairline_gradient" />
 
-            <!-- Destination Title, Speed Badge, Linked Wake Toggle & End Button -->
+            <!-- Expandable Upcoming Route Steps Drawer -->
+            <LinearLayout
+                android:id="@+id/layoutNavStepsHeader"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:contentDescription="@string/cd_nav_steps_toggle"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:minHeight="48dp"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_route"
+                    app:tint="@color/accent_cyan_glow" />
+
+                <TextView
+                    android:id="@+id/tvNavStepsHeader"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="@string/nav_steps_empty"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <ImageView
+                    android:id="@+id/ivNavStepsChevron"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_expand_more"
+                    app:tint="@color/text_secondary" />
+            </LinearLayout>
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvNavSteps"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="6dp"
+                android:nestedScrollingEnabled="true"
+                android:overScrollMode="never"
+                android:visibility="gone"
+                tools:visibility="visible" />
+
+            <!-- Destination Title, Linked Wake Toggle & End Button -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -504,40 +581,19 @@
                     android:src="@drawable/ic_flag_destination"
                     app:tint="@color/accent_cyan_glow" />
 
-                <LinearLayout
+                <TextView
+                    android:id="@+id/tvNavDestTitle"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
                     android:layout_marginEnd="8dp"
                     android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:id="@+id/tvNavDestTitle"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:textColor="@color/text_primary"
-                        android:textSize="14sp"
-                        android:textStyle="bold"
-                        tools:text="Central Station" />
-
-                    <TextView
-                        android:id="@+id/tvNavSpeed"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
-                        android:background="@drawable/bg_badge_cyan"
-                        android:maxLines="1"
-                        android:paddingHorizontal="7dp"
-                        android:paddingVertical="2dp"
-                        android:textAppearance="@style/TextAppearance.PinWake.Mono"
-                        android:textColor="@color/accent_cyan_glow"
-                        android:textSize="10sp"
-                        android:textStyle="bold"
-                        tools:text="42 km/h" />
-                </LinearLayout>
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/text_primary"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    tools:text="Central Station" />
 
                 <LinearLayout
                     android:id="@+id/btnNavWakeAlarmToggle"

@@ -11,6 +11,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Looper
 import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
@@ -22,6 +23,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.PinWakeApplication
 import com.example.R
 import com.example.data.local.entity.FavoriteCategory
@@ -90,6 +92,8 @@ class InAppNavigationActivity : AppCompatActivity() {
     private var isFetchingRoute = false
     private var lastRouteFetchMs = 0L
     private var isCameraFollowing = true
+    private var isStepsDrawerExpanded = false
+    private val stepsAdapter = NavStepsAdapter()
     private var sysTopInset = 0
     private var sysBottomInset = 0
 
@@ -228,6 +232,11 @@ class InAppNavigationActivity : AppCompatActivity() {
             glassBackgroundRes = R.drawable.glass_pill,
             fallbackBackgroundRes = R.drawable.glass_pill_fallback
         )
+        binding.pillNavSpeed.setupLiquidGlass(
+            blurTarget = binding.blurTargetNav,
+            glassBackgroundRes = R.drawable.glass_pill,
+            fallbackBackgroundRes = R.drawable.glass_pill_fallback
+        )
         binding.cardNavBottomHud.setupLiquidGlass(
             blurTarget = binding.blurTargetNav,
             glassBackgroundRes = R.drawable.glass_sheet,
@@ -290,10 +299,27 @@ class InAppNavigationActivity : AppCompatActivity() {
             toggleLinkedWakeAlarm()
         }
 
+        binding.rvNavSteps.apply {
+            layoutManager = LinearLayoutManager(this@InAppNavigationActivity)
+            adapter = stepsAdapter
+        }
+
+        binding.layoutNavStepsHeader.setOnClickListener {
+            if (stepsAdapter.itemCount == 0) return@setOnClickListener
+            isStepsDrawerExpanded = !isStepsDrawerExpanded
+            TransitionHelper.animateLayoutChange(binding.cardNavBottomHud, 180L)
+            binding.rvNavSteps.visibility = if (isStepsDrawerExpanded) View.VISIBLE else View.GONE
+            binding.ivNavStepsChevron.animate()
+                .rotation(if (isStepsDrawerExpanded) 180f else 0f)
+                .setDuration(180L)
+                .start()
+        }
+
         renderVoiceToggle()
         renderProfileToggle()
         renderRecenterButton()
         renderWakeStatusBadge()
+        renderUpcomingSteps(emptyList())
     }
 
     private fun loadLinkedAlarmIfAny() {
@@ -544,6 +570,7 @@ class InAppNavigationActivity : AppCompatActivity() {
                     moveFollowCamera(loc.latitude, loc.longitude, progress.activeBearingDegrees, animate = true)
                 }
             } else {
+                renderUpcomingSteps(fetched.steps)
                 updateMapOverlays()
             }
         }
@@ -608,12 +635,38 @@ class InAppNavigationActivity : AppCompatActivity() {
         val kmh = ((speedMps ?: 0f).coerceAtLeast(0f) * 3.6f).roundToInt()
         binding.tvNavSpeed.text = getString(R.string.nav_speed_kmh, kmh)
 
+        val remainingSteps = route.steps.dropWhile { it.index < progress.upcomingStep.index }
+            .ifEmpty { listOf(progress.upcomingStep) }
+        renderUpcomingSteps(remainingSteps)
+
         voiceCoach.maybeAnnounceProgress(
             step = progress.upcomingStep,
             distanceToTurnMeters = progress.distanceToNextTurnMeters,
             hasArrived = progress.hasArrived,
             spokenInstruction = instruction
         )
+    }
+
+    private fun renderUpcomingSteps(remainingSteps: List<com.example.util.NavStep>) {
+        stepsAdapter.submitSteps(remainingSteps, destLabel)
+        if (remainingSteps.isEmpty()) {
+            binding.tvNavStepsHeader.setText(R.string.nav_steps_empty)
+            binding.ivNavStepsChevron.visibility = View.GONE
+            binding.rvNavSteps.visibility = View.GONE
+            isStepsDrawerExpanded = false
+            binding.ivNavStepsChevron.rotation = 0f
+        } else {
+            binding.tvNavStepsHeader.text =
+                getString(R.string.nav_steps_header, remainingSteps.size)
+            binding.ivNavStepsChevron.visibility = View.VISIBLE
+            val lp = binding.rvNavSteps.layoutParams
+            val maxDrawerHeight = (156f * resources.displayMetrics.density).toInt()
+            val targetH = if (remainingSteps.size > 3) maxDrawerHeight else ViewGroup.LayoutParams.WRAP_CONTENT
+            if (lp.height != targetH) {
+                lp.height = targetH
+                binding.rvNavSteps.layoutParams = lp
+            }
+        }
     }
 
     private fun renderWaitingGpsState() {
@@ -623,6 +676,7 @@ class InAppNavigationActivity : AppCompatActivity() {
         binding.tvNavRemainingDist.text = "--"
         binding.tvNavArrivalClock.text = "--"
         binding.tvNavSpeed.text = getString(R.string.nav_speed_kmh, 0)
+        renderUpcomingSteps(currentRoute?.steps.orEmpty())
     }
 
     private fun updateMapOverlays(progress: NavProgressState? = null) {

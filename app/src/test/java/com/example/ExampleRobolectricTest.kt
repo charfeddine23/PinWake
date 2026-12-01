@@ -1061,10 +1061,18 @@ class ExampleRobolectricTest {
         val quickAssignView = android.view.LayoutInflater.from(themedContext)
             .inflate(R.layout.dialog_quick_assign_pin, null)
         val quickSlider = quickAssignView.findViewById<com.google.android.material.slider.Slider>(
-            R.id.sliderQuickAssignRadius
+            R.id.sliderSmartRadius
         )
         assertEquals(5.0f, quickSlider.valueFrom, 0.01f)
         assertEquals(5.0f, quickSlider.stepSize, 0.01f)
+
+        val quickEditView = android.view.LayoutInflater.from(themedContext)
+            .inflate(R.layout.dialog_quick_edit_alarm, null)
+        val editSlider = quickEditView.findViewById<com.google.android.material.slider.Slider>(
+            R.id.sliderSmartRadius
+        )
+        assertEquals(5.0f, editSlider.valueFrom, 0.01f)
+        assertEquals(5.0f, editSlider.stepSize, 0.01f)
 
         val db = androidx.room.Room.inMemoryDatabaseBuilder(
             context,
@@ -1226,6 +1234,11 @@ class ExampleRobolectricTest {
         assertTrue(settingsActivity.findViewById<eightbitlab.com.blurview.BlurTarget>(R.id.blurTargetSettings) != null)
         assertTrue(settingsActivity.findViewById<android.view.View>(R.id.bottomNavDock) != null)
         assertTrue(settingsActivity.findViewById<android.view.View>(R.id.optThemeLight) != null)
+        assertEquals(android.view.View.VISIBLE, settingsActivity.findViewById<android.view.View>(R.id.sectionSettingsAlerts).visibility)
+        assertEquals(android.view.View.GONE, settingsActivity.findViewById<android.view.View>(R.id.cardSettingsPermissions).visibility)
+        settingsActivity.findViewById<android.view.View>(R.id.tabSettingsAppearance).performClick()
+        assertEquals(android.view.View.GONE, settingsActivity.findViewById<android.view.View>(R.id.sectionSettingsAlerts).visibility)
+        assertEquals(android.view.View.VISIBLE, settingsActivity.findViewById<android.view.View>(R.id.sectionSettingsAppearance).visibility)
         val liquidGlassSwitch = settingsActivity.findViewById<com.google.android.material.materialswitch.MaterialSwitch>(
             R.id.switchLiquidGlass
         )
@@ -1241,5 +1254,109 @@ class ExampleRobolectricTest {
         assertTrue(historyController.get().findViewById<eightbitlab.com.blurview.BlurTarget>(R.id.blurTargetHistory) != null)
         assertTrue(historyController.get().findViewById<android.view.View>(R.id.bottomNavDock) != null)
         historyController.pause().stop().destroy()
+    }
+
+    @Test
+    fun `multi-snooze repository supports 200m 500m and 1000m tiers and undo delete-restore preserves records`() = kotlinx.coroutines.runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = androidx.room.Room.inMemoryDatabaseBuilder(
+            context,
+            com.example.data.local.AppDatabase::class.java
+        ).allowMainThreadQueries().build()
+
+        try {
+            val repo = com.example.data.repository.PinWakeRepository(
+                geoAlarmDao = db.geoAlarmDao(),
+                tripHistoryDao = db.tripHistoryDao(),
+                nominatimApi = com.example.data.remote.NominatimApiService.create(),
+                trackingStateManager = com.example.data.repository.TrackingStateManager()
+            )
+            val id = repo.saveQuickAssignedLocation(
+                category = com.example.data.local.entity.FavoriteCategory.NONE,
+                title = "Downtown",
+                address = "Plaza",
+                latitude = 36.77,
+                longitude = 3.06,
+                radiusMeters = 1500,
+                isActive = true
+            )
+            val initial = repo.getAlarmById(id)!!
+            repo.applySnooze(initial, currentDistanceMeters = 1200f, snoozeMeters = 200)
+            assertEquals(1000, repo.getAlarmById(id)!!.radiusMeters)
+
+            repo.applySnooze(repo.getAlarmById(id)!!, currentDistanceMeters = 1200f, snoozeMeters = 1000)
+            assertEquals(200, repo.getAlarmById(id)!!.radiusMeters)
+
+            repo.deleteAlarm(id)
+            assertEquals(null, repo.getAlarmById(id))
+            repo.restoreAlarm(initial.copy(isActive = true))
+            assertTrue(repo.getAlarmById(id)?.isActive == true)
+
+            val trips = db.tripHistoryDao().observeRecentTrips().first()
+            assertEquals(2, trips.size)
+            val deletedTrip = trips.first()
+            repo.deleteTrip(deletedTrip.id)
+            assertEquals(1, db.tripHistoryDao().observeRecentTrips().first().size)
+            repo.restoreTrip(deletedTrip)
+            assertEquals(2, db.tripHistoryDao().observeRecentTrips().first().size)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun `tripsHistory groupTripsByRecency and alarmRinging multi-snooze UI verify cleanly`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val now = System.currentTimeMillis()
+        val sampleTrips = listOf(
+            com.example.data.local.entity.TripHistoryEntity(
+                id = 1L,
+                alarmId = 1L,
+                alarmTitle = "Today Trip",
+                address = "A",
+                latitude = 36.75,
+                longitude = 3.05,
+                radiusMeters = 300,
+                outcome = com.example.data.local.entity.TripOutcome.ARRIVED,
+                triggeredAt = now - 60_000L
+            ),
+            com.example.data.local.entity.TripHistoryEntity(
+                id = 2L,
+                alarmId = 2L,
+                alarmTitle = "Week Trip",
+                address = "B",
+                latitude = 36.76,
+                longitude = 3.06,
+                radiusMeters = 500,
+                outcome = com.example.data.local.entity.TripOutcome.SNOOZED,
+                triggeredAt = now - 3 * 24 * 60 * 60 * 1000L
+            ),
+            com.example.data.local.entity.TripHistoryEntity(
+                id = 3L,
+                alarmId = 3L,
+                alarmTitle = "Old Trip",
+                address = "C",
+                latitude = 36.77,
+                longitude = 3.07,
+                radiusMeters = 500,
+                outcome = com.example.data.local.entity.TripOutcome.CANCELLED,
+                triggeredAt = now - 14 * 24 * 60 * 60 * 1000L
+            )
+        )
+        val grouped = com.example.ui.history.TripsHistoryActivity.groupTripsByRecency(sampleTrips, nowMs = now)
+        assertEquals(6, grouped.size)
+        assertTrue(grouped[0] is com.example.ui.dashboard.HistoryListItem.SectionHeader)
+        assertEquals(R.string.history_section_today, (grouped[0] as com.example.ui.dashboard.HistoryListItem.SectionHeader).titleRes)
+
+        val ringingController = org.robolectric.Robolectric.buildActivity(com.example.ui.alarm.AlarmRingingActivity::class.java).setup()
+        val ringingActivity = ringingController.get()
+        assertEquals(
+            androidx.appcompat.app.AppCompatDelegate.MODE_NIGHT_YES,
+            ringingActivity.delegate.localNightMode
+        )
+        assertTrue(ringingActivity.findViewById<android.view.View>(R.id.btnSnooze200m) != null)
+        assertTrue(ringingActivity.findViewById<android.view.View>(R.id.btnSnooze500m) != null)
+        assertTrue(ringingActivity.findViewById<android.view.View>(R.id.btnSnooze1km) != null)
+        ringingController.pause().stop().destroy()
     }
 }

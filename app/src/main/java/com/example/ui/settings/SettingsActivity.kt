@@ -70,6 +70,7 @@ class SettingsActivity : AppCompatActivity() {
     private var isSyncingEnforcementSwitches = false
     private var isSyncingLiquidGlassSwitch = false
     private var currentActiveTab: TextView? = null
+    private var showGrantedPerms: Boolean? = null
 
     private val fineLocationLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -151,14 +152,12 @@ class SettingsActivity : AppCompatActivity() {
             getString(R.string.settings_current_version, BuildConfig.VERSION_NAME)
         observeViewModel()
 
-        if (intent.getBooleanExtra(EXTRA_SCROLL_TO_UPDATES, false)) {
-            binding.scrollSettings.post {
-                scrollToSettingsSection(
-                    targetView = binding.sectionSettingsUpdatesData,
-                    activeTab = binding.tabSettingsData
-                )
-            }
+        val initialTab = if (intent.getBooleanExtra(EXTRA_SCROLL_TO_UPDATES, false)) {
+            binding.tabSettingsData
+        } else {
+            binding.tabSettingsAlerts
         }
+        selectSettingsTab(initialTab, animate = false)
     }
 
     override fun onResume() {
@@ -261,38 +260,38 @@ class SettingsActivity : AppCompatActivity() {
             binding.btnOpenGithubRelease,
             binding.btnSettingsClearHistory,
             binding.btnExportBackupJson,
-            binding.btnImportBackupJson
+            binding.btnImportBackupJson,
+            binding.btnToggleGrantedPerms
         ).forEach { TransitionHelper.attachLuxuryPressFeedback(it) }
 
         binding.tabSettingsAlerts.setOnClickListener {
-            scrollToSettingsSection(binding.sectionSettingsAlerts, binding.tabSettingsAlerts)
+            selectSettingsTab(binding.tabSettingsAlerts, animate = true)
         }
         binding.tabSettingsPermissions.setOnClickListener {
-            scrollToSettingsSection(binding.cardSettingsPermissions, binding.tabSettingsPermissions)
+            selectSettingsTab(binding.tabSettingsPermissions, animate = true)
         }
         binding.tabSettingsAppearance.setOnClickListener {
-            scrollToSettingsSection(binding.sectionSettingsAppearance, binding.tabSettingsAppearance)
+            selectSettingsTab(binding.tabSettingsAppearance, animate = true)
         }
         binding.tabSettingsData.setOnClickListener {
-            scrollToSettingsSection(binding.sectionSettingsUpdatesData, binding.tabSettingsData)
+            selectSettingsTab(binding.tabSettingsData, animate = true)
         }
 
-        binding.scrollSettings.setOnScrollChangeListener(
-            NestedScrollView.OnScrollChangeListener { _, _, scrollY, _, _ ->
-                val thresholdOffset = (24f * resources.displayMetrics.density).toInt()
-                val activeTab = when {
-                    scrollY + thresholdOffset >= binding.sectionSettingsUpdatesData.top ->
-                        binding.tabSettingsData
-                    scrollY + thresholdOffset >= binding.sectionSettingsAppearance.top ->
-                        binding.tabSettingsAppearance
-                    scrollY + thresholdOffset >= binding.cardSettingsPermissions.top ->
-                        binding.tabSettingsPermissions
-                    else -> binding.tabSettingsAlerts
-                }
-                highlightQuickJumpTab(activeTab)
-            }
-        )
-        highlightQuickJumpTab(binding.tabSettingsAlerts)
+        binding.btnToggleGrantedPerms.setOnClickListener {
+            val status = PermissionHelper.checkStatus(this)
+            val missingCount = listOf(
+                status.hasFineLocation,
+                status.hasBackgroundLocation,
+                status.hasNotifications,
+                status.hasFullScreenIntent,
+                status.isBatteryUnrestricted,
+                status.hasDndBypassAccess
+            ).count { !it }
+            val currentlyShowingGranted = showGrantedPerms ?: (missingCount == 0 || missingCount == 6)
+            showGrantedPerms = !currentlyShowingGranted
+            TransitionHelper.animateLayoutChange(binding.cardSettingsPermissions, 180L)
+            refreshPermissionsUi()
+        }
 
         // Language
         binding.optLangEnglish.setOnClickListener {
@@ -318,6 +317,7 @@ class SettingsActivity : AppCompatActivity() {
             if (isSyncingLiquidGlassSwitch) return@setOnCheckedChangeListener
             PreAlertPreferences.setLiquidGlassEnabled(this, isChecked)
             setupLiquidGlassUi()
+            syncThemeAndGlassUi()
             highlightQuickJumpTab(currentActiveTab ?: binding.tabSettingsAlerts)
         }
 
@@ -527,9 +527,20 @@ class SettingsActivity : AppCompatActivity() {
         applySelectionPillStyle(binding.optThemeLight, selected = mode == AppThemeMode.LIGHT)
         applySelectionPillStyle(binding.optThemeSystem, selected = mode == AppThemeMode.SYSTEM)
 
+        val glassEnabled = PreAlertPreferences.isLiquidGlassEnabled(this)
         isSyncingLiquidGlassSwitch = true
-        binding.switchLiquidGlass.isChecked = PreAlertPreferences.isLiquidGlassEnabled(this)
+        binding.switchLiquidGlass.isChecked = glassEnabled
         isSyncingLiquidGlassSwitch = false
+
+        binding.tvPreviewSub.setText(
+            if (glassEnabled) R.string.settings_preview_sample_sub
+            else R.string.settings_preview_sample_sub_solid
+        )
+        binding.cardSettingsGlassPreview.setBackgroundResource(
+            if (glassEnabled) R.drawable.bg_liquid_glass_card_active
+            else R.drawable.bg_alarm_card_luxury_active
+        )
+        binding.cardSettingsGlassPreview.alpha = if (glassEnabled) 1f else 0.94f
     }
 
     private fun syncMapStyleUi() {
@@ -673,14 +684,32 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun refreshPermissionsUi() {
         val status = PermissionHelper.checkStatus(this)
-        val missingCount = listOf(
+        val states = listOf(
             status.hasFineLocation,
             status.hasBackgroundLocation,
             status.hasNotifications,
             status.hasFullScreenIntent,
             status.isBatteryUnrestricted,
             status.hasDndBypassAccess
-        ).count { !it }
+        )
+        val totalCount = states.size
+        val missingCount = states.count { !it }
+        val grantedCount = totalCount - missingCount
+
+        binding.tvPermHealthScore.text =
+            getString(R.string.settings_perm_score_format, grantedCount, totalCount)
+        binding.progressPermHealth.max = totalCount
+        binding.progressPermHealth.setProgressCompat(grantedCount, true)
+        binding.progressPermHealth.setIndicatorColor(
+            ContextCompat.getColor(
+                this,
+                if (missingCount == 0) R.color.accent_emerald else R.color.accent_amber
+            )
+        )
+        binding.tvPermHealthSubtitle.setText(
+            if (missingCount == 0) R.string.settings_perm_score_subtitle_ok
+            else R.string.settings_perm_score_subtitle_missing
+        )
 
         if (missingCount == 0) {
             binding.tvSettingsPermSummaryBadge.setText(R.string.settings_perm_all_ready)
@@ -697,15 +726,33 @@ class SettingsActivity : AppCompatActivity() {
             )
         }
 
-        updatePermissionPill(binding.btnPermFineLocation, status.hasFineLocation)
-        updatePermissionPill(binding.btnPermBackgroundLocation, status.hasBackgroundLocation)
-        updatePermissionPill(binding.btnPermNotifications, status.hasNotifications)
-        updatePermissionPill(binding.btnPermFullScreen, status.hasFullScreenIntent)
-        updatePermissionPill(binding.btnPermBattery, status.isBatteryUnrestricted)
-        updatePermissionPill(binding.btnPermDndAccess, status.hasDndBypassAccess)
+        val showGranted = showGrantedPerms ?: (missingCount == 0 || missingCount == totalCount)
+        if (grantedCount in 1 until totalCount) {
+            binding.btnToggleGrantedPerms.visibility = View.VISIBLE
+            binding.btnToggleGrantedPerms.text = if (showGranted) {
+                getString(R.string.settings_perm_hide_granted)
+            } else {
+                getString(R.string.settings_perm_show_granted, grantedCount)
+            }
+        } else {
+            binding.btnToggleGrantedPerms.visibility = View.GONE
+        }
+
+        updatePermissionRow(binding.rowPermFineLocation, binding.btnPermFineLocation, status.hasFineLocation, showGranted)
+        updatePermissionRow(binding.rowPermBackgroundLocation, binding.btnPermBackgroundLocation, status.hasBackgroundLocation, showGranted)
+        updatePermissionRow(binding.rowPermNotifications, binding.btnPermNotifications, status.hasNotifications, showGranted)
+        updatePermissionRow(binding.rowPermFullScreen, binding.btnPermFullScreen, status.hasFullScreenIntent, showGranted)
+        updatePermissionRow(binding.rowPermBattery, binding.btnPermBattery, status.isBatteryUnrestricted, showGranted)
+        updatePermissionRow(binding.rowPermDndAccess, binding.btnPermDndAccess, status.hasDndBypassAccess, showGranted)
     }
 
-    private fun updatePermissionPill(button: TextView, granted: Boolean) {
+    private fun updatePermissionRow(
+        row: View,
+        button: TextView,
+        granted: Boolean,
+        showGranted: Boolean
+    ) {
+        row.visibility = if (granted && !showGranted) View.GONE else View.VISIBLE
         if (granted) {
             button.setText(R.string.perm_status_granted)
             button.setBackgroundResource(R.drawable.bg_badge_emerald)
@@ -719,11 +766,23 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
-    private fun scrollToSettingsSection(targetView: View, activeTab: TextView) {
+    private fun selectSettingsTab(activeTab: TextView, animate: Boolean = true) {
+        if (animate) {
+            TransitionHelper.animateLayoutChange(binding.settingsContentContainer, 180L)
+        }
+        binding.sectionSettingsAlerts.visibility =
+            if (activeTab === binding.tabSettingsAlerts) View.VISIBLE else View.GONE
+        binding.cardSettingsPermissions.visibility =
+            if (activeTab === binding.tabSettingsPermissions) View.VISIBLE else View.GONE
+        binding.sectionSettingsAppearance.visibility =
+            if (activeTab === binding.tabSettingsAppearance) View.VISIBLE else View.GONE
+        binding.sectionSettingsUpdatesData.visibility =
+            if (activeTab === binding.tabSettingsData) View.VISIBLE else View.GONE
+
         highlightQuickJumpTab(activeTab)
-        val gapPx = (6f * resources.displayMetrics.density).toInt()
-        val y = (targetView.top - gapPx).coerceAtLeast(0)
-        binding.scrollSettings.smoothScrollTo(0, y)
+        binding.scrollSettings.post {
+            binding.scrollSettings.scrollTo(0, 0)
+        }
     }
 
     private fun highlightQuickJumpTab(activeTab: TextView) {

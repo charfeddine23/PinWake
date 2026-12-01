@@ -35,14 +35,20 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.widget.EditText
+import android.widget.LinearLayout
 import com.example.PinWakeApplication
 import com.example.R
 import com.example.data.local.entity.FavoriteCategory
 import com.example.databinding.ActivityMapPickerBinding
 import com.example.service.PinWakeService
+import com.example.ui.common.SmartRadiusPickerController
 import com.example.util.DistanceFormatter
 import com.example.util.GpsEnforcementHelper
 import com.example.util.LanguageManager
+import com.example.util.MapLinkParser
 import com.example.util.MapStyleHelper
 import com.example.util.NavigationAssistCalculator
 import com.example.util.NavigationAssistHelper
@@ -55,6 +61,7 @@ import com.example.util.ShareTripHelper
 import com.example.util.ThemeManager
 import com.example.util.TransitionHelper
 import com.example.util.setupLiquidGlass
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -98,6 +105,9 @@ class MapPickerActivity : AppCompatActivity() {
     private var pendingSaveArgs: Pair<String, String>? = null
     private var currentLat: Double = DEFAULT_LAT
     private var currentLon: Double = DEFAULT_LON
+    private lateinit var radiusController: SmartRadiusPickerController
+    private var isStepTwoDetailsOpen = false
+    private var isExistingEditMode = false
     private var promptedGpsThisSession = false
     private val safeLocationEngine by lazy { SafeMapLocationEngine(this) }
 
@@ -187,6 +197,9 @@ class MapPickerActivity : AppCompatActivity() {
                         binding.cardSearchResults.visibility = View.GONE
                         binding.cardPickerNavAssist.visibility = View.VISIBLE
                     }
+                    isStepTwoDetailsOpen && !isExistingEditMode -> {
+                        setSheetStep(stepTwo = false, animate = true)
+                    }
                     else -> TransitionHelper.finishSmooth(this@MapPickerActivity)
                 }
             }
@@ -215,16 +228,18 @@ class MapPickerActivity : AppCompatActivity() {
             if (isDestroyed || isFinishing) return@initialize
             when {
                 existing != null -> {
+                    isExistingEditMode = true
+                    setSheetStep(stepTwo = true, animate = false)
                     userEditedTitle = true
                     lockedGeocodeCoord = existing.latitude to existing.longitude
                     setTitleProgrammatically(existing.title)
-                    val snappedRadius = (((existing.radiusMeters.coerceIn(5, 5000) + 2) / 5) * 5)
-                        .coerceIn(5, 5000)
+                    val snappedRadius = SmartRadiusPickerController.clampAndSnap(existing.radiusMeters)
                     if (snappedRadius != existing.radiusMeters) {
                         viewModel.updateRadius(snappedRadius)
                     }
-                    binding.sliderRadius.value = snappedRadius.toFloat()
-                    binding.tvRadiusValue.text = DistanceFormatter.formatRadiusSliderValue(this, snappedRadius)
+                    radiusController.setRadius(snappedRadius, notify = false)
+                    binding.tvStep1RadiusChip.text =
+                        DistanceFormatter.formatRadiusSliderValue(this, snappedRadius)
                     binding.btnSaveAlarm.setText(R.string.map_update_alarm)
                     selectCategoryChip(existing.favoriteCategory)
                     moveCameraTo(
@@ -237,6 +252,7 @@ class MapPickerActivity : AppCompatActivity() {
                     updateCircleOverlay(existing.latitude, existing.longitude, snappedRadius)
                 }
                 hasSharedCoords -> {
+                    setSheetStep(stepTwo = true, animate = false)
                     selectCategoryChip(defaultCategory)
                     if (!sharedLabel.isNullOrBlank()) {
                         userEditedTitle = true
@@ -252,6 +268,7 @@ class MapPickerActivity : AppCompatActivity() {
                     Toast.makeText(this, R.string.share_to_pin_loaded, Toast.LENGTH_SHORT).show()
                 }
                 !sharedSearchQuery.isNullOrBlank() -> {
+                    setSheetStep(stepTwo = false, animate = false)
                     selectCategoryChip(defaultCategory)
                     preFillCategoryTitle(defaultCategory)
                     binding.etSearchPlace.setText(sharedSearchQuery)
@@ -259,6 +276,7 @@ class MapPickerActivity : AppCompatActivity() {
                     Toast.makeText(this, R.string.share_to_pin_search, Toast.LENGTH_SHORT).show()
                 }
                 else -> {
+                    setSheetStep(stepTwo = false, animate = false)
                     selectCategoryChip(defaultCategory)
                     preFillCategoryTitle(defaultCategory)
                     centerOnCurrentLocation(silentIfUnavailable = true)
@@ -573,7 +591,13 @@ class MapPickerActivity : AppCompatActivity() {
     }
 
     private fun setupControls() {
-        binding.btnMapBack.setOnClickListener { TransitionHelper.finishSmooth(this) }
+        binding.btnMapBack.setOnClickListener {
+            if (isStepTwoDetailsOpen && !isExistingEditMode) {
+                setSheetStep(stepTwo = false, animate = true)
+            } else {
+                TransitionHelper.finishSmooth(this)
+            }
+        }
 
         listOf(
             binding.btnMapBack,
@@ -583,8 +607,23 @@ class MapPickerActivity : AppCompatActivity() {
             binding.btnPickerNavigate,
             binding.btnSharePin,
             binding.rowAlarmRingtone,
+            binding.btnConfirmLocation,
+            binding.btnSaveFavoriteOnly,
             binding.btnSaveAlarm
         ).forEach { TransitionHelper.attachLuxuryPressFeedback(it) }
+
+        binding.btnConfirmLocation.setOnClickListener {
+            setSheetStep(stepTwo = true, animate = true)
+        }
+        binding.tvStep1RadiusChip.setOnClickListener {
+            setSheetStep(stepTwo = true, animate = true)
+        }
+        binding.btnChangePinLocation.setOnClickListener {
+            setSheetStep(stepTwo = false, animate = true)
+        }
+        binding.pillCoordinatesActions.setOnClickListener {
+            showCoordinatesActionDialog()
+        }
 
         binding.fabMapStyle.setOnClickListener {
             TransitionHelper.animateLayoutChange(binding.mapRoot, 180L)
@@ -655,13 +694,17 @@ class MapPickerActivity : AppCompatActivity() {
             }
         }
 
-        binding.sliderRadius.addOnChangeListener { _, value, _ ->
-            val radius = value.toInt()
+        radiusController = SmartRadiusPickerController(
+            rootView = binding.includeMapRadius.root,
+            initialRadiusMeters = viewModel.uiState.value.radiusMeters
+        ) { radius ->
             viewModel.updateRadius(radius)
-            binding.tvRadiusValue.text = DistanceFormatter.formatRadiusSliderValue(this, radius)
+            binding.tvStep1RadiusChip.text =
+                DistanceFormatter.formatRadiusSliderValue(this, radius)
             updateCircleOverlay(currentLat, currentLon, radius)
         }
-        binding.tvRadiusValue.text = DistanceFormatter.formatRadiusSliderValue(this, 500)
+        binding.tvStep1RadiusChip.text =
+            DistanceFormatter.formatRadiusSliderValue(this, viewModel.uiState.value.radiusMeters)
 
         binding.chipGroupCategory.setOnCheckedStateChangeListener { _, checkedIds ->
             val checkedId = checkedIds.firstOrNull() ?: R.id.chipNone
@@ -734,53 +777,129 @@ class MapPickerActivity : AppCompatActivity() {
             )
         }
 
+        binding.btnSaveFavoriteOnly.setOnClickListener {
+            submitMapAlarm(activateNow = false)
+        }
+
         binding.btnSaveAlarm.setOnClickListener {
-            val state = viewModel.uiState.value
-            val isOffline = GpsEnforcementHelper.isOffline(this)
-            val enteredTitle = binding.etAlarmTitle.text?.toString()?.trim().orEmpty()
-            val finalTitle = enteredTitle.ifBlank {
-                state.suggestedTitle.ifBlank {
-                    if (isOffline) getString(R.string.offline_gps_pin_title) else ""
-                }
-            }
-            if (finalTitle.isBlank()) {
-                binding.tilAlarmTitle.error = getString(R.string.map_error_empty_title)
-                return@setOnClickListener
-            }
-            binding.tilAlarmTitle.error = null
+            submitMapAlarm(activateNow = true)
+        }
+    }
 
-            val fallbackAddress = if (isOffline) {
-                getString(R.string.offline_gps_pin_address, state.latitude, state.longitude)
-            } else {
-                getString(R.string.map_unknown_address, state.latitude, state.longitude)
-            }
+    private fun setSheetStep(stepTwo: Boolean, animate: Boolean) {
+        isStepTwoDetailsOpen = stepTwo
+        if (animate) {
+            TransitionHelper.animateLayoutChange(binding.mapRoot, 210L)
+        }
+        binding.layoutPickerStep1.visibility = if (stepTwo) View.GONE else View.VISIBLE
+        binding.scrollPickerForm.visibility = if (stepTwo) View.VISIBLE else View.GONE
+        binding.layoutPickerStep2Actions.visibility = if (stepTwo) View.VISIBLE else View.GONE
+        binding.btnChangePinLocation.visibility =
+            if (stepTwo && !isExistingEditMode) View.VISIBLE else View.GONE
+    }
 
-            if (PermissionHelper.hasTrackingLocation(this)) {
-                viewModel.saveAndActivateAlarm(finalTitle, fallbackAddress, activateNow = true) {
-                    PinWakeService.startOrSync(this)
-                    if (!GpsEnforcementHelper.isGpsProviderEnabled(this)) {
-                        GpsEnforcementHelper.showEnableGpsDialog(
-                            context = this,
-                            mandatoryForActiveTracking = true,
-                            onOpenSettings = { TransitionHelper.finishSmooth(this) },
-                            onDismissed = { TransitionHelper.finishSmooth(this) }
-                        )
-                    } else {
-                        PermissionHelper.promptMandatoryBackgroundReadinessIfNeeded(this) {
-                            if (!isDestroyed && !isFinishing) TransitionHelper.finishSmooth(this)
-                        }
-                    }
-                }
-            } else {
-                pendingSaveArgs = finalTitle to fallbackAddress
-                locationPermissionLauncher.launch(
-                    arrayOf(
-                        Manifest.permission.ACCESS_FINE_LOCATION,
-                        Manifest.permission.ACCESS_COARSE_LOCATION
-                    )
-                )
+    private fun submitMapAlarm(activateNow: Boolean) {
+        val state = viewModel.uiState.value
+        val isOffline = GpsEnforcementHelper.isOffline(this)
+        val enteredTitle = binding.etAlarmTitle.text?.toString()?.trim().orEmpty()
+        val finalTitle = enteredTitle.ifBlank {
+            state.suggestedTitle.ifBlank {
+                if (isOffline) getString(R.string.offline_gps_pin_title) else ""
             }
         }
+        if (finalTitle.isBlank()) {
+            binding.tilAlarmTitle.error = getString(R.string.map_error_empty_title)
+            return
+        }
+        binding.tilAlarmTitle.error = null
+
+        val fallbackAddress = if (isOffline) {
+            getString(R.string.offline_gps_pin_address, state.latitude, state.longitude)
+        } else {
+            getString(R.string.map_unknown_address, state.latitude, state.longitude)
+        }
+
+        if (!activateNow) {
+            viewModel.saveAndActivateAlarm(finalTitle, fallbackAddress, activateNow = false) {
+                TransitionHelper.finishSmooth(this)
+            }
+            return
+        }
+
+        if (PermissionHelper.hasTrackingLocation(this)) {
+            viewModel.saveAndActivateAlarm(finalTitle, fallbackAddress, activateNow = true) {
+                PinWakeService.startOrSync(this)
+                if (!GpsEnforcementHelper.isGpsProviderEnabled(this)) {
+                    GpsEnforcementHelper.showEnableGpsDialog(
+                        context = this,
+                        mandatoryForActiveTracking = true,
+                        onOpenSettings = { TransitionHelper.finishSmooth(this) },
+                        onDismissed = { TransitionHelper.finishSmooth(this) }
+                    )
+                } else {
+                    PermissionHelper.promptMandatoryBackgroundReadinessIfNeeded(this) {
+                        if (!isDestroyed && !isFinishing) TransitionHelper.finishSmooth(this)
+                    }
+                }
+            }
+        } else {
+            pendingSaveArgs = finalTitle to fallbackAddress
+            locationPermissionLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+                )
+            )
+        }
+    }
+
+    private fun showCoordinatesActionDialog() {
+        val coordsText = String.format(Locale.US, "%.5f, %.5f", currentLat, currentLon)
+        val density = resources.displayMetrics.density
+        val pad = (20f * density).toInt()
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, pad / 2, pad, 0)
+        }
+        val input = EditText(this).apply {
+            hint = getString(R.string.coords_paste_hint)
+            maxLines = 3
+        }
+        container.addView(input)
+
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.coords_sheet_title)
+            .setMessage(coordsText)
+            .setView(container)
+            .setNeutralButton(R.string.coords_copy_action) { _, _ ->
+                val clipboard = getSystemService(ClipboardManager::class.java)
+                clipboard?.setPrimaryClip(ClipData.newPlainText("Pin Wake Coordinates", coordsText))
+                Toast.makeText(
+                    this,
+                    getString(R.string.coords_copied_toast, coordsText),
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.coords_paste_apply) { _, _ ->
+                val parsed = MapLinkParser.parse(input.text?.toString())
+                if (parsed == null) {
+                    Toast.makeText(this, R.string.coords_invalid_toast, Toast.LENGTH_SHORT).show()
+                } else {
+                    if (!parsed.label.isNullOrBlank() && !userEditedTitle) {
+                        setTitleProgrammatically(parsed.label)
+                    }
+                    lockedGeocodeCoord = null
+                    moveCameraTo(
+                        lat = parsed.latitude,
+                        lon = parsed.longitude,
+                        zoom = 16.2,
+                        animate = true,
+                        triggerReverseGeocode = true
+                    )
+                }
+            }
+            .show()
     }
 
     private fun launchRingtonePicker() {

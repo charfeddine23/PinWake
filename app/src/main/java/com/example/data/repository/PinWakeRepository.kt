@@ -125,18 +125,27 @@ class PinWakeRepository(
     }
 
     suspend fun applySnooze500m(alarm: GeoAlarmEntity, currentDistanceMeters: Float?) {
+        applySnooze(alarm, currentDistanceMeters, snoozeMeters = 500)
+    }
+
+    suspend fun applySnooze(
+        alarm: GeoAlarmEntity,
+        currentDistanceMeters: Float?,
+        snoozeMeters: Int = 500
+    ) {
+        val delta = snoozeMeters.coerceAtLeast(50)
         val shrunkRadius = when {
-            currentDistanceMeters != null && currentDistanceMeters > 700f ->
-                (currentDistanceMeters - 500f).toInt().coerceIn(5, 4500)
-            alarm.radiusMeters > 700 ->
-                (alarm.radiusMeters - 500).coerceAtLeast(5)
-            alarm.radiusMeters > 200 ->
-                (alarm.radiusMeters - 300).coerceAtLeast(5)
+            currentDistanceMeters != null && currentDistanceMeters > (delta + 120f) ->
+                (currentDistanceMeters - delta).toInt().coerceIn(5, 4500)
+            alarm.radiusMeters > (delta + 120) ->
+                (alarm.radiusMeters - delta).coerceAtLeast(5)
+            alarm.radiusMeters > (delta / 2) ->
+                (alarm.radiusMeters - (delta / 2)).coerceAtLeast(5)
             alarm.radiusMeters > 5 ->
                 (alarm.radiusMeters / 2).coerceAtLeast(5)
             else -> 5
         }
-        // Only grant a short cooldown if user is already at the exact inner core (<= 220m) or radius didn't shrink below distance
+        // Grant short cooldown if user is already inside the shrunk radius
         val stillInsideNewRadius = currentDistanceMeters != null && currentDistanceMeters <= shrunkRadius
         val snoozeCooldownMs = if (stillInsideNewRadius || shrunkRadius >= alarm.radiusMeters) {
             System.currentTimeMillis() + 180_000L
@@ -162,6 +171,85 @@ class PinWakeRepository(
 
     suspend fun deleteAlarm(id: Long) {
         geoAlarmDao.deleteAlarmById(id)
+    }
+
+    suspend fun restoreAlarm(alarm: GeoAlarmEntity): Long {
+        return geoAlarmDao.insertAlarm(
+            alarm.copy(updatedAt = System.currentTimeMillis())
+        )
+    }
+
+    suspend fun duplicateAlarm(alarm: GeoAlarmEntity): GeoAlarmEntity {
+        val now = System.currentTimeMillis()
+        val copyEntity = alarm.copy(
+            id = 0L,
+            isActive = false,
+            lastDistanceMeters = null,
+            snoozedUntilMs = 0L,
+            favoriteCategory = if (alarm.favoriteCategory == FavoriteCategory.HOME ||
+                alarm.favoriteCategory == FavoriteCategory.WORK ||
+                alarm.favoriteCategory == FavoriteCategory.STATION
+            ) {
+                FavoriteCategory.CUSTOM
+            } else {
+                alarm.favoriteCategory
+            },
+            createdAt = now,
+            updatedAt = now
+        )
+        val newId = geoAlarmDao.insertAlarm(copyEntity)
+        return copyEntity.copy(id = newId)
+    }
+
+    suspend fun saveFavoriteFromTrip(
+        trip: TripHistoryEntity,
+        category: FavoriteCategory = FavoriteCategory.CUSTOM
+    ): Long {
+        val now = System.currentTimeMillis()
+        val cleanTitle = NominatimPlaceDto.stripUnsupportedGlyphs(trip.alarmTitle)
+            .ifBlank { trip.alarmTitle.trim() }
+            .take(120)
+        val cleanAddress = NominatimPlaceDto.stripUnsupportedGlyphs(trip.address)
+            .ifBlank { cleanTitle }
+            .take(240)
+        val existing = if (trip.alarmId > 0L) geoAlarmDao.getAlarmById(trip.alarmId) else null
+        return if (existing != null) {
+            val updated = existing.copy(
+                isFavorite = true,
+                favoriteCategory = if (existing.favoriteCategory != FavoriteCategory.NONE) {
+                    existing.favoriteCategory
+                } else {
+                    category
+                },
+                updatedAt = now
+            )
+            geoAlarmDao.updateAlarm(updated)
+            existing.id
+        } else {
+            geoAlarmDao.insertAlarm(
+                GeoAlarmEntity(
+                    title = cleanTitle,
+                    address = cleanAddress,
+                    latitude = trip.latitude,
+                    longitude = trip.longitude,
+                    radiusMeters = trip.radiusMeters.coerceIn(5, 5000),
+                    isActive = false,
+                    isFavorite = true,
+                    favoriteCategory = category,
+                    vibrateEnabled = true,
+                    createdAt = now,
+                    updatedAt = now
+                )
+            )
+        }
+    }
+
+    suspend fun deleteTrip(id: Long) {
+        tripHistoryDao.deleteTripById(id)
+    }
+
+    suspend fun restoreTrip(trip: TripHistoryEntity): Long {
+        return tripHistoryDao.insertTrip(trip)
     }
 
     suspend fun recordTripOutcome(alarm: GeoAlarmEntity, outcome: TripOutcome) {
