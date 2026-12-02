@@ -140,10 +140,12 @@
             app:blurOverlayColor="@color/transparent" />
 
         <LinearLayout
+            android:id="@+id/labPreviewGlassCard"
             android:layout_width="match_parent"
             android:layout_height="72dp"
             android:layout_gravity="center"
             android:layout_marginHorizontal="10dp"
+            android:background="@drawable/bg_glass_lens_border_overlay"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingHorizontal="12dp">

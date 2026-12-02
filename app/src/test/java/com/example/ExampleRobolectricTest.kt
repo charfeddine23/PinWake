@@ -1435,6 +1435,12 @@ class ExampleRobolectricTest {
         assertEquals(2.2f, afterReset.refractionCurve, 0.01f)
         assertEquals(0.08f, afterReset.dispersion, 0.001f)
 
+        // Container geometry stays locked to its fixed drawable outline (never warped by optics)
+        val previewLens = settingsActivity.findViewById<android.view.View>(R.id.previewGlassLens)!!
+        val dockView = settingsActivity.findViewById<android.view.View>(R.id.bottomNavDock)!!
+        assertEquals(android.view.ViewOutlineProvider.BACKGROUND, previewLens.outlineProvider)
+        assertEquals(android.view.ViewOutlineProvider.BACKGROUND, dockView.outlineProvider)
+
         labDialog.dismiss()
         settingsController.pause().stop().destroy()
     }

@@ -195,7 +195,7 @@ class SettingsActivity : AppCompatActivity() {
             blurTarget = binding.previewBlurTarget,
             glassBackgroundRes = R.drawable.glass_card,
             fallbackBackgroundRes = R.drawable.bg_alarm_card_luxury_active,
-            useDynamicCornerOutline = true,
+            useDynamicCornerOutline = false,
             isPureBackdropLens = true,
             optics = opticsState
         )
@@ -565,7 +565,7 @@ class SettingsActivity : AppCompatActivity() {
         )
         if (glassEnabled) {
             binding.previewGlassLens.visibility = View.VISIBLE
-            binding.cardSettingsGlassPreview.setBackgroundColor(Color.TRANSPARENT)
+            binding.cardSettingsGlassPreview.setBackgroundResource(R.drawable.bg_glass_lens_border_overlay)
             binding.cardSettingsGlassPreview.alpha = 1f
         } else {
             binding.previewGlassLens.visibility = View.GONE
@@ -651,7 +651,7 @@ class SettingsActivity : AppCompatActivity() {
         binding.previewGlassLens.updateLiquidGlassOptics(
             optics = opticsState,
             enabled = enabled,
-            useDynamicCornerOutline = true,
+            useDynamicCornerOutline = false,
             isPureBackdropLens = true
         )
         binding.root.findViewById<BlurView>(R.id.bottomNavDock)?.updateLiquidGlassOptics(

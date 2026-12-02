@@ -48,7 +48,7 @@ object LiquidGlassLabSheet {
             blurTarget = binding.labPreviewBlurTarget,
             glassBackgroundRes = R.drawable.glass_card,
             fallbackBackgroundRes = R.drawable.bg_alarm_card_luxury_active,
-            useDynamicCornerOutline = true,
+            useDynamicCornerOutline = false,
             isPureBackdropLens = true,
             optics = optics
         )
@@ -149,7 +149,7 @@ object LiquidGlassLabSheet {
             binding.labPreviewGlassLens.updateLiquidGlassOptics(
                 optics = optics,
                 enabled = true,
-                useDynamicCornerOutline = true,
+                useDynamicCornerOutline = false,
                 isPureBackdropLens = true
             )
             onOpticsChanged(optics)

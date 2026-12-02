@@ -39,7 +39,7 @@ object BottomNavHelper {
         if (blurTarget != null) {
             dock.setupLiquidGlass(
                 blurTarget = blurTarget,
-                glassBackgroundRes = R.drawable.bg_bottom_nav_dock,
+                glassBackgroundRes = R.drawable.bg_bottom_nav_dock_glass,
                 fallbackBackgroundRes = R.drawable.bg_bottom_nav_dock
             )
         } else {
