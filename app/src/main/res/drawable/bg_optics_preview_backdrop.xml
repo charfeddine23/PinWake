@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Multi-hue backdrop gradient to clearly showcase AGSL refraction & RGB dispersion -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="25"
+                android:centerColor="#FF8B5CF6"
+                android:endColor="#FFF43F5E"
+                android:startColor="#FF06B6D4"
+                android:type="linear" />
+            <corners android:radius="20dp" />
+        </shape>
+    </item>
+    <!-- High-contrast diagonal/horizontal color ribbon highlight for edge bending check -->
+    <item
+        android:bottom="14dp"
+        android:left="14dp"
+        android:right="14dp"
+        android:top="14dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="135"
+                android:centerColor="#44FBBF24"
+                android:endColor="#8810B981"
+                android:startColor="#66EC4899"
+                android:type="linear" />
+            <corners android:radius="14dp" />
+        </shape>
+    </item>
+</layer-list>

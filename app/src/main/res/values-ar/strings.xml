@@ -441,4 +441,25 @@
     <string name="fav_recent_trip">الأخيرة</string>
     <string name="fav_quick_replay">اضغط للتفعيل</string>
     <string name="fav_long_press_hint">اضغط مطولاً للتعديل السريع</string>
+
+    <!-- عناصر التحكم البصري ومُظلّل AGSL -->
+    <string name="optics_controls_title">عناصر البصريات والمُظلّل</string>
+    <string name="optics_controls_subtitle">انكسار وتكبير وتشتت لوني AGSL بالوقت الحقيقي</string>
+    <string name="optics_reset">إعادة ضبط</string>
+    <string name="optics_reset_toast">تمت إعادة ضبط إعدادات البصريات إلى الافتراضي</string>
+    <string name="optics_corner_radius">تدوير الزوايا</string>
+    <string name="optics_blur_intensity">شدة الضبابية</string>
+    <string name="optics_refraction">انكسار AGSL</string>
+    <string name="optics_specular_rim">اللمعان المحيطي</string>
+    <string name="optics_tint_scrim">تظليل الزجاج</string>
+    <string name="optics_accent_glow">التوهج اللوني</string>
+    <string name="optics_edge_falloff">تدرج الحافة</string>
+    <string name="optics_lens_zoom">تكبير العدسة</string>
+    <string name="optics_refraction_curve">منحنى الانكسار</string>
+    <string name="optics_dispersion">التشتت اللوني RGB</string>
+    <string name="optics_val_dp">%1$d dp</string>
+    <string name="optics_val_percent">%1$d%%</string>
+    <string name="optics_val_zoom">%1$.2fx</string>
+    <string name="optics_val_curve">%1$.1f</string>
+    <string name="optics_preview_disabled_note">فعّل الزجاج السائل بالأعلى لضبط خصائص البصريات</string>
 </resources>

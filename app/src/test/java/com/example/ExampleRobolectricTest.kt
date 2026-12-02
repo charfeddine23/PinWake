@@ -1359,4 +1359,61 @@ class ExampleRobolectricTest {
         assertTrue(ringingActivity.findViewById<android.view.View>(R.id.btnSnooze1km) != null)
         ringingController.pause().stop().destroy()
     }
+
+    @Test
+    fun `opticsShaderControls persist clamp and reset all four new AGSL refraction parameters`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+
+        val custom = com.example.util.LiquidGlassOptics(
+            cornerRadiusDp = 99f,
+            blurIntensityDp = -4f,
+            refraction = 0.80f,
+            specularRim = 0.70f,
+            tintScrim = 0.25f,
+            accentGlow = 0.60f,
+            edgeFalloff = 0.48f,
+            lensZoom = 1.12f,
+            refractionCurve = 3.5f,
+            dispersion = 0.24f
+        )
+        com.example.util.PreAlertPreferences.setLiquidGlassOptics(context, custom)
+        val saved = com.example.util.PreAlertPreferences.getLiquidGlassOptics(context)
+        assertEquals(40f, saved.cornerRadiusDp, 0.01f)
+        assertEquals(0f, saved.blurIntensityDp, 0.01f)
+        assertEquals(0.48f, saved.edgeFalloff, 0.001f)
+        assertEquals(1.12f, saved.lensZoom, 0.001f)
+        assertEquals(3.5f, saved.refractionCurve, 0.01f)
+        assertEquals(0.24f, saved.dispersion, 0.001f)
+
+        val settingsController = org.robolectric.Robolectric.buildActivity(
+            com.example.ui.settings.SettingsActivity::class.java
+        ).setup()
+        val settingsActivity = settingsController.get()
+        settingsActivity.findViewById<android.view.View>(R.id.tabSettingsAppearance).performClick()
+
+        val falloffSlider = settingsActivity.findViewById<com.google.android.material.slider.Slider>(R.id.sliderGlassEdgeFalloff)
+        val zoomSlider = settingsActivity.findViewById<com.google.android.material.slider.Slider>(R.id.sliderGlassLensZoom)
+        val curveSlider = settingsActivity.findViewById<com.google.android.material.slider.Slider>(R.id.sliderGlassRefractionCurve)
+        val dispersionSlider = settingsActivity.findViewById<com.google.android.material.slider.Slider>(R.id.sliderGlassDispersion)
+
+        assertEquals(48f, falloffSlider.value, 0.1f)
+        assertEquals(112f, zoomSlider.value, 0.1f)
+        assertEquals(35f, curveSlider.value, 0.1f)
+        assertEquals(24f, dispersionSlider.value, 0.1f)
+
+        settingsActivity.findViewById<android.view.View>(R.id.btnResetOptics).performClick()
+
+        assertEquals(28f, falloffSlider.value, 0.1f)
+        assertEquals(104f, zoomSlider.value, 0.1f)
+        assertEquals(22f, curveSlider.value, 0.1f)
+        assertEquals(8f, dispersionSlider.value, 0.1f)
+
+        val afterReset = com.example.util.PreAlertPreferences.getLiquidGlassOptics(context)
+        assertEquals(0.28f, afterReset.edgeFalloff, 0.001f)
+        assertEquals(1.04f, afterReset.lensZoom, 0.001f)
+        assertEquals(2.2f, afterReset.refractionCurve, 0.01f)
+        assertEquals(0.08f, afterReset.dispersion, 0.001f)
+
+        settingsController.pause().stop().destroy()
+    }
 }

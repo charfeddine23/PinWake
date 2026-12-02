@@ -935,66 +935,534 @@
                         android:textSize="10sp"
                         android:textStyle="bold" />
 
-                    <LinearLayout
-                        android:id="@+id/cardSettingsGlassPreview"
+                    <FrameLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:background="@drawable/bg_alarm_card_luxury_active"
+                        android:clipChildren="true"
+                        android:clipToPadding="true">
+
+                        <eightbitlab.com.blurview.BlurTarget
+                            android:id="@+id/previewBlurTarget"
+                            android:layout_width="match_parent"
+                            android:layout_height="76dp">
+
+                            <FrameLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:background="@drawable/bg_optics_preview_backdrop">
+
+                                <LinearLayout
+                                    android:id="@+id/previewStripesContainer"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="match_parent"
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal"
+                                    android:paddingHorizontal="12dp">
+
+                                    <View
+                                        android:layout_width="42dp"
+                                        android:layout_height="42dp"
+                                        android:background="@drawable/bg_badge_cyan" />
+
+                                    <View
+                                        android:layout_width="0dp"
+                                        android:layout_height="12dp"
+                                        android:layout_marginHorizontal="10dp"
+                                        android:layout_weight="1"
+                                        android:background="@drawable/bg_badge_amber" />
+
+                                    <View
+                                        android:layout_width="54dp"
+                                        android:layout_height="34dp"
+                                        android:background="@drawable/bg_badge_rose" />
+
+                                    <View
+                                        android:layout_width="34dp"
+                                        android:layout_height="46dp"
+                                        android:layout_marginStart="8dp"
+                                        android:background="@drawable/bg_badge_emerald" />
+                                </LinearLayout>
+                            </FrameLayout>
+                        </eightbitlab.com.blurview.BlurTarget>
+
+                        <eightbitlab.com.blurview.BlurView
+                            android:id="@+id/previewGlassLens"
+                            android:layout_width="match_parent"
+                            android:layout_height="68dp"
+                            android:layout_gravity="center"
+                            android:layout_marginHorizontal="8dp"
+                            app:blurOverlayColor="@color/transparent" />
+
+                        <LinearLayout
+                            android:id="@+id/cardSettingsGlassPreview"
+                            android:layout_width="match_parent"
+                            android:layout_height="68dp"
+                            android:layout_gravity="center"
+                            android:layout_marginHorizontal="8dp"
+                            android:background="@drawable/bg_alarm_card_luxury_active"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="10dp">
+
+                            <ImageView
+                                android:layout_width="34dp"
+                                android:layout_height="34dp"
+                                android:background="@drawable/bg_badge_emerald"
+                                android:contentDescription="@null"
+                                android:padding="7dp"
+                                android:src="@drawable/ic_train"
+                                app:tint="@color/accent_emerald" />
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="10dp"
+                                android:layout_marginEnd="8dp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:id="@+id/tvPreviewTitle"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:maxLines="1"
+                                    android:text="@string/settings_preview_sample_title"
+                                    android:textColor="@color/text_primary"
+                                    android:textSize="13sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:id="@+id/tvPreviewSub"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:maxLines="1"
+                                    android:text="@string/settings_preview_sample_sub"
+                                    android:textColor="@color/text_secondary"
+                                    android:textSize="11sp" />
+                            </LinearLayout>
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/bg_badge_emerald"
+                                android:paddingHorizontal="8dp"
+                                android:paddingVertical="4dp"
+                                android:text="@string/alarm_card_armed"
+                                android:textAppearance="@style/TextAppearance.PinWake.Mono"
+                                android:textColor="@color/accent_emerald"
+                                android:textSize="10sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+                    </FrameLayout>
+                </LinearLayout>
+
+                <!-- 3a-ter. Optics & Shader Controls (AGSL RuntimeShader) -->
+                <LinearLayout
+                    android:id="@+id/cardOpticsShaderControls"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_liquid_glass_card"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
                         android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:padding="12dp">
+                        android:orientation="horizontal">
 
                         <ImageView
-                            android:layout_width="34dp"
-                            android:layout_height="34dp"
-                            android:background="@drawable/bg_badge_emerald"
-                            android:contentDescription="@null"
-                            android:padding="7dp"
-                            android:src="@drawable/ic_train"
-                            app:tint="@color/accent_emerald" />
+                            android:layout_width="36dp"
+                            android:layout_height="36dp"
+                            android:background="@drawable/bg_icon_circle_dark"
+                            android:contentDescription="@string/optics_controls_title"
+                            android:padding="8dp"
+                            android:src="@drawable/ic_layers"
+                            app:tint="@color/accent_cyan_glow" />
 
                         <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="10dp"
+                            android:layout_marginStart="12dp"
                             android:layout_marginEnd="8dp"
                             android:layout_weight="1"
                             android:orientation="vertical">
 
                             <TextView
-                                android:id="@+id/tvPreviewTitle"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:maxLines="1"
-                                android:text="@string/settings_preview_sample_title"
-                                android:textColor="@color/text_primary"
-                                android:textSize="13sp"
+                                android:text="@string/optics_controls_title"
+                                android:textAppearance="@style/TextAppearance.PinWake.Title"
+                                android:textSize="15sp"
                                 android:textStyle="bold" />
 
                             <TextView
-                                android:id="@+id/tvPreviewSub"
+                                android:id="@+id/tvOpticsSubtitle"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
-                                android:maxLines="1"
-                                android:text="@string/settings_preview_sample_sub"
+                                android:text="@string/optics_controls_subtitle"
                                 android:textColor="@color/text_secondary"
                                 android:textSize="11sp" />
                         </LinearLayout>
 
                         <TextView
+                            android:id="@+id/btnResetOptics"
                             android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:background="@drawable/bg_badge_emerald"
-                            android:paddingHorizontal="8dp"
-                            android:paddingVertical="4dp"
-                            android:text="@string/alarm_card_armed"
-                            android:textAppearance="@style/TextAppearance.PinWake.Mono"
-                            android:textColor="@color/accent_emerald"
-                            android:textSize="10sp"
+                            android:layout_height="48dp"
+                            android:background="@drawable/bg_badge_cyan"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:minHeight="48dp"
+                            android:paddingHorizontal="14dp"
+                            android:text="@string/optics_reset"
+                            android:textColor="@color/accent_cyan_glow"
+                            android:textSize="12sp"
                             android:textStyle="bold" />
                     </LinearLayout>
+
+                    <!-- Base Optics Controls -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/optics_corner_radius"
+                            android:textColor="@color/text_primary"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                        <TextView
+                            android:id="@+id/tvValCornerRadius"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textAppearance="@style/TextAppearance.PinWake.Mono"
+                            android:textColor="@color/accent_cyan_glow"
+                            android:textSize="11sp"
+                            tools:text="24 dp" />
+                    </LinearLayout>
+                    <com.google.android.material.slider.Slider
+                        android:id="@+id/sliderGlassCornerRadius"
+                        style="@style/Widget.PinWake.Slider"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:stepSize="1"
+                        android:value="24"
+                        android:valueFrom="8"
+                        android:valueTo="40" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/optics_blur_intensity"
+                            android:textColor="@color/text_primary"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                        <TextView
+                            android:id="@+id/tvValBlurIntensity"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textAppearance="@style/TextAppearance.PinWake.Mono"
+                            android:textColor="@color/accent_cyan_glow"
+                            android:textSize="11sp"
+                            tools:text="24 dp" />
+                    </LinearLayout>
+                    <com.google.android.material.slider.Slider
+                        android:id="@+id/sliderGlassBlur"
+                        style="@style/Widget.PinWake.Slider"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:stepSize="1"
+                        android:value="24"
+                        android:valueFrom="0"
+                        android:valueTo="36" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/optics_refraction"
+                            android:textColor="@color/text_primary"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                        <TextView
+                            android:id="@+id/tvValRefraction"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textAppearance="@style/TextAppearance.PinWake.Mono"
+                            android:textColor="@color/accent_cyan_glow"
+                            android:textSize="11sp"
+                            tools:text="55%" />
+                    </LinearLayout>
+                    <com.google.android.material.slider.Slider
+                        android:id="@+id/sliderGlassRefraction"
+                        style="@style/Widget.PinWake.Slider"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:stepSize="1"
+                        android:value="55"
+                        android:valueFrom="0"
+                        android:valueTo="100" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/optics_specular_rim"
+                            android:textColor="@color/text_primary"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                        <TextView
+                            android:id="@+id/tvValSpecularRim"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textAppearance="@style/TextAppearance.PinWake.Mono"
+                            android:textColor="@color/accent_cyan_glow"
+                            android:textSize="11sp"
+                            tools:text="45%" />
+                    </LinearLayout>
+                    <com.google.android.material.slider.Slider
+                        android:id="@+id/sliderGlassSpecularRim"
+                        style="@style/Widget.PinWake.Slider"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:stepSize="1"
+                        android:value="45"
+                        android:valueFrom="0"
+                        android:valueTo="100" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/optics_tint_scrim"
+                            android:textColor="@color/text_primary"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                        <TextView
+                            android:id="@+id/tvValTintScrim"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textAppearance="@style/TextAppearance.PinWake.Mono"
+                            android:textColor="@color/accent_cyan_glow"
+                            android:textSize="11sp"
+                            tools:text="16%" />
+                    </LinearLayout>
+                    <com.google.android.material.slider.Slider
+                        android:id="@+id/sliderGlassTintScrim"
+                        style="@style/Widget.PinWake.Slider"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:stepSize="1"
+                        android:value="16"
+                        android:valueFrom="0"
+                        android:valueTo="45" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/optics_accent_glow"
+                            android:textColor="@color/text_primary"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                        <TextView
+                            android:id="@+id/tvValAccentGlow"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textAppearance="@style/TextAppearance.PinWake.Mono"
+                            android:textColor="@color/accent_cyan_glow"
+                            android:textSize="11sp"
+                            tools:text="25%" />
+                    </LinearLayout>
+                    <com.google.android.material.slider.Slider
+                        android:id="@+id/sliderGlassAccentGlow"
+                        style="@style/Widget.PinWake.Slider"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:stepSize="1"
+                        android:value="25"
+                        android:valueFrom="0"
+                        android:valueTo="100" />
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginVertical="8dp"
+                        android:background="@color/glass_stroke_subtle" />
+
+                    <!-- 4 Optical Refraction Controls -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/optics_edge_falloff"
+                            android:textColor="@color/text_primary"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                        <TextView
+                            android:id="@+id/tvValEdgeFalloff"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textAppearance="@style/TextAppearance.PinWake.Mono"
+                            android:textColor="@color/accent_cyan_glow"
+                            android:textSize="11sp"
+                            tools:text="28%" />
+                    </LinearLayout>
+                    <com.google.android.material.slider.Slider
+                        android:id="@+id/sliderGlassEdgeFalloff"
+                        style="@style/Widget.PinWake.Slider"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:stepSize="1"
+                        android:value="28"
+                        android:valueFrom="10"
+                        android:valueTo="60" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/optics_lens_zoom"
+                            android:textColor="@color/text_primary"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                        <TextView
+                            android:id="@+id/tvValLensZoom"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textAppearance="@style/TextAppearance.PinWake.Mono"
+                            android:textColor="@color/accent_cyan_glow"
+                            android:textSize="11sp"
+                            tools:text="1.04x" />
+                    </LinearLayout>
+                    <com.google.android.material.slider.Slider
+                        android:id="@+id/sliderGlassLensZoom"
+                        style="@style/Widget.PinWake.Slider"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:stepSize="1"
+                        android:value="104"
+                        android:valueFrom="90"
+                        android:valueTo="115" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/optics_refraction_curve"
+                            android:textColor="@color/text_primary"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                        <TextView
+                            android:id="@+id/tvValRefractionCurve"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textAppearance="@style/TextAppearance.PinWake.Mono"
+                            android:textColor="@color/accent_cyan_glow"
+                            android:textSize="11sp"
+                            tools:text="2.2" />
+                    </LinearLayout>
+                    <com.google.android.material.slider.Slider
+                        android:id="@+id/sliderGlassRefractionCurve"
+                        style="@style/Widget.PinWake.Slider"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:stepSize="1"
+                        android:value="22"
+                        android:valueFrom="10"
+                        android:valueTo="40" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/optics_dispersion"
+                            android:textColor="@color/text_primary"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                        <TextView
+                            android:id="@+id/tvValDispersion"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textAppearance="@style/TextAppearance.PinWake.Mono"
+                            android:textColor="@color/accent_cyan_glow"
+                            android:textSize="11sp"
+                            tools:text="8%" />
+                    </LinearLayout>
+                    <com.google.android.material.slider.Slider
+                        android:id="@+id/sliderGlassDispersion"
+                        style="@style/Widget.PinWake.Slider"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:stepSize="1"
+                        android:value="8"
+                        android:valueFrom="0"
+                        android:valueTo="30" />
                 </LinearLayout>
 
                 <!-- 3b. Map Appearance & 3D Buildings -->

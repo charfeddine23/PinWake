@@ -441,4 +441,25 @@
     <string name="fav_recent_trip">Recent</string>
     <string name="fav_quick_replay">Tap to re-arm</string>
     <string name="fav_long_press_hint">Hold tile to quick edit</string>
+
+    <!-- Optics & Shader Controls (AGSL RuntimeShader) -->
+    <string name="optics_controls_title">Optics &amp; Shader Controls</string>
+    <string name="optics_controls_subtitle">Real-time AGSL optical refraction, magnification &amp; RGB dispersion</string>
+    <string name="optics_reset">Reset</string>
+    <string name="optics_reset_toast">Optical shader parameters reset to defaults</string>
+    <string name="optics_corner_radius">Corner Radius</string>
+    <string name="optics_blur_intensity">Blur Intensity</string>
+    <string name="optics_refraction">AGSL Refraction</string>
+    <string name="optics_specular_rim">Specular Rim</string>
+    <string name="optics_tint_scrim">Tint Scrim</string>
+    <string name="optics_accent_glow">Accent Glow</string>
+    <string name="optics_edge_falloff">Edge Falloff</string>
+    <string name="optics_lens_zoom">Lens Magnification</string>
+    <string name="optics_refraction_curve">Refraction Curve</string>
+    <string name="optics_dispersion">Chromatic Dispersion</string>
+    <string name="optics_val_dp">%1$d dp</string>
+    <string name="optics_val_percent">%1$d%%</string>
+    <string name="optics_val_zoom">%1$.2fx</string>
+    <string name="optics_val_curve">%1$.1f</string>
+    <string name="optics_preview_disabled_note">Turn on Liquid Glass above to tune AGSL optics</string>
 </resources>
