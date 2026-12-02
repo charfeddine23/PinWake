@@ -1391,18 +1391,39 @@ class ExampleRobolectricTest {
         val settingsActivity = settingsController.get()
         settingsActivity.findViewById<android.view.View>(R.id.tabSettingsAppearance).performClick()
 
-        val falloffSlider = settingsActivity.findViewById<com.google.android.material.slider.Slider>(R.id.sliderGlassEdgeFalloff)
-        val zoomSlider = settingsActivity.findViewById<com.google.android.material.slider.Slider>(R.id.sliderGlassLensZoom)
-        val curveSlider = settingsActivity.findViewById<com.google.android.material.slider.Slider>(R.id.sliderGlassRefractionCurve)
-        val dispersionSlider = settingsActivity.findViewById<com.google.android.material.slider.Slider>(R.id.sliderGlassDispersion)
+        // 1-tap Prism RGB preset in Settings
+        settingsActivity.findViewById<android.view.View>(R.id.btnSettingsPresetPrism).performClick()
+        val prism = com.example.util.PreAlertPreferences.getLiquidGlassOptics(context)
+        assertEquals(0.26f, prism.dispersion, 0.001f)
+        assertEquals(0.42f, prism.edgeFalloff, 0.001f)
 
-        assertEquals(48f, falloffSlider.value, 0.1f)
-        assertEquals(112f, zoomSlider.value, 0.1f)
-        assertEquals(35f, curveSlider.value, 0.1f)
-        assertEquals(24f, dispersionSlider.value, 0.1f)
+        // Open dedicated Liquid Glass Lab studio sheet
+        settingsActivity.findViewById<android.view.View>(R.id.btnOpenOpticsLab).performClick()
+        val labDialog = org.robolectric.shadows.ShadowDialog.getLatestDialog()
+            as com.google.android.material.bottomsheet.BottomSheetDialog
 
-        settingsActivity.findViewById<android.view.View>(R.id.btnResetOptics).performClick()
+        val falloffSlider = labDialog.findViewById<com.google.android.material.slider.Slider>(R.id.sliderLabEdgeFalloff)!!
+        val zoomSlider = labDialog.findViewById<com.google.android.material.slider.Slider>(R.id.sliderLabLensZoom)!!
+        val curveSlider = labDialog.findViewById<com.google.android.material.slider.Slider>(R.id.sliderLabRefractionCurve)!!
+        val dispersionSlider = labDialog.findViewById<com.google.android.material.slider.Slider>(R.id.sliderLabDispersion)!!
 
+        assertEquals(42f, falloffSlider.value, 0.1f)
+        assertEquals(107f, zoomSlider.value, 0.1f)
+        assertEquals(18f, curveSlider.value, 0.1f)
+        assertEquals(26f, dispersionSlider.value, 0.1f)
+
+        // Stepper button increments Edge Falloff by +2%
+        labDialog.findViewById<android.view.View>(R.id.btnIncEdgeFalloff)!!.performClick()
+        assertEquals(44f, falloffSlider.value, 0.1f)
+        assertEquals(0.44f, com.example.util.PreAlertPreferences.getLiquidGlassOptics(context).edgeFalloff, 0.001f)
+
+        // Tab switch shows Geometry panel and hides AGSL Optics panel
+        labDialog.findViewById<android.view.View>(R.id.tabLabGeometry)!!.performClick()
+        assertEquals(android.view.View.GONE, labDialog.findViewById<android.view.View>(R.id.panelLabOptics)!!.visibility)
+        assertEquals(android.view.View.VISIBLE, labDialog.findViewById<android.view.View>(R.id.panelLabGeometry)!!.visibility)
+
+        // Reset restores defaults across all 10 optics parameters
+        labDialog.findViewById<android.view.View>(R.id.btnLabReset)!!.performClick()
         assertEquals(28f, falloffSlider.value, 0.1f)
         assertEquals(104f, zoomSlider.value, 0.1f)
         assertEquals(22f, curveSlider.value, 0.1f)
@@ -1414,6 +1435,7 @@ class ExampleRobolectricTest {
         assertEquals(2.2f, afterReset.refractionCurve, 0.01f)
         assertEquals(0.08f, afterReset.dispersion, 0.001f)
 
+        labDialog.dismiss()
         settingsController.pause().stop().destroy()
     }
 }

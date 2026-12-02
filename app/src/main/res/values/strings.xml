@@ -462,4 +462,18 @@
     <string name="optics_val_zoom">%1$.2fx</string>
     <string name="optics_val_curve">%1$.1f</string>
     <string name="optics_preview_disabled_note">Turn on Liquid Glass above to tune AGSL optics</string>
+    <string name="optics_open_studio">Tune Studio</string>
+    <string name="optics_studio_title">Liquid Glass Lab</string>
+    <string name="optics_studio_drag_hint">Drag preview horizontally to test RGB dispersion</string>
+    <string name="optics_preset_natural">Natural</string>
+    <string name="optics_preset_thick">Thick Lens</string>
+    <string name="optics_preset_prism">Prism RGB</string>
+    <string name="optics_preset_frost">Silk Frost</string>
+    <string name="optics_tab_refraction">AGSL Optics</string>
+    <string name="optics_tab_geometry">Shape &amp; Blur</string>
+    <string name="optics_tab_finish">Rim &amp; Glow</string>
+    <string name="optics_summary_format">Falloff %1$d%% · Zoom %2$.2fx · Curve %3$.1f · RGB %4$d%%</string>
+    <string name="optics_done">Done</string>
+    <string name="cd_optics_decrease">Decrease optical parameter</string>
+    <string name="cd_optics_increase">Increase optical parameter</string>
 </resources>

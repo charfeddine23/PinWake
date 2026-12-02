@@ -75,7 +75,6 @@ class SettingsActivity : AppCompatActivity() {
     private var isSyncing3dSwitch = false
     private var isSyncingEnforcementSwitches = false
     private var isSyncingLiquidGlassSwitch = false
-    private var isSyncingOpticsSliders = false
     private var opticsState = LiquidGlassOptics()
     private var currentActiveTab: TextView? = null
     private var showGrantedPerms: Boolean? = null
@@ -279,7 +278,12 @@ class SettingsActivity : AppCompatActivity() {
             binding.btnExportBackupJson,
             binding.btnImportBackupJson,
             binding.btnToggleGrantedPerms,
-            binding.btnResetOptics
+            binding.btnResetOptics,
+            binding.btnSettingsPresetNatural,
+            binding.btnSettingsPresetThick,
+            binding.btnSettingsPresetPrism,
+            binding.btnSettingsPresetFrost,
+            binding.btnOpenOpticsLab
         ).forEach { TransitionHelper.attachLuxuryPressFeedback(it) }
 
         binding.tabSettingsAlerts.setOnClickListener {
@@ -571,53 +575,36 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun setupOpticsShaderControls() {
-        fun onOpticsUpdated(updated: LiquidGlassOptics) {
-            opticsState = updated.clamped()
+        fun applyPreset(preset: com.example.util.LiquidGlassPreset) {
+            if (!PreAlertPreferences.isLiquidGlassEnabled(this)) {
+                PreAlertPreferences.setLiquidGlassEnabled(this, true)
+                setupLiquidGlassUi()
+            }
+            opticsState = preset.optics.clamped()
             PreAlertPreferences.setLiquidGlassOptics(this, opticsState)
-            updateOpticsValueLabels(opticsState)
+            syncThemeAndGlassUi()
             applyLiveOpticsToPreviewAndDock()
         }
 
-        binding.sliderGlassCornerRadius.addOnChangeListener { _, value, fromUser ->
-            if (!fromUser || isSyncingOpticsSliders) return@addOnChangeListener
-            onOpticsUpdated(opticsState.copy(cornerRadiusDp = value))
+        binding.btnSettingsPresetNatural.setOnClickListener { applyPreset(com.example.util.LiquidGlassPreset.NATURAL) }
+        binding.btnSettingsPresetThick.setOnClickListener { applyPreset(com.example.util.LiquidGlassPreset.THICK_LENS) }
+        binding.btnSettingsPresetPrism.setOnClickListener { applyPreset(com.example.util.LiquidGlassPreset.PRISM_RGB) }
+        binding.btnSettingsPresetFrost.setOnClickListener { applyPreset(com.example.util.LiquidGlassPreset.SILK_FROST) }
+
+        val launchLab = View.OnClickListener {
+            if (!PreAlertPreferences.isLiquidGlassEnabled(this)) {
+                PreAlertPreferences.setLiquidGlassEnabled(this, true)
+                setupLiquidGlassUi()
+                syncThemeAndGlassUi()
+            }
+            LiquidGlassLabSheet.show(this) { updated ->
+                opticsState = updated
+                syncOpticsUi(updated, PreAlertPreferences.isLiquidGlassEnabled(this))
+                applyLiveOpticsToPreviewAndDock()
+            }
         }
-        binding.sliderGlassBlur.addOnChangeListener { _, value, fromUser ->
-            if (!fromUser || isSyncingOpticsSliders) return@addOnChangeListener
-            onOpticsUpdated(opticsState.copy(blurIntensityDp = value))
-        }
-        binding.sliderGlassRefraction.addOnChangeListener { _, value, fromUser ->
-            if (!fromUser || isSyncingOpticsSliders) return@addOnChangeListener
-            onOpticsUpdated(opticsState.copy(refraction = value / 100f))
-        }
-        binding.sliderGlassSpecularRim.addOnChangeListener { _, value, fromUser ->
-            if (!fromUser || isSyncingOpticsSliders) return@addOnChangeListener
-            onOpticsUpdated(opticsState.copy(specularRim = value / 100f))
-        }
-        binding.sliderGlassTintScrim.addOnChangeListener { _, value, fromUser ->
-            if (!fromUser || isSyncingOpticsSliders) return@addOnChangeListener
-            onOpticsUpdated(opticsState.copy(tintScrim = value / 100f))
-        }
-        binding.sliderGlassAccentGlow.addOnChangeListener { _, value, fromUser ->
-            if (!fromUser || isSyncingOpticsSliders) return@addOnChangeListener
-            onOpticsUpdated(opticsState.copy(accentGlow = value / 100f))
-        }
-        binding.sliderGlassEdgeFalloff.addOnChangeListener { _, value, fromUser ->
-            if (!fromUser || isSyncingOpticsSliders) return@addOnChangeListener
-            onOpticsUpdated(opticsState.copy(edgeFalloff = value / 100f))
-        }
-        binding.sliderGlassLensZoom.addOnChangeListener { _, value, fromUser ->
-            if (!fromUser || isSyncingOpticsSliders) return@addOnChangeListener
-            onOpticsUpdated(opticsState.copy(lensZoom = value / 100f))
-        }
-        binding.sliderGlassRefractionCurve.addOnChangeListener { _, value, fromUser ->
-            if (!fromUser || isSyncingOpticsSliders) return@addOnChangeListener
-            onOpticsUpdated(opticsState.copy(refractionCurve = value / 10f))
-        }
-        binding.sliderGlassDispersion.addOnChangeListener { _, value, fromUser ->
-            if (!fromUser || isSyncingOpticsSliders) return@addOnChangeListener
-            onOpticsUpdated(opticsState.copy(dispersion = value / 100f))
-        }
+        binding.btnOpenOpticsLab.setOnClickListener(launchLab)
+        binding.cardSettingsGlassPreview.setOnClickListener(launchLab)
 
         binding.btnResetOptics.setOnClickListener {
             opticsState = PreAlertPreferences.resetLiquidGlassOptics(this)
@@ -628,62 +615,35 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun syncOpticsUi(optics: LiquidGlassOptics, glassEnabled: Boolean) {
-        isSyncingOpticsSliders = true
-        binding.sliderGlassCornerRadius.value =
-            optics.cornerRadiusDp.roundToInt().toFloat().coerceIn(8f, 40f)
-        binding.sliderGlassBlur.value =
-            optics.blurIntensityDp.roundToInt().toFloat().coerceIn(0f, 36f)
-        binding.sliderGlassRefraction.value =
-            (optics.refraction * 100f).roundToInt().toFloat().coerceIn(0f, 100f)
-        binding.sliderGlassSpecularRim.value =
-            (optics.specularRim * 100f).roundToInt().toFloat().coerceIn(0f, 100f)
-        binding.sliderGlassTintScrim.value =
-            (optics.tintScrim * 100f).roundToInt().toFloat().coerceIn(0f, 45f)
-        binding.sliderGlassAccentGlow.value =
-            (optics.accentGlow * 100f).roundToInt().toFloat().coerceIn(0f, 100f)
-        binding.sliderGlassEdgeFalloff.value =
-            (optics.edgeFalloff * 100f).roundToInt().toFloat().coerceIn(10f, 60f)
-        binding.sliderGlassLensZoom.value =
-            (optics.lensZoom * 100f).roundToInt().toFloat().coerceIn(90f, 115f)
-        binding.sliderGlassRefractionCurve.value =
-            (optics.refractionCurve * 10f).roundToInt().toFloat().coerceIn(10f, 40f)
-        binding.sliderGlassDispersion.value =
-            (optics.dispersion * 100f).roundToInt().toFloat().coerceIn(0f, 30f)
-        isSyncingOpticsSliders = false
+        updateOpticsValueLabels(optics, glassEnabled)
 
-        updateOpticsValueLabels(optics)
-
-        val sliders = listOf(
-            binding.sliderGlassCornerRadius,
-            binding.sliderGlassBlur,
-            binding.sliderGlassRefraction,
-            binding.sliderGlassSpecularRim,
-            binding.sliderGlassTintScrim,
-            binding.sliderGlassAccentGlow,
-            binding.sliderGlassEdgeFalloff,
-            binding.sliderGlassLensZoom,
-            binding.sliderGlassRefractionCurve,
-            binding.sliderGlassDispersion
+        val presetMap = listOf(
+            binding.btnSettingsPresetNatural to com.example.util.LiquidGlassPreset.NATURAL,
+            binding.btnSettingsPresetThick to com.example.util.LiquidGlassPreset.THICK_LENS,
+            binding.btnSettingsPresetPrism to com.example.util.LiquidGlassPreset.PRISM_RGB,
+            binding.btnSettingsPresetFrost to com.example.util.LiquidGlassPreset.SILK_FROST
         )
-        sliders.forEach { it.isEnabled = glassEnabled }
-        binding.cardOpticsShaderControls.alpha = if (glassEnabled) 1f else 0.58f
-        binding.tvOpticsSubtitle.setText(
-            if (glassEnabled) R.string.optics_controls_subtitle
-            else R.string.optics_preview_disabled_note
-        )
+        presetMap.forEach { (view, preset) ->
+            val selected = glassEnabled && LiquidGlassLabSheet.opticsRoughlyMatches(optics, preset.optics)
+            applySelectionPillStyle(view, selected)
+        }
+        binding.cardOpticsShaderControls.alpha = if (glassEnabled) 1f else 0.65f
     }
 
-    private fun updateOpticsValueLabels(optics: LiquidGlassOptics) {
-        binding.tvValCornerRadius.text = getString(R.string.optics_val_dp, optics.cornerRadiusDp.roundToInt())
-        binding.tvValBlurIntensity.text = getString(R.string.optics_val_dp, optics.blurIntensityDp.roundToInt())
-        binding.tvValRefraction.text = getString(R.string.optics_val_percent, (optics.refraction * 100f).roundToInt())
-        binding.tvValSpecularRim.text = getString(R.string.optics_val_percent, (optics.specularRim * 100f).roundToInt())
-        binding.tvValTintScrim.text = getString(R.string.optics_val_percent, (optics.tintScrim * 100f).roundToInt())
-        binding.tvValAccentGlow.text = getString(R.string.optics_val_percent, (optics.accentGlow * 100f).roundToInt())
-        binding.tvValEdgeFalloff.text = getString(R.string.optics_val_percent, (optics.edgeFalloff * 100f).roundToInt())
-        binding.tvValLensZoom.text = getString(R.string.optics_val_zoom, optics.lensZoom)
-        binding.tvValRefractionCurve.text = getString(R.string.optics_val_curve, optics.refractionCurve)
-        binding.tvValDispersion.text = getString(R.string.optics_val_percent, (optics.dispersion * 100f).roundToInt())
+    private fun updateOpticsValueLabels(optics: LiquidGlassOptics, glassEnabled: Boolean = true) {
+        if (glassEnabled) {
+            binding.tvOpticsSubtitle.text = getString(
+                R.string.optics_summary_format,
+                (optics.edgeFalloff * 100f).roundToInt(),
+                optics.lensZoom,
+                optics.refractionCurve,
+                (optics.dispersion * 100f).roundToInt()
+            )
+            binding.tvOpticsSubtitle.setTextColor(ContextCompat.getColor(this, R.color.accent_cyan_glow))
+        } else {
+            binding.tvOpticsSubtitle.setText(R.string.optics_preview_disabled_note)
+            binding.tvOpticsSubtitle.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
+        }
     }
 
     private fun applyLiveOpticsToPreviewAndDock() {

@@ -462,4 +462,18 @@
     <string name="optics_val_zoom">%1$.2fx</string>
     <string name="optics_val_curve">%1$.1f</string>
     <string name="optics_preview_disabled_note">فعّل الزجاج السائل بالأعلى لضبط خصائص البصريات</string>
+    <string name="optics_open_studio">استوديو الضبط</string>
+    <string name="optics_studio_title">مختبر الزجاج السائل</string>
+    <string name="optics_studio_drag_hint">اسحب المعاينة يميناً ويساراً لاختبار التشتت اللوني</string>
+    <string name="optics_preset_natural">طبيعي</string>
+    <string name="optics_preset_thick">عدسة سميكة</string>
+    <string name="optics_preset_prism">منشور RGB</string>
+    <string name="optics_preset_frost">صقيع ناعم</string>
+    <string name="optics_tab_refraction">بصريات AGSL</string>
+    <string name="optics_tab_geometry">الشكل والضبابية</string>
+    <string name="optics_tab_finish">اللمعان واللون</string>
+    <string name="optics_summary_format">تدرج %1$d%% · تكبير %2$.2fx · منحنى %3$.1f · RGB %4$d%%</string>
+    <string name="optics_done">تم</string>
+    <string name="cd_optics_decrease">إنقاص القيمة البصرية</string>
+    <string name="cd_optics_increase">زيادة القيمة البصرية</string>
 </resources>

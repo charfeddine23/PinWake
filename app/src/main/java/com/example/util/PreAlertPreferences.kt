@@ -60,6 +60,52 @@ data class LiquidGlassOptics(
     }
 }
 
+enum class LiquidGlassPreset(val optics: LiquidGlassOptics) {
+    NATURAL(LiquidGlassOptics()),
+    THICK_LENS(
+        LiquidGlassOptics(
+            cornerRadiusDp = 28f,
+            blurIntensityDp = 20f,
+            refraction = 0.78f,
+            specularRim = 0.62f,
+            tintScrim = 0.14f,
+            accentGlow = 0.22f,
+            edgeFalloff = 0.36f,
+            lensZoom = 1.12f,
+            refractionCurve = 2.6f,
+            dispersion = 0.10f
+        )
+    ),
+    PRISM_RGB(
+        LiquidGlassOptics(
+            cornerRadiusDp = 26f,
+            blurIntensityDp = 16f,
+            refraction = 0.85f,
+            specularRim = 0.72f,
+            tintScrim = 0.12f,
+            accentGlow = 0.38f,
+            edgeFalloff = 0.42f,
+            lensZoom = 1.07f,
+            refractionCurve = 1.8f,
+            dispersion = 0.26f
+        )
+    ),
+    SILK_FROST(
+        LiquidGlassOptics(
+            cornerRadiusDp = 24f,
+            blurIntensityDp = 32f,
+            refraction = 0.32f,
+            specularRim = 0.35f,
+            tintScrim = 0.24f,
+            accentGlow = 0.16f,
+            edgeFalloff = 0.22f,
+            lensZoom = 1.01f,
+            refractionCurve = 2.8f,
+            dispersion = 0.03f
+        )
+    )
+}
+
 object PreAlertPreferences {
 
     private const val PREFS_NAME = "pin_wake_prefs"
