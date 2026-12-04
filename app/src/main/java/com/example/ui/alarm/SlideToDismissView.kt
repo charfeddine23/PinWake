@@ -9,6 +9,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.drawable.Drawable
+import android.os.Build
 import android.util.AttributeSet
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
@@ -182,7 +183,13 @@ class SlideToDismissView @JvmOverloads constructor(
                     isDragging = false
                     thumbOffsetPx = maxOffsetPx
                     invalidate()
-                    performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+                    performHapticFeedback(
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                            HapticFeedbackConstants.CONFIRM
+                        } else {
+                            HapticFeedbackConstants.LONG_PRESS
+                        }
+                    )
                     onDismissListener?.invoke()
                 }
                 return true
@@ -195,7 +202,13 @@ class SlideToDismissView @JvmOverloads constructor(
                     triggered = true
                     thumbOffsetPx = maxOffsetPx
                     invalidate()
-                    performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+                    performHapticFeedback(
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                            HapticFeedbackConstants.CONFIRM
+                        } else {
+                            HapticFeedbackConstants.LONG_PRESS
+                        }
+                    )
                     onDismissListener?.invoke()
                 } else {
                     animateBackToStart()

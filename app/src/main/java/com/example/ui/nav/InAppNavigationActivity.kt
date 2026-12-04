@@ -143,9 +143,10 @@ class InAppNavigationActivity : AppCompatActivity() {
         alarmId = intent.getLongExtra(EXTRA_ALARM_ID, -1L)
         radiusMeters = intent.getIntExtra(EXTRA_RADIUS_METERS, 500).coerceIn(5, 5000)
 
-        binding.tvNavDestTitle.text = destLabel.ifBlank {
+        val resolvedDest = destLabel.ifBlank {
             getString(R.string.map_unknown_address, destLat, destLon)
         }
+        binding.tvNavDestTitle.text = getString(R.string.nav_hud_via_format, resolvedDest)
 
         applyInsets()
         setupLiquidGlassUi()
@@ -222,26 +223,27 @@ class InAppNavigationActivity : AppCompatActivity() {
             glassBackgroundRes = R.drawable.glass_pill,
             fallbackBackgroundRes = R.drawable.glass_pill_fallback
         )
-        binding.btnToggleVoice.setupLiquidGlass(
-            blurTarget = binding.blurTargetNav,
-            glassBackgroundRes = R.drawable.glass_circle,
-            fallbackBackgroundRes = R.drawable.glass_circle_fallback
-        )
-        binding.btnRecenterNav.setupLiquidGlass(
-            blurTarget = binding.blurTargetNav,
-            glassBackgroundRes = R.drawable.glass_pill,
-            fallbackBackgroundRes = R.drawable.glass_pill_fallback
-        )
         binding.pillNavSpeed.setupLiquidGlass(
             blurTarget = binding.blurTargetNav,
             glassBackgroundRes = R.drawable.glass_pill,
             fallbackBackgroundRes = R.drawable.glass_pill_fallback
         )
-        binding.cardNavBottomHud.setupLiquidGlass(
-            blurTarget = binding.blurTargetNav,
-            glassBackgroundRes = R.drawable.glass_sheet,
-            fallbackBackgroundRes = R.drawable.glass_sheet_fallback
-        )
+        binding.cardNavBottomHud.apply {
+            outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
+            clipToOutline = true
+            setBackgroundResource(R.drawable.bg_nav_cobalt_wave_hud)
+            if (!isRobolectric()) setBlurEnabled(false)
+        }
+        binding.btnToggleVoice.apply {
+            outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
+            clipToOutline = true
+            if (!isRobolectric()) setBlurEnabled(false)
+        }
+        binding.btnRecenterNav.apply {
+            outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
+            clipToOutline = true
+            if (!isRobolectric()) setBlurEnabled(false)
+        }
         renderVoiceToggle()
         renderRecenterButton()
     }
@@ -333,7 +335,7 @@ class InAppNavigationActivity : AppCompatActivity() {
                 radiusMeters = alarm.radiusMeters.coerceIn(5, 5000)
                 if (destLabel.isBlank()) {
                     destLabel = alarm.title
-                    binding.tvNavDestTitle.text = destLabel
+                    binding.tvNavDestTitle.text = getString(R.string.nav_hud_via_format, destLabel)
                 }
                 updateMapOverlays()
             }
@@ -417,7 +419,7 @@ class InAppNavigationActivity : AppCompatActivity() {
             val puckAccent = if (isDark) {
                 ContextCompat.getColor(this, R.color.accent_cyan)
             } else {
-                Color.parseColor("#5E54E8")
+                Color.parseColor("#256BFF")
             }
             val options = LocationComponentOptions.builder(this)
                 .pulseEnabled(true)
@@ -624,9 +626,7 @@ class InAppNavigationActivity : AppCompatActivity() {
             etaSeconds = progress.remainingDurationSeconds,
             isLiveSpeed = progress.isLiveSpeedEta
         )
-        binding.tvNavRemainingDist.text = DistanceFormatter.formatCompactDistance(
-            progress.remainingDistanceMeters
-        )
+        binding.tvNavRemainingDist.text = "(${DistanceFormatter.formatCompactDistance(progress.remainingDistanceMeters)})"
 
         val arrivalMs = System.currentTimeMillis() + progress.remainingDurationSeconds * 1000L
         val clock = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(arrivalMs))
@@ -757,22 +757,15 @@ class InAppNavigationActivity : AppCompatActivity() {
     }
 
     private fun renderVoiceToggle() {
+        binding.btnToggleVoice.setBackgroundResource(R.drawable.bg_circle_glass_outline)
         if (voiceCoach.isMuted) {
-            binding.btnToggleVoice.updateLiquidGlassState(
-                glassBackgroundRes = R.drawable.glass_circle,
-                fallbackBackgroundRes = R.drawable.bg_luxury_glass_pill,
-                overlayColor = Color.TRANSPARENT
-            )
+            binding.btnToggleVoice.alpha = 0.72f
             binding.ivNavVoiceIcon.setImageResource(R.drawable.ic_volume_off)
-            binding.ivNavVoiceIcon.setColorFilter(ContextCompat.getColor(this, R.color.text_secondary))
+            binding.ivNavVoiceIcon.setColorFilter(Color.parseColor("#BFD5FF"))
         } else {
-            binding.btnToggleVoice.updateLiquidGlassState(
-                glassBackgroundRes = R.drawable.glass_circle,
-                fallbackBackgroundRes = R.drawable.bg_luxury_glass_pill_cyan,
-                overlayColor = ContextCompat.getColor(this, R.color.accent_cyan_tint)
-            )
+            binding.btnToggleVoice.alpha = 1f
             binding.ivNavVoiceIcon.setImageResource(R.drawable.ic_volume_on)
-            binding.ivNavVoiceIcon.setColorFilter(ContextCompat.getColor(this, R.color.accent_cyan_glow))
+            binding.ivNavVoiceIcon.setColorFilter(ContextCompat.getColor(this, R.color.white))
         }
     }
 
@@ -793,21 +786,15 @@ class InAppNavigationActivity : AppCompatActivity() {
             TransitionHelper.animateLayoutChange(binding.btnRecenterNav, 160L)
         }
         if (isCameraFollowing) {
-            binding.btnRecenterNav.updateLiquidGlassState(
-                glassBackgroundRes = R.drawable.glass_pill,
-                fallbackBackgroundRes = R.drawable.bg_luxury_glass_pill,
-                overlayColor = Color.TRANSPARENT
-            )
+            binding.btnRecenterNav.setBackgroundResource(R.drawable.bg_circle_glass_outline)
             binding.tvRecenterLabel.visibility = View.GONE
-            binding.ivRecenterNav.setColorFilter(ContextCompat.getColor(this, R.color.text_secondary))
+            binding.ivRecenterNav.setColorFilter(ContextCompat.getColor(this, R.color.white))
         } else {
-            binding.btnRecenterNav.updateLiquidGlassState(
-                glassBackgroundRes = R.drawable.glass_pill,
-                fallbackBackgroundRes = R.drawable.bg_luxury_glass_pill_cyan,
-                overlayColor = ContextCompat.getColor(this, R.color.accent_cyan_tint)
-            )
+            binding.btnRecenterNav.setBackgroundResource(R.drawable.bg_pill_white_cta)
             binding.tvRecenterLabel.visibility = View.VISIBLE
-            binding.ivRecenterNav.setColorFilter(ContextCompat.getColor(this, R.color.accent_cyan_glow))
+            val cobaltDeep = ContextCompat.getColor(this, R.color.accent_cyan_deep)
+            binding.tvRecenterLabel.setTextColor(cobaltDeep)
+            binding.ivRecenterNav.setColorFilter(cobaltDeep)
         }
     }
 
@@ -818,22 +805,22 @@ class InAppNavigationActivity : AppCompatActivity() {
         binding.btnNavWakeAlarmToggle.isClickable = alarm != null
         binding.btnNavWakeAlarmToggle.isFocusable = alarm != null
         if (isArmed) {
-            binding.btnNavWakeAlarmToggle.setBackgroundResource(R.drawable.bg_luxury_glass_pill_active)
+            binding.btnNavWakeAlarmToggle.setBackgroundResource(R.drawable.bg_pill_white_cta)
             val emerald = ContextCompat.getColor(this, R.color.accent_emerald)
             binding.ivNavWakeBell.setColorFilter(emerald)
             binding.tvNavWakeStatus.setTextColor(emerald)
             binding.tvNavWakeStatus.text = getString(R.string.nav_alarm_armed_radius, effectiveRadius)
         } else if (alarm != null) {
-            binding.btnNavWakeAlarmToggle.setBackgroundResource(R.drawable.bg_luxury_glass_pill)
-            val secondary = ContextCompat.getColor(this, R.color.text_secondary)
-            binding.ivNavWakeBell.setColorFilter(secondary)
-            binding.tvNavWakeStatus.setTextColor(secondary)
+            binding.btnNavWakeAlarmToggle.setBackgroundResource(R.drawable.bg_circle_translucent_white)
+            val white = ContextCompat.getColor(this, R.color.white)
+            binding.ivNavWakeBell.setColorFilter(white)
+            binding.tvNavWakeStatus.setTextColor(white)
             binding.tvNavWakeStatus.text = getString(R.string.nav_alarm_off_radius, effectiveRadius)
         } else {
-            binding.btnNavWakeAlarmToggle.setBackgroundResource(R.drawable.bg_luxury_glass_pill)
-            val cyan = ContextCompat.getColor(this, R.color.accent_cyan_glow)
-            binding.ivNavWakeBell.setColorFilter(cyan)
-            binding.tvNavWakeStatus.setTextColor(cyan)
+            binding.btnNavWakeAlarmToggle.setBackgroundResource(R.drawable.bg_circle_translucent_white)
+            val white = ContextCompat.getColor(this, R.color.white)
+            binding.ivNavWakeBell.setColorFilter(white)
+            binding.tvNavWakeStatus.setTextColor(white)
             binding.tvNavWakeStatus.text = DistanceFormatter.formatRadiusBadge(this, effectiveRadius)
         }
     }
@@ -910,11 +897,17 @@ class InAppNavigationActivity : AppCompatActivity() {
         routeFetchJob?.cancel()
         stopLiveLocationUpdates()
         voiceCoach.shutdown()
+        disableLocationComponentSafely()
+        binding.navMapView.onDestroy()
+        super.onDestroy()
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun disableLocationComponentSafely() {
+        if (!PermissionHelper.hasTrackingLocation(this)) return
         runCatching {
             navMap?.locationComponent?.takeIf { it.isLocationComponentActivated }?.isLocationComponentEnabled = false
         }
-        binding.navMapView.onDestroy()
-        super.onDestroy()
     }
 
     companion object {

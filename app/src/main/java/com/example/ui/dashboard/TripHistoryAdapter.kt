@@ -18,6 +18,7 @@ import com.example.data.local.entity.TripHistoryEntity
 import com.example.data.local.entity.TripOutcome
 import com.example.databinding.ItemTripHistoryBinding
 import com.example.databinding.ItemTripSectionHeaderBinding
+import com.example.util.DistanceFormatter
 import java.util.Date
 
 sealed class HistoryListItem {
@@ -79,7 +80,8 @@ class TripHistoryAdapter(
             binding.tvHistoryTitle.text = item.alarmTitle
             val timeFormatted = DateFormat.getTimeFormat(ctx).format(Date(item.triggeredAt))
             val dateFormatted = DateFormat.getMediumDateFormat(ctx).format(Date(item.triggeredAt))
-            binding.tvHistoryTime.text = "$dateFormatted · $timeFormatted · ${item.radiusMeters} m"
+            val radiusFormatted = DistanceFormatter.formatRadiusSliderValue(ctx, item.radiusMeters)
+            binding.tvHistoryTime.text = "$dateFormatted · $timeFormatted · $radiusFormatted"
 
             when (item.outcome) {
                 TripOutcome.ARRIVED -> {

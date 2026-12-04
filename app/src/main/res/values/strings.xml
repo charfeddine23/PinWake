@@ -476,4 +476,17 @@
     <string name="optics_done">Done</string>
     <string name="cd_optics_decrease">Decrease optical parameter</string>
     <string name="cd_optics_increase">Increase optical parameter</string>
+
+    <!-- Redesigned Studio Carousel & Cobalt Wave Navigation HUD -->
+    <string name="carousel_section_title">Quick Wake Pins</string>
+    <string name="carousel_view_all">View all</string>
+    <string name="carousel_cta_select">Select</string>
+    <string name="carousel_cta_pin">Pin</string>
+    <string name="carousel_cta_arm">Arm</string>
+    <string name="carousel_cta_armed">Armed</string>
+    <string name="carousel_cta_rearm">Re-arm</string>
+    <string name="carousel_cta_open">Open</string>
+    <string name="carousel_card_all_alarms">All Alarms</string>
+    <string name="carousel_card_all_sub">%1$d saved</string>
+    <string name="nav_hud_via_format">via %1$s</string>
 </resources>

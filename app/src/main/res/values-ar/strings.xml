@@ -55,7 +55,7 @@
     <string name="cd_rearm_trip">إعادة تفعيل المنبه لهذه الرحلة</string>
     <string name="trip_rearmed_toast">تمت إعادة تفعيل المنبه لـ %1$s</string>
     <string name="outcome_arrived">تم الوصول</string>
-    <string name="outcome_snoozed">غفوة 500م</string>
+    <string name="outcome_snoozed">مؤجّل</string>
     <string name="outcome_cancelled">تم الإلغاء</string>
 
     <!-- Map Picker Screen -->
@@ -476,4 +476,17 @@
     <string name="optics_done">تم</string>
     <string name="cd_optics_decrease">إنقاص القيمة البصرية</string>
     <string name="cd_optics_increase">زيادة القيمة البصرية</string>
+
+    <!-- البطاقات الانسيابية وشريط الملاحة الموجي -->
+    <string name="carousel_section_title">نقاط التنبيه السريعة</string>
+    <string name="carousel_view_all">عرض الكل</string>
+    <string name="carousel_cta_select">اختيار</string>
+    <string name="carousel_cta_pin">تثبيت</string>
+    <string name="carousel_cta_arm">تفعيل</string>
+    <string name="carousel_cta_armed">مُفعّل</string>
+    <string name="carousel_cta_rearm">إعادة</string>
+    <string name="carousel_cta_open">فتح</string>
+    <string name="carousel_card_all_alarms">كل المنبهات</string>
+    <string name="carousel_card_all_sub">%1$d محفوظ</string>
+    <string name="nav_hud_via_format">عبر %1$s</string>
 </resources>

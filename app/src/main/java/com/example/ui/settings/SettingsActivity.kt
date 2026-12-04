@@ -91,7 +91,7 @@ class SettingsActivity : AppCompatActivity() {
     ) { granted ->
         refreshPermissionsUi()
         if (!granted && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            startActivity(PermissionHelper.buildAppSettingsIntent(this))
+            runCatching { startActivity(PermissionHelper.buildAppSettingsIntent(this)) }
         }
     }
 

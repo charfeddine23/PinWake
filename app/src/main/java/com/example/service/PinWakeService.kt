@@ -461,8 +461,13 @@ class PinWakeService : Service() {
 
     private fun isLocationFresh(location: Location?): Boolean {
         if (location == null) return false
+        val elapsedNanos = location.elapsedRealtimeNanos
+        if (elapsedNanos > 0L) {
+            val ageNs = SystemClock.elapsedRealtimeNanos() - elapsedNanos
+            return ageNs in -5_000_000_000L..(MAX_CACHED_LOCATION_AGE_MS * 1_000_000L)
+        }
         val ageMs = System.currentTimeMillis() - location.time
-        return ageMs in 0L..MAX_CACHED_LOCATION_AGE_MS
+        return ageMs in -15_000L..MAX_CACHED_LOCATION_AGE_MS
     }
 
     @SuppressLint("MissingPermission")

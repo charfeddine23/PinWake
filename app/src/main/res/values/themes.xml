@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.PinWake" parent="Theme.Material3.DayNight.NoActionBar">
+    <style name="Theme.PinWake" parent="Theme.PinWake.Base" />
+
+    <style name="Theme.PinWake.Base" parent="Theme.Material3.DayNight.NoActionBar">
         <item name="colorPrimary">@color/accent_cyan</item>
         <item name="colorOnPrimary">@color/text_on_accent</item>
         <item name="colorPrimaryContainer">@color/accent_cyan_tint</item>
@@ -23,7 +25,6 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>
         <item name="android:windowLightStatusBar">true</item>
-        <item name="android:forceDarkAllowed">false</item>
         <item name="android:fontFamily">@font/plus_jakarta_sans</item>
         <item name="fontFamily">@font/plus_jakarta_sans</item>
         <item name="android:windowAnimationStyle">@style/PinWake.ActivityAnimations</item>

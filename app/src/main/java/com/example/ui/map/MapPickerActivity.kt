@@ -88,7 +88,7 @@ class MapPickerActivity : AppCompatActivity() {
 
     private lateinit var searchAdapter: SearchResultAdapter
     private var mapLibreMap: MapLibreMap? = null
-    private lateinit var locationManager: LocationManager
+    private var locationManager: LocationManager? = null
     private var activeSingleFixListener: LocationListener? = null
     private var navAssistLocationListener: LocationListener? = null
     private var navAssistIntervalMs: Long = -1L
@@ -1084,7 +1084,7 @@ class MapPickerActivity : AppCompatActivity() {
             val puckAccent = if (isDark) {
                 ContextCompat.getColor(this, R.color.accent_cyan)
             } else {
-                Color.parseColor("#5E54E8")
+                Color.parseColor("#256BFF")
             }
             val options = LocationComponentOptions.builder(this)
                 .pulseEnabled(true)
@@ -1119,14 +1119,20 @@ class MapPickerActivity : AppCompatActivity() {
             return
         }
 
+        val lm = locationManager ?: run {
+            if (!silentIfUnavailable) {
+                Toast.makeText(this, R.string.map_location_unavailable, Toast.LENGTH_SHORT).show()
+            }
+            return
+        }
         val enabledProviders = buildList {
-            if (runCatching { locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER) }.getOrDefault(false)) {
+            if (runCatching { lm.isProviderEnabled(LocationManager.GPS_PROVIDER) }.getOrDefault(false)) {
                 add(LocationManager.GPS_PROVIDER)
             }
-            if (runCatching { locationManager.isProviderEnabled(LocationManager.PASSIVE_PROVIDER) }.getOrDefault(false)) {
+            if (runCatching { lm.isProviderEnabled(LocationManager.PASSIVE_PROVIDER) }.getOrDefault(false)) {
                 add(LocationManager.PASSIVE_PROVIDER)
             }
-            if (runCatching { locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER) }.getOrDefault(false)) {
+            if (runCatching { lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER) }.getOrDefault(false)) {
                 add(LocationManager.NETWORK_PROVIDER)
             }
         }
@@ -1146,12 +1152,12 @@ class MapPickerActivity : AppCompatActivity() {
         }
 
         activeSingleFixListener?.let { old ->
-            runCatching { locationManager.removeUpdates(old) }
+            runCatching { lm.removeUpdates(old) }
         }
 
         val singleFixListener = object : LocationListener {
             override fun onLocationChanged(location: Location) {
-                runCatching { locationManager.removeUpdates(this) }
+                runCatching { lm.removeUpdates(this) }
                 activeSingleFixListener = null
                 latestUserLocation = location
                 if (!isDestroyed && !isFinishing) {
@@ -1168,7 +1174,7 @@ class MapPickerActivity : AppCompatActivity() {
 
         enabledProviders.forEach { providerName ->
             runCatching {
-                locationManager.requestLocationUpdates(
+                lm.requestLocationUpdates(
                     providerName,
                     0L,
                     0f,
@@ -1203,11 +1209,11 @@ class MapPickerActivity : AppCompatActivity() {
 
     private fun syncCrosshairPinType(category: FavoriteCategory) {
         val (iconRes, tintColorRes) = when (category) {
-            FavoriteCategory.HOME -> R.drawable.ic_home to R.color.accent_emerald
-            FavoriteCategory.WORK -> R.drawable.ic_work to R.color.accent_amber
-            FavoriteCategory.STATION -> R.drawable.ic_train to R.color.accent_cyan_glow
-            FavoriteCategory.CUSTOM -> R.drawable.ic_star to R.color.accent_cyan_glow
-            FavoriteCategory.NONE -> R.drawable.ic_alarm_bell to R.color.accent_cyan
+            FavoriteCategory.HOME -> R.drawable.ic_home to R.color.accent_coral
+            FavoriteCategory.WORK -> R.drawable.ic_work to R.color.accent_violet
+            FavoriteCategory.STATION -> R.drawable.ic_train to R.color.accent_cyan
+            FavoriteCategory.CUSTOM -> R.drawable.ic_star to R.color.accent_emerald
+            FavoriteCategory.NONE -> R.drawable.ic_alarm_bell to R.color.accent_coral
         }
         binding.ivCrosshair.setColorFilter(ContextCompat.getColor(this, tintColorRes))
         binding.ivCrosshairCategoryIcon.setImageResource(iconRes)
@@ -1304,16 +1310,22 @@ class MapPickerActivity : AppCompatActivity() {
         isResumedForNavAssist = false
         stopNavAssistLocationUpdates()
         activeSingleFixListener?.let { listener ->
-            runCatching { locationManager.removeUpdates(listener) }
+            runCatching { locationManager?.removeUpdates(listener) }
         }
         activeSingleFixListener = null
-        runCatching {
-            mapLibreMap?.locationComponent?.takeIf { it.isLocationComponentActivated }?.isLocationComponentEnabled = false
-        }
+        disableLocationComponentSafely()
         binding.layoutCrosshairContainer.animate().cancel()
         binding.viewPinShadow.animate().cancel()
         binding.mapView.onDestroy()
         super.onDestroy()
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun disableLocationComponentSafely() {
+        if (!hasLocationPermission()) return
+        runCatching {
+            mapLibreMap?.locationComponent?.takeIf { it.isLocationComponentActivated }?.isLocationComponentEnabled = false
+        }
     }
 
     @SuppressLint("MissingPermission")
@@ -1349,11 +1361,12 @@ class MapPickerActivity : AppCompatActivity() {
             override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
         }
 
+        val lm = locationManager ?: return
         var registeredAny = false
         listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER).forEach { provider ->
             runCatching {
-                if (locationManager.isProviderEnabled(provider)) {
-                    locationManager.requestLocationUpdates(
+                if (lm.isProviderEnabled(provider)) {
+                    lm.requestLocationUpdates(
                         provider,
                         desiredIntervalMs,
                         10f,
@@ -1372,7 +1385,7 @@ class MapPickerActivity : AppCompatActivity() {
 
     private fun stopNavAssistLocationUpdates() {
         navAssistLocationListener?.let { listener ->
-            runCatching { locationManager.removeUpdates(listener) }
+            runCatching { locationManager?.removeUpdates(listener) }
         }
         navAssistLocationListener = null
         navAssistIntervalMs = -1L

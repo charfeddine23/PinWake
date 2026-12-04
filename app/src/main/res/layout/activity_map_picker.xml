@@ -55,7 +55,7 @@
             android:layout_width="10dp"
             android:layout_height="10dp"
             android:layout_gravity="center"
-            android:background="@drawable/bg_badge_cyan"
+            android:background="@drawable/bg_badge_rose"
             android:elevation="5dp" />
 
         <!-- Animated Center Pin Container (lifts on drag, bounces down on idle, shows pin type) -->
@@ -73,7 +73,7 @@
                 android:layout_height="match_parent"
                 android:contentDescription="@string/map_crosshair_cd"
                 android:src="@drawable/ic_crosshair_pin"
-                app:tint="@color/accent_cyan" />
+                app:tint="@color/accent_coral" />
 
             <View
                 android:layout_width="18dp"
@@ -739,7 +739,7 @@
                             android:checked="true"
                             android:text="@string/fav_none"
                             app:chipIcon="@drawable/ic_alarm_bell"
-                            app:chipIconTint="@color/accent_cyan" />
+                            app:chipIconTint="@color/accent_coral" />
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/chipHome"
@@ -748,7 +748,7 @@
                             android:layout_height="wrap_content"
                             android:text="@string/fav_home"
                             app:chipIcon="@drawable/ic_home"
-                            app:chipIconTint="@color/accent_emerald" />
+                            app:chipIconTint="@color/accent_coral" />
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/chipWork"
@@ -757,7 +757,7 @@
                             android:layout_height="wrap_content"
                             android:text="@string/fav_work"
                             app:chipIcon="@drawable/ic_work"
-                            app:chipIconTint="@color/accent_amber" />
+                            app:chipIconTint="@color/accent_violet" />
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/chipStation"
@@ -766,7 +766,7 @@
                             android:layout_height="wrap_content"
                             android:text="@string/fav_station"
                             app:chipIcon="@drawable/ic_train"
-                            app:chipIconTint="@color/accent_cyan_glow" />
+                            app:chipIconTint="@color/accent_cyan" />
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/chipCustom"
@@ -775,7 +775,7 @@
                             android:layout_height="wrap_content"
                             android:text="@string/fav_custom"
                             app:chipIcon="@drawable/ic_star"
-                            app:chipIconTint="@color/accent_cyan_glow" />
+                            app:chipIconTint="@color/accent_emerald" />
                     </com.google.android.material.chip.ChipGroup>
                 </HorizontalScrollView>
 

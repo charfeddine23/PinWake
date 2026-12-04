@@ -461,9 +461,7 @@ class MainActivity : AppCompatActivity() {
             runCatching { getSystemService(LocationManager::class.java)?.removeUpdates(listener) }
         }
         activeSingleFixListener = null
-        runCatching {
-            heroMap?.locationComponent?.takeIf { it.isLocationComponentActivated }?.isLocationComponentEnabled = false
-        }
+        disableLocationComponentSafely()
         if (providersReceiverRegistered) {
             runCatching { unregisterReceiver(providersChangedReceiver) }
             providersReceiverRegistered = false
@@ -472,10 +470,18 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
+    @SuppressLint("MissingPermission")
+    private fun disableLocationComponentSafely() {
+        if (!PermissionHelper.hasTrackingLocation(this)) return
+        runCatching {
+            heroMap?.locationComponent?.takeIf { it.isLocationComponentActivated }?.isLocationComponentEnabled = false
+        }
+    }
+
     private fun applyEdgeToEdgeInsets() {
         val density = resources.displayMetrics.density
         val baseTopPad = binding.topFloatingBar.paddingTop
-        val baseHeroTopPad = (72f * density).toInt()
+        val baseHeroTopPad = (66f * density).toInt()
         val baseSheetContentBottom = binding.contentContainer.paddingBottom
         val baseDockBottomMargin = (14f * density).toInt()
 
@@ -528,9 +534,9 @@ class MainActivity : AppCompatActivity() {
         val density = resources.displayMetrics.density
         val measuredHeroHeight = binding.heroVioletHeader.height
         val expandedOffsetPx = if (measuredHeroHeight > 0) {
-            (measuredHeroHeight - (8f * density).toInt()).coerceAtLeast((168f * density).toInt() + sysTopInset)
+            (measuredHeroHeight + (14f * density).toInt()).coerceAtLeast((180f * density).toInt() + sysTopInset)
         } else {
-            (204f * density).toInt() + sysTopInset
+            (256f * density).toInt() + sysTopInset
         }
 
         val handleHeight = if (binding.layoutSheetHandle.height > 0) {
@@ -784,7 +790,7 @@ class MainActivity : AppCompatActivity() {
             val puckAccent = if (isDark) {
                 ContextCompat.getColor(this, R.color.accent_cyan)
             } else {
-                Color.parseColor("#5E54E8")
+                Color.parseColor("#256BFF")
             }
             val options = LocationComponentOptions.builder(this)
                 .pulseEnabled(true)
@@ -968,6 +974,12 @@ class MainActivity : AppCompatActivity() {
         }
         binding.btnHeroQuickPin.setOnClickListener { openMapPicker() }
         binding.btnHeroShowMap.setOnClickListener { enterFullMapMode() }
+        binding.btnCarouselViewAll.setOnClickListener {
+            TransitionHelper.startActivitySmooth(this, Intent(this, AlarmsActivity::class.java))
+        }
+        binding.cardCarouselAlarms.setOnClickListener {
+            TransitionHelper.startActivitySmooth(this, Intent(this, AlarmsActivity::class.java))
+        }
         binding.cardPinNewAlarm.setOnClickListener { openMapPicker() }
         binding.btnWhereTo.setOnClickListener { openMapPicker() }
         binding.btnOpenAlarms.setOnClickListener {
@@ -983,6 +995,8 @@ class MainActivity : AppCompatActivity() {
             binding.cardHeroFromLocation,
             binding.btnHeroQuickPin,
             binding.btnHeroShowMap,
+            binding.btnCarouselViewAll,
+            binding.cardCarouselAlarms,
             binding.btnWhereTo,
             binding.cardPinNewAlarm,
             binding.btnOpenAlarms,
@@ -1325,6 +1339,7 @@ class MainActivity : AppCompatActivity() {
             )
         }
 
+        binding.tvCarouselAlarmsMetric.text = getString(R.string.carousel_card_all_sub, state.alarms.size)
         renderTelemetryBanner(state)
         updateHeroMapViewport(state)
         renderNavigationAssist(state)
@@ -1332,6 +1347,7 @@ class MainActivity : AppCompatActivity() {
             card = binding.cardFavHome,
             statusView = binding.tvFavHomeStatus,
             radiusView = binding.tvFavHomeRadius,
+            ctaView = binding.tvFavHomeCta,
             favorite = state.homeFavorite,
             category = FavoriteCategory.HOME
         )
@@ -1339,6 +1355,7 @@ class MainActivity : AppCompatActivity() {
             card = binding.cardFavWork,
             statusView = binding.tvFavWorkStatus,
             radiusView = binding.tvFavWorkRadius,
+            ctaView = binding.tvFavWorkCta,
             favorite = state.workFavorite,
             category = FavoriteCategory.WORK
         )
@@ -1407,9 +1424,8 @@ class MainActivity : AppCompatActivity() {
             binding.progressHeroProximity.setProgressCompat(progressVal, true)
 
             binding.btnHeroQuickPin.setImageResource(R.drawable.ic_close)
-            binding.btnHeroQuickPin.setBackgroundResource(R.drawable.bg_circle_indigo_fab)
-            binding.btnHeroQuickPin.backgroundTintList =
-                ColorStateList.valueOf(ContextCompat.getColor(this, R.color.accent_rose))
+            binding.btnHeroQuickPin.backgroundTintList = null
+            binding.btnHeroQuickPin.setBackgroundResource(R.drawable.bg_circle_coral_fab)
             binding.btnHeroQuickPin.contentDescription = getString(R.string.cd_hero_disarm)
             binding.btnHeroQuickPin.setOnClickListener {
                 viewModel.deactivateAllAlarms {
@@ -1436,7 +1452,7 @@ class MainActivity : AppCompatActivity() {
             binding.progressHeroProximity.visibility = View.GONE
             binding.btnHeroQuickPin.setImageResource(R.drawable.ic_add)
             binding.btnHeroQuickPin.backgroundTintList = null
-            binding.btnHeroQuickPin.setBackgroundResource(R.drawable.bg_circle_indigo_fab)
+            binding.btnHeroQuickPin.setBackgroundResource(R.drawable.bg_circle_coral_fab)
             binding.btnHeroQuickPin.contentDescription = getString(R.string.btn_new_alarm)
             binding.btnHeroQuickPin.setOnClickListener { openMapPicker() }
             binding.cardHeroFromLocation.setOnClickListener {
@@ -1484,35 +1500,34 @@ class MainActivity : AppCompatActivity() {
 
     private fun renderQuickRecentTile(state: DashboardUiState) {
         val latestTrip = state.recentTrips.firstOrNull()
+        val cobaltSubColor = Color.parseColor("#DCE8FF")
+        binding.cardPinNewAlarm.setBackgroundResource(R.drawable.bg_card_gradient_cobalt)
+        binding.ivQuickRecentIcon.background = null
+        ImageViewCompat.setImageTintList(
+            binding.ivQuickRecentIcon,
+            ColorStateList.valueOf(ContextCompat.getColor(this, R.color.white))
+        )
         if (latestTrip == null) {
-            binding.cardPinNewAlarm.setBackgroundResource(R.drawable.bg_liquid_glass_card)
-            binding.ivQuickRecentIcon.setBackgroundResource(R.drawable.bg_circle_indigo_fab)
-            binding.ivQuickRecentIcon.setImageResource(R.drawable.ic_add)
-            ImageViewCompat.setImageTintList(
-                binding.ivQuickRecentIcon,
-                ColorStateList.valueOf(ContextCompat.getColor(this, R.color.white))
-            )
+            binding.ivQuickRecentIcon.setImageResource(R.drawable.ic_pin_wake)
             binding.tvQuickRecentTitle.setText(R.string.btn_new_alarm)
             binding.tvQuickRecentSub.setText(R.string.fav_drop_on_map)
-            binding.tvQuickRecentSub.setTextColor(ContextCompat.getColor(this, R.color.accent_cyan_glow))
+            binding.tvQuickRecentSub.setTextColor(cobaltSubColor)
             binding.tvQuickRecentBadge.visibility = View.GONE
+            binding.tvPinNewCta.setText(R.string.carousel_cta_select)
             binding.cardPinNewAlarm.contentDescription = getString(R.string.btn_new_alarm)
             binding.cardPinNewAlarm.setOnClickListener { openMapPicker() }
             binding.cardPinNewAlarm.setOnLongClickListener(null)
         } else {
-            binding.cardPinNewAlarm.setBackgroundResource(R.drawable.bg_liquid_glass_card)
-            binding.ivQuickRecentIcon.setBackgroundResource(R.drawable.bg_badge_cyan)
             binding.ivQuickRecentIcon.setImageResource(R.drawable.ic_replay)
-            ImageViewCompat.setImageTintList(
-                binding.ivQuickRecentIcon,
-                ColorStateList.valueOf(ContextCompat.getColor(this, R.color.accent_cyan_glow))
-            )
             binding.tvQuickRecentTitle.text = latestTrip.alarmTitle
             binding.tvQuickRecentSub.setText(R.string.fav_quick_replay)
-            binding.tvQuickRecentSub.setTextColor(ContextCompat.getColor(this, R.color.accent_cyan_glow))
+            binding.tvQuickRecentSub.setTextColor(cobaltSubColor)
             binding.tvQuickRecentBadge.visibility = View.VISIBLE
+            binding.tvQuickRecentBadge.setBackgroundResource(R.drawable.bg_circle_translucent_white)
+            binding.tvQuickRecentBadge.setTextColor(ContextCompat.getColor(this, R.color.white))
             binding.tvQuickRecentBadge.text =
                 DistanceFormatter.formatCompactDistance(latestTrip.radiusMeters.toFloat())
+            binding.tvPinNewCta.setText(R.string.carousel_cta_rearm)
             binding.cardPinNewAlarm.contentDescription = getString(R.string.cd_rearm_trip)
             binding.cardPinNewAlarm.setOnClickListener {
                 if (!PermissionHelper.hasTrackingLocation(this)) {
@@ -1569,14 +1584,27 @@ class MainActivity : AppCompatActivity() {
         card: View,
         statusView: TextView,
         radiusView: TextView,
+        ctaView: TextView,
         favorite: GeoAlarmEntity?,
         category: FavoriteCategory
     ) {
+        val cardBg = if (category == FavoriteCategory.HOME) {
+            R.drawable.bg_card_gradient_coral
+        } else {
+            R.drawable.bg_card_gradient_violet
+        }
+        val ctaAccentColor = ContextCompat.getColor(
+            this,
+            if (category == FavoriteCategory.HOME) R.color.accent_coral else R.color.accent_violet
+        )
+        card.setBackgroundResource(cardBg)
+        statusView.setTextColor(ContextCompat.getColor(this, R.color.white))
+
         if (favorite == null) {
-            card.setBackgroundResource(R.drawable.bg_liquid_glass_card)
             statusView.setText(R.string.fav_tap_to_pin)
-            statusView.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
             radiusView.visibility = View.GONE
+            ctaView.setText(R.string.carousel_cta_pin)
+            ctaView.setTextColor(ctaAccentColor)
             card.setOnClickListener {
                 openMapPicker(defaultCategory = category)
             }
@@ -1584,18 +1612,16 @@ class MainActivity : AppCompatActivity() {
         } else {
             radiusView.visibility = View.VISIBLE
             radiusView.text = DistanceFormatter.formatCompactDistance(favorite.radiusMeters.toFloat())
+            radiusView.setBackgroundResource(R.drawable.bg_circle_translucent_white)
+            radiusView.setTextColor(ContextCompat.getColor(this, R.color.white))
             if (favorite.isActive) {
-                card.setBackgroundResource(R.drawable.bg_liquid_glass_card_active)
                 statusView.setText(R.string.fav_armed)
-                statusView.setTextColor(ContextCompat.getColor(this, R.color.accent_emerald))
-                radiusView.setBackgroundResource(R.drawable.bg_badge_emerald)
-                radiusView.setTextColor(ContextCompat.getColor(this, R.color.accent_emerald))
+                ctaView.setText(R.string.carousel_cta_armed)
+                ctaView.setTextColor(ContextCompat.getColor(this, R.color.accent_emerald))
             } else {
-                card.setBackgroundResource(R.drawable.bg_liquid_glass_card)
                 statusView.setText(R.string.fav_tap_to_arm)
-                statusView.setTextColor(ContextCompat.getColor(this, R.color.accent_cyan_glow))
-                radiusView.setBackgroundResource(R.drawable.bg_badge_cyan)
-                radiusView.setTextColor(ContextCompat.getColor(this, R.color.accent_cyan_glow))
+                ctaView.setText(R.string.carousel_cta_arm)
+                ctaView.setTextColor(ctaAccentColor)
             }
             card.setOnClickListener {
                 if (category == FavoriteCategory.HOME || category == FavoriteCategory.WORK) {

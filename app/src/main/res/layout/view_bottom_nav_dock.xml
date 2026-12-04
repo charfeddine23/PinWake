@@ -3,17 +3,21 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/bottomNavDock"
     android:layout_width="match_parent"
-    android:layout_height="64dp"
+    android:layout_height="68dp"
     android:layout_gravity="bottom"
     android:layout_marginHorizontal="16dp"
     android:layout_marginBottom="14dp"
     android:background="@drawable/bg_bottom_nav_dock"
+    android:clipChildren="false"
+    android:clipToPadding="false"
     android:elevation="14dp"
     android:layoutDirection="ltr">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:clipChildren="false"
+        android:clipToPadding="false"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingHorizontal="10dp">
@@ -30,7 +34,7 @@
 
             <FrameLayout
                 android:id="@+id/navTabHomeBg"
-                android:layout_width="46dp"
+                android:layout_width="44dp"
                 android:layout_height="44dp"
                 android:layout_gravity="center">
 
@@ -57,7 +61,7 @@
 
             <FrameLayout
                 android:id="@+id/navTabAlarmsBg"
-                android:layout_width="46dp"
+                android:layout_width="44dp"
                 android:layout_height="44dp"
                 android:layout_gravity="center">
 
@@ -72,31 +76,34 @@
             </FrameLayout>
         </FrameLayout>
 
-        <!-- Tab 3: Pin New Alarm (Center Map Action) -->
+        <!-- Tab 3: Center Coral-Pink Pin Action FAB (Image 2 Signature) -->
         <FrameLayout
             android:id="@+id/navTabPinNew"
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_weight="1"
+            android:layout_weight="1.15"
             android:clickable="true"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:contentDescription="@string/btn_new_alarm"
             android:focusable="true">
 
             <FrameLayout
                 android:id="@+id/navTabPinNewBg"
-                android:layout_width="50dp"
-                android:layout_height="44dp"
+                android:layout_width="54dp"
+                android:layout_height="54dp"
                 android:layout_gravity="center"
-                android:background="@drawable/bg_bottom_nav_center_pill">
+                android:background="@drawable/bg_circle_coral_fab"
+                android:elevation="8dp">
 
                 <ImageView
                     android:id="@+id/ivNavTabPinNew"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
+                    android:layout_width="25dp"
+                    android:layout_height="25dp"
                     android:layout_gravity="center"
                     android:importantForAccessibility="no"
                     android:src="@drawable/ic_pin_wake"
-                    app:tint="@color/accent_cyan" />
+                    app:tint="@color/white" />
             </FrameLayout>
         </FrameLayout>
 
@@ -112,7 +119,7 @@
 
             <FrameLayout
                 android:id="@+id/navTabHistoryBg"
-                android:layout_width="46dp"
+                android:layout_width="44dp"
                 android:layout_height="44dp"
                 android:layout_gravity="center">
 
@@ -139,7 +146,7 @@
 
             <FrameLayout
                 android:id="@+id/navTabSettingsBg"
-                android:layout_width="46dp"
+                android:layout_width="44dp"
                 android:layout_height="44dp"
                 android:layout_gravity="center">
 

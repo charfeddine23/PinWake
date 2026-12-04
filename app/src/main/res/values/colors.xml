@@ -1,57 +1,60 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Clean Alabaster & Crisp White Mobility Canvas (Day / Signature Reference Theme) -->
-    <color name="bg_midnight">#F5F6FB</color>
+    <!-- Crisp Alabaster & Studio White Mobility Canvas (Day Theme) -->
+    <color name="bg_midnight">#F7F8FC</color>
     <color name="bg_surface_deep">#FFFFFF</color>
     <color name="bg_surface_elevated">#FFFFFF</color>
-    <color name="bg_surface_input">#F1F2FA</color>
+    <color name="bg_surface_input">#EFF2FA</color>
 
-    <!-- Signature Periwinkle-Indigo Hero Gradient -->
-    <color name="hero_violet_start">#6358E6</color>
-    <color name="hero_violet_mid">#786EF3</color>
-    <color name="hero_violet_end">#9087FA</color>
-    <color name="hero_violet_wave">#24FFFFFF</color>
+    <!-- Cobalt Wave Hero & Subpage Header Gradient (Image 1 & 2 Signature) -->
+    <color name="hero_violet_start">#256BFF</color>
+    <color name="hero_violet_mid">#1B57E6</color>
+    <color name="hero_violet_end">#4382FF</color>
+    <color name="hero_violet_wave">#26FFFFFF</color>
     <color name="hero_violet_wave_soft">#16FFFFFF</color>
     <color name="hero_text_on_violet">#FFFFFF</color>
-    <color name="hero_subtext_on_violet">#E0DEFF</color>
+    <color name="hero_subtext_on_violet">#DCE8FF</color>
+    <color name="hero_canopy_start">#FAFFFFFF</color>
+    <color name="hero_canopy_mid">#EBF7F8FC</color>
+    <color name="hero_canopy_end">#00F7F8FC</color>
 
     <!-- Top Bars & Dividers -->
     <color name="top_bar_solid_bg">#F2FFFFFF</color>
-    <color name="settings_top_bar_solid_bg">#6C61EE</color>
-    <color name="top_bar_divider">#185E54E8</color>
+    <color name="settings_top_bar_solid_bg">#256BFF</color>
+    <color name="top_bar_divider">#18256BFF</color>
 
-    <!-- Clean White Elevated Cards & Soft Lavender Strokes -->
+    <!-- Crisp White Elevated Cards & Soft Cobalt Strokes -->
     <color name="glass_card_fill">#FFFFFF</color>
     <color name="glass_card_start">#FFFFFF</color>
-    <color name="glass_card_stroke">#1A5E54E8</color>
+    <color name="glass_card_stroke">#1A256BFF</color>
 
-    <color name="glass_card_active_fill">#F3FCF7</color>
-    <color name="glass_active_start">#F5FDF9</color>
-    <color name="glass_card_active_mid">#EEFAF3</color>
+    <color name="glass_card_active_fill">#F2FCF7</color>
+    <color name="glass_active_start">#F4FDF8</color>
+    <color name="glass_card_active_mid">#ECFAF2</color>
     <color name="glass_active_end">#FFFFFF</color>
-    <color name="glass_card_active_stroke">#9928C776</color>
+    <color name="glass_card_active_stroke">#9916B978</color>
 
     <color name="glass_fill_start">#FFFFFF</color>
-    <color name="glass_fill_end">#F8F9FD</color>
-    <color name="glass_alarm_start">#FFF5F6</color>
-    <color name="glass_alarm_end">#FFECEF</color>
+    <color name="glass_fill_end">#F7F9FE</color>
+    <color name="glass_alarm_start">#FFF3F7</color>
+    <color name="glass_alarm_end">#FFEAF0</color>
 
     <color name="glass_pill_fill">#FFFFFF</color>
     <color name="glass_pill_grad_start">#FFFFFF</color>
-    <color name="glass_pill_grad_end">#F3F4FC</color>
-    <color name="glass_pill_stroke">#1E5E54E8</color>
+    <color name="glass_pill_grad_end">#F2F5FC</color>
+    <color name="glass_pill_stroke">#1E256BFF</color>
 
     <color name="glass_pill_active_start">#E6FAEF</color>
     <color name="glass_pill_active_end">#D4F5E4</color>
-    <color name="glass_pill_active_stroke">#9928C776</color>
+    <color name="glass_pill_active_stroke">#9916B978</color>
 
-    <color name="glass_pill_cyan_start">#EFEDFF</color>
-    <color name="glass_pill_cyan_end">#E3E0FD</color>
-    <color name="glass_pill_cyan_stroke">#665E54E8</color>
+    <color name="glass_pill_cyan_start">#EAF1FF</color>
+    <color name="glass_pill_cyan_end">#DCE7FF</color>
+    <color name="glass_pill_cyan_stroke">#66256BFF</color>
 
-    <color name="glass_pill_rose_start">#FFF1F3</color>
-    <color name="glass_pill_rose_end">#FFE4E8</color>
-    <color name="glass_pill_rose_stroke">#66F43F5E</color>
+    <color name="glass_pill_rose_start">#FFF0F5</color>
+    <color name="glass_pill_rose_end">#FFE0EB</color>
+    <color name="glass_pill_rose_stroke">#66F63D77</color>
 
     <color name="glass_snooze_start">#FEF3C7</color>
     <color name="glass_snooze_end">#FDE68A</color>
@@ -59,50 +62,50 @@
     <color name="glass_search_fill">#FFFFFF</color>
 
     <color name="glass_sheet_start">#FFFFFF</color>
-    <color name="glass_sheet_mid">#FCFCFF</color>
-    <color name="glass_sheet_end">#F5F6FB</color>
-    <color name="glass_sheet_stroke">#1C5E54E8</color>
+    <color name="glass_sheet_mid">#FCFDFF</color>
+    <color name="glass_sheet_end">#F5F7FC</color>
+    <color name="glass_sheet_stroke">#1C256BFF</color>
 
     <color name="where_to_start">#FFFFFF</color>
-    <color name="where_to_end">#F9F9FE</color>
-    <color name="where_to_stroke">#335E54E8</color>
+    <color name="where_to_end">#F8FAFF</color>
+    <color name="where_to_stroke">#30256BFF</color>
 
-    <color name="glass_stroke_subtle">#181B1F3B</color>
-    <color name="glass_stroke_bright">#2E5E54E8</color>
-    <color name="glass_stroke_cyan">#665E54E8</color>
-    <color name="glass_stroke_emerald">#9928C776</color>
+    <color name="glass_stroke_subtle">#1614192E</color>
+    <color name="glass_stroke_bright">#2E256BFF</color>
+    <color name="glass_stroke_cyan">#66256BFF</color>
+    <color name="glass_stroke_emerald">#9916B978</color>
     <color name="glass_stroke_amber">#80F59E0B</color>
 
-    <color name="glass_specular_start">#4DFFFFFF</color>
-    <color name="glass_specular_mid">#1AFFFFFF</color>
+    <color name="glass_specular_start">#55FFFFFF</color>
+    <color name="glass_specular_mid">#1CFFFFFF</color>
     <color name="glass_specular_end">#00FFFFFF</color>
-    <color name="glass_specular_cyan_start">#1F5E54E8</color>
-    <color name="glass_specular_cyan_mid">#0A5E54E8</color>
-    <color name="glass_specular_cyan_end">#005E54E8</color>
+    <color name="glass_specular_cyan_start">#22256BFF</color>
+    <color name="glass_specular_cyan_mid">#0A256BFF</color>
+    <color name="glass_specular_cyan_end">#00256BFF</color>
 
-    <color name="map_scrim_top_start">#B8FFFFFF</color>
-    <color name="map_scrim_bottom_mid">#66F5F6FB</color>
-    <color name="map_scrim_bottom_end">#EBF5F6FB</color>
-    <color name="sheet_handle_color">#291B1F3B</color>
-    <color name="hairline_center">#1A5E54E8</color>
+    <color name="map_scrim_top_start">#E6F7F8FC</color>
+    <color name="map_scrim_bottom_mid">#66F7F8FC</color>
+    <color name="map_scrim_bottom_end">#F0F7F8FC</color>
+    <color name="sheet_handle_color">#2614192E</color>
+    <color name="hairline_center">#1A256BFF</color>
 
-    <color name="ripple_glass_neutral">#225E54E8</color>
-    <color name="ripple_glass_cyan">#2B5E54E8</color>
-    <color name="ripple_glass_emerald">#2828C776</color>
-    <color name="ripple_glass_rose">#28F43F5E</color>
+    <color name="ripple_glass_neutral">#22256BFF</color>
+    <color name="ripple_glass_cyan">#2B256BFF</color>
+    <color name="ripple_glass_emerald">#2816B978</color>
+    <color name="ripple_glass_rose">#28F63D77</color>
     <color name="ripple_glass_amber">#28F59E0B</color>
     <color name="ripple_white_soft">#4DFFFFFF</color>
 
-    <color name="ambient_glow_start">#2E5E54E8</color>
-    <color name="ambient_glow_mid">#18786EF3</color>
-    <color name="ambient_glow_end">#00F5F6FB</color>
-    <color name="radar_halo_fill">#245E54E8</color>
-    <color name="radar_halo_stroke">#995E54E8</color>
+    <color name="ambient_glow_start">#2E256BFF</color>
+    <color name="ambient_glow_mid">#1AF63D77</color>
+    <color name="ambient_glow_end">#00F7F8FC</color>
+    <color name="radar_halo_fill">#24256BFF</color>
+    <color name="radar_halo_stroke">#99256BFF</color>
 
     <!-- True BlurView Liquid Glass Spec Colors (Light Frosted Crystal) -->
     <color name="liquid_glass_tint">#88FFFFFF</color>
-    <color name="liquid_glass_stroke">#2E5E54E8</color>
-    <color name="liquid_glass_indicator">#265E54E8</color>
+    <color name="liquid_glass_stroke">#2E256BFF</color>
+    <color name="liquid_glass_indicator">#24256BFF</color>
     <color name="liquid_glass_sheet_tint">#CCFFFFFF</color>
     <color name="liquid_glass_card_tint">#B8FFFFFF</color>
     <color name="liquid_glass_fallback_bg">#F7FFFFFF</color>
@@ -110,33 +113,37 @@
 
     <!-- Bottom Navigation Dock Colors -->
     <color name="bottom_nav_bg">#FFFFFF</color>
-    <color name="bottom_nav_icon_inactive">#B3B8D4</color>
+    <color name="bottom_nav_icon_inactive">#ADB5CE</color>
     <color name="bottom_nav_icon_active">#FFFFFF</color>
 
-    <!-- Primary Royal Indigo-Violet + Fresh Mint + Warm Amber Semantics -->
-    <color name="accent_cyan">#5E54E8</color>
-    <color name="accent_cyan_bright">#7A70F7</color>
-    <color name="accent_cyan_deep">#4B41CC</color>
-    <color name="accent_cyan_glow">#5E54E8</color>
-    <color name="accent_cyan_tint">#1CECEAFE</color>
-    <color name="accent_emerald">#18B268</color>
-    <color name="accent_emerald_soft">#80D8A7</color>
-    <color name="accent_emerald_tint">#2228C776</color>
-    <color name="accent_rose">#E11D48</color>
-    <color name="accent_rose_tint">#1FE11D48</color>
+    <!-- Reference Palette: Electric Cobalt + Coral Pink + Electric Violet + Emerald -->
+    <color name="accent_cyan">#256BFF</color>
+    <color name="accent_cyan_bright">#4D8BFF</color>
+    <color name="accent_cyan_deep">#154BD6</color>
+    <color name="accent_cyan_glow">#256BFF</color>
+    <color name="accent_cyan_tint">#1A256BFF</color>
+    <color name="accent_coral">#F63D77</color>
+    <color name="accent_coral_deep">#D81E5B</color>
+    <color name="accent_violet">#8D5DFB</color>
+    <color name="accent_violet_deep">#6838E5</color>
+    <color name="accent_emerald">#16B978</color>
+    <color name="accent_emerald_soft">#7FE2B9</color>
+    <color name="accent_emerald_tint">#2016B978</color>
+    <color name="accent_rose">#F63D77</color>
+    <color name="accent_rose_tint">#1EF63D77</color>
     <color name="accent_amber">#D97706</color>
     <color name="accent_amber_tint">#24F59E0B</color>
 
     <!-- Clean Crisp Slate Typography Ink -->
-    <color name="text_primary">#1B1F3B</color>
-    <color name="text_secondary">#6A708D</color>
-    <color name="text_muted">#9EA4BF</color>
+    <color name="text_primary">#14192E</color>
+    <color name="text_secondary">#67708C</color>
+    <color name="text_muted">#9BA3BE</color>
     <color name="text_on_accent">#FFFFFF</color>
-    <color name="slider_thumb_color">#FF5E54E8</color>
+    <color name="slider_thumb_color">#FF256BFF</color>
 
-    <!-- Map Geofence & Route Overlay (Signature Indigo-Violet) -->
-    <color name="geofence_fill">#225E54E8</color>
-    <color name="geofence_stroke">#CC5E54E8</color>
+    <!-- Map Geofence & Route Overlay (Signature Electric Cobalt) -->
+    <color name="geofence_fill">#22256BFF</color>
+    <color name="geofence_stroke">#CC256BFF</color>
 
     <!-- Standard Colors -->
     <color name="transparent">#00000000</color>

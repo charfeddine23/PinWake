@@ -11,10 +11,10 @@ import com.example.data.local.entity.FavoriteCategory
 import com.example.data.local.entity.GeoAlarmEntity
 import com.example.databinding.DialogQuickEditAlarmBinding
 import com.example.util.GpsEnforcementHelper
+import com.example.util.LanguageManager
 import com.example.util.PermissionHelper
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
-import java.util.Locale
 
 class QuickEditAlarmSheet(
     private val context: Context,
@@ -88,7 +88,7 @@ class QuickEditAlarmSheet(
             binding.tvQuickEditAddress.text = workingAddress
             Toast.makeText(context, R.string.quick_edit_gps_updated, Toast.LENGTH_SHORT).show()
 
-            val lang = Locale.getDefault().language.ifBlank { "en" }
+            val lang = LanguageManager.getCurrentLanguageCode(context)
             onReverseGeocode(workingLat, workingLon, lang) { _, resolvedAddress ->
                 if (resolvedAddress.isNotBlank()) {
                     workingAddress = resolvedAddress

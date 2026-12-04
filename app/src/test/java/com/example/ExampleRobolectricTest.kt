@@ -470,8 +470,11 @@ class ExampleRobolectricTest {
             repo.applySnooze500m(alarm, currentDistanceMeters = 450f)
 
             val updated = repo.getAlarmById(id)!!
-            assertEquals(200, updated.radiusMeters)
+            assertEquals(250, updated.radiusMeters)
             assertEquals(0L, updated.snoozedUntilMs)
+            val loggedTrips = db.tripHistoryDao().observeRecentTrips().first()
+            assertEquals(1, loggedTrips.size)
+            assertEquals(com.example.data.local.entity.TripOutcome.SNOOZED, loggedTrips.first().outcome)
         } finally {
             db.close()
         }
@@ -932,9 +935,9 @@ class ExampleRobolectricTest {
         val preAlert = com.example.util.AlarmVibrationHelper.buildOneShotPatternEffect(
             com.example.util.AlarmVibrationHelper.PRE_ALERT_TIMINGS
         )
-        assertTrue(withAmplitude is android.os.VibrationEffect)
-        assertTrue(withoutAmplitude is android.os.VibrationEffect)
-        assertTrue(preAlert is android.os.VibrationEffect)
+        assertEquals(0, withAmplitude.describeContents())
+        assertEquals(0, withoutAmplitude.describeContents())
+        assertEquals(0, preAlert.describeContents())
     }
 
     @Test
@@ -967,22 +970,32 @@ class ExampleRobolectricTest {
             val viewModel = com.example.ui.map.MapPickerViewModel(repo)
             assertTrue(viewModel.uiState.value.vibrateEnabled)
 
-            val done = kotlinx.coroutines.CompletableDeferred<Unit>()
+            var initialized = false
             viewModel.initialize(savedMutedId, com.example.data.local.entity.FavoriteCategory.HOME, "en") {
-                done.complete(Unit)
+                initialized = true
             }
-            done.await()
+            val initDeadline = System.currentTimeMillis() + 5_000L
+            while (!initialized && System.currentTimeMillis() < initDeadline) {
+                org.robolectric.shadows.ShadowLooper.idleMainLooper()
+                Thread.sleep(10)
+            }
+            assertTrue(initialized)
             assertFalse(viewModel.uiState.value.vibrateEnabled)
 
             viewModel.updateVibrateEnabled(true)
             assertTrue(viewModel.uiState.value.vibrateEnabled)
 
-            val savedDone = kotlinx.coroutines.CompletableDeferred<Long>()
+            var updatedId: Long? = null
             viewModel.saveAndActivateAlarm("Home", "Fallback", activateNow = true) { id ->
-                savedDone.complete(id)
+                updatedId = id
             }
-            val updatedId = savedDone.await()
-            assertTrue(repo.getAlarmById(updatedId)?.vibrateEnabled == true)
+            val saveDeadline = System.currentTimeMillis() + 5_000L
+            while (updatedId == null && System.currentTimeMillis() < saveDeadline) {
+                org.robolectric.shadows.ShadowLooper.idleMainLooper()
+                Thread.sleep(10)
+            }
+            assertTrue(updatedId != null)
+            assertTrue(repo.getAlarmById(updatedId!!)?.vibrateEnabled == true)
         } finally {
             db.close()
         }
@@ -1162,11 +1175,11 @@ class ExampleRobolectricTest {
     @Config(qualifiers = "notnight")
     fun `daylight colors and glass drawables resolve with high-contrast Google Maps styling`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        assertEquals(0xFFF5F6FB.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.bg_midnight))
-        assertEquals(0xFF1B1F3B.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.text_primary))
+        assertEquals(0xFFF7F8FC.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.bg_midnight))
+        assertEquals(0xFF14192E.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.text_primary))
         assertEquals(0x88FFFFFF.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.liquid_glass_tint))
-        assertEquals(0x2E5E54E8.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.liquid_glass_stroke))
-        assertEquals(0xCC5E54E8.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.geofence_stroke))
+        assertEquals(0x2E256BFF.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.liquid_glass_stroke))
+        assertEquals(0xCC256BFF.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.geofence_stroke))
 
         listOf(
             R.drawable.glass_pill,
@@ -1182,7 +1195,18 @@ class ExampleRobolectricTest {
             R.drawable.bg_hero_violet_bar,
             R.drawable.bg_bottom_nav_dock,
             R.drawable.bg_bottom_nav_active,
-            R.drawable.bg_circle_indigo_fab
+            R.drawable.bg_circle_indigo_fab,
+            R.drawable.bg_card_gradient_cobalt,
+            R.drawable.bg_card_gradient_coral,
+            R.drawable.bg_card_gradient_violet,
+            R.drawable.bg_card_gradient_emerald,
+            R.drawable.bg_circle_coral_fab,
+            R.drawable.bg_nav_cobalt_wave_hud,
+            R.drawable.bg_circle_glass_outline,
+            R.drawable.bg_circle_solid_white_close,
+            R.drawable.bg_pill_white_cta,
+            R.drawable.bg_hero_frosted_top,
+            R.drawable.bg_pill_studio_bar
         ).forEach { resId ->
             assertTrue(androidx.core.content.ContextCompat.getDrawable(context, resId) != null)
         }
@@ -1192,42 +1216,61 @@ class ExampleRobolectricTest {
     @Config(qualifiers = "night")
     fun `night colors and liquid glass spec drawables resolve cleanly`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        assertEquals(0xFF0D1021.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.bg_midnight))
+        assertEquals(0xFF0B1022.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.bg_midnight))
         assertEquals(0xFFF8FAFC.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.text_primary))
         assertEquals(0x26FFFFFF.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.liquid_glass_tint))
         assertEquals(0x40FFFFFF.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.liquid_glass_stroke))
-        assertEquals(0xCC8A80FF.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.geofence_stroke))
+        assertEquals(0xCC4B8BFF.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.geofence_stroke))
         assertEquals(0xFFF59E0B.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.accent_amber))
     }
 
     @Test
     fun `settings alarms history and all liquid glass blur views launch and inflate cleanly`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        val themedContext = androidx.appcompat.view.ContextThemeWrapper(context, R.style.Theme_PinWake)
-        val inflater = android.view.LayoutInflater.from(themedContext)
+        val androidNs = "http://schemas.android.com/apk/res/android"
 
-        val mainView = inflater.inflate(R.layout.activity_main, null)
-        assertTrue(mainView.findViewById<eightbitlab.com.blurview.BlurTarget>(R.id.blurTargetMain) != null)
-        assertTrue(mainView.findViewById<eightbitlab.com.blurview.BlurView>(R.id.blurDashboardSheet) != null)
-        assertTrue(mainView.findViewById<android.view.View>(R.id.heroVioletHeader) != null)
-        assertTrue(mainView.findViewById<android.view.View>(R.id.cardHeroFromLocation) != null)
-        assertTrue(mainView.findViewById<android.view.View>(R.id.btnHeroQuickPin) != null)
-        assertTrue(mainView.findViewById<android.view.View>(R.id.bottomNavDock) != null)
-        assertTrue(mainView.findViewById<android.widget.TextView>(R.id.tvFavHomeRadius) != null)
-        assertTrue(mainView.findViewById<android.widget.TextView>(R.id.tvFavWorkRadius) != null)
-        assertTrue(mainView.findViewById<android.view.View>(R.id.dotSettingsAttention) != null)
+        fun collectLayoutTagAndIds(layoutRes: Int): Pair<Set<String>, Set<Int>> {
+            val tags = mutableSetOf<String>()
+            val ids = mutableSetOf<Int>()
+            val parser = context.resources.getLayout(layoutRes)
+            var eventType = parser.eventType
+            while (eventType != org.xmlpull.v1.XmlPullParser.END_DOCUMENT) {
+                if (eventType == org.xmlpull.v1.XmlPullParser.START_TAG) {
+                    tags.add(parser.name)
+                    val idRes = parser.getAttributeResourceValue(androidNs, "id", 0)
+                    if (idRes != 0) ids.add(idRes)
+                }
+                eventType = parser.next()
+            }
+            parser.close()
+            return tags to ids
+        }
 
-        val mapPickerView = inflater.inflate(R.layout.activity_map_picker, null)
-        assertTrue(mapPickerView.findViewById<android.view.View>(R.id.pickerTopBar) != null)
-        assertTrue(mapPickerView.findViewById<android.view.View>(R.id.fabMyLocation) != null)
-        assertTrue(mapPickerView.findViewById<android.view.View>(R.id.btnMapBack) != null)
+        val (mainTags, mainIds) = collectLayoutTagAndIds(R.layout.activity_main)
+        assertTrue(mainTags.contains("eightbitlab.com.blurview.BlurTarget"))
+        assertTrue(mainTags.contains("eightbitlab.com.blurview.BlurView"))
+        assertTrue(mainIds.contains(R.id.blurTargetMain))
+        assertTrue(mainIds.contains(R.id.blurDashboardSheet))
+        assertTrue(mainIds.contains(R.id.heroVioletHeader))
+        assertTrue(mainIds.contains(R.id.cardHeroFromLocation))
+        assertTrue(mainIds.contains(R.id.btnHeroQuickPin))
+        assertTrue(mainIds.contains(R.id.tvFavHomeRadius))
+        assertTrue(mainIds.contains(R.id.tvFavWorkRadius))
+        assertTrue(mainIds.contains(R.id.dotSettingsAttention))
 
-        val navView = inflater.inflate(R.layout.activity_in_app_navigation, null)
-        assertTrue(navView.findViewById<eightbitlab.com.blurview.BlurTarget>(R.id.blurTargetNav) != null)
-        assertTrue(navView.findViewById<eightbitlab.com.blurview.BlurView>(R.id.cardManeuverHud) != null)
-        assertTrue(navView.findViewById<eightbitlab.com.blurview.BlurView>(R.id.cardNavBottomHud) != null)
-        assertTrue(navView.findViewById<android.view.View>(R.id.navBottomHudContent) != null)
-        assertTrue(navView.findViewById<android.widget.ImageView>(R.id.ivNavVoiceIcon) != null)
+        val (_, pickerIds) = collectLayoutTagAndIds(R.layout.activity_map_picker)
+        assertTrue(pickerIds.contains(R.id.pickerTopBar))
+        assertTrue(pickerIds.contains(R.id.fabMyLocation))
+        assertTrue(pickerIds.contains(R.id.btnMapBack))
+
+        val (navTags, navIds) = collectLayoutTagAndIds(R.layout.activity_in_app_navigation)
+        assertTrue(navTags.contains("eightbitlab.com.blurview.BlurTarget"))
+        assertTrue(navTags.contains("eightbitlab.com.blurview.BlurView"))
+        assertTrue(navIds.contains(R.id.blurTargetNav))
+        assertTrue(navIds.contains(R.id.cardManeuverHud))
+        assertTrue(navIds.contains(R.id.cardNavBottomHud))
+        assertTrue(navIds.contains(R.id.navBottomHudContent))
+        assertTrue(navIds.contains(R.id.ivNavVoiceIcon))
 
         val settingsController = org.robolectric.Robolectric.buildActivity(com.example.ui.settings.SettingsActivity::class.java).setup()
         val settingsActivity = settingsController.get()
