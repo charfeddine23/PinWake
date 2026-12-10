@@ -3,14 +3,14 @@
     <style name="Theme.PinWake" parent="Theme.PinWake.Base" />
 
     <style name="Theme.PinWake.Base" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="colorPrimary">@color/accent_cyan</item>
+        <item name="colorPrimary">@color/accent_amber</item>
         <item name="colorOnPrimary">@color/text_on_accent</item>
-        <item name="colorPrimaryContainer">@color/accent_cyan_tint</item>
-        <item name="colorOnPrimaryContainer">@color/accent_cyan_glow</item>
-        <item name="colorSecondary">@color/accent_emerald</item>
+        <item name="colorPrimaryContainer">@color/accent_amber_tint</item>
+        <item name="colorOnPrimaryContainer">@color/accent_amber_bright</item>
+        <item name="colorSecondary">@color/accent_cyan</item>
         <item name="colorOnSecondary">@color/text_on_accent</item>
-        <item name="colorSecondaryContainer">@color/accent_emerald_tint</item>
-        <item name="colorOnSecondaryContainer">@color/accent_emerald</item>
+        <item name="colorSecondaryContainer">@color/accent_cyan_tint</item>
+        <item name="colorOnSecondaryContainer">@color/accent_cyan_glow</item>
         <item name="colorError">@color/accent_rose</item>
         <item name="colorOnError">@color/white</item>
         <item name="android:colorBackground">@color/bg_midnight</item>

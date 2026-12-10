@@ -49,22 +49,22 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun `openFreeMapStyles defaults to google light and persists 3d buildings toggle`() {
+    fun `openFreeMapStyles defaults to google dark and persists 3d buildings toggle`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         assertEquals(
-            com.example.util.OpenFreeMapStyle.GOOGLE_LIGHT,
+            com.example.util.OpenFreeMapStyle.GOOGLE_DARK,
             com.example.util.OpenFreeMapStyles.getSavedStyle(context)
         )
         assertTrue(com.example.util.OpenFreeMapStyles.is3dBuildingsEnabled(context))
 
         com.example.util.OpenFreeMapStyles.saveStyle(
             context,
-            com.example.util.OpenFreeMapStyle.GOOGLE_DARK
+            com.example.util.OpenFreeMapStyle.GOOGLE_LIGHT
         )
         com.example.util.OpenFreeMapStyles.set3dBuildingsEnabled(context, false)
 
         assertEquals(
-            com.example.util.OpenFreeMapStyle.GOOGLE_DARK,
+            com.example.util.OpenFreeMapStyle.GOOGLE_LIGHT,
             com.example.util.OpenFreeMapStyles.getSavedStyle(context)
         )
         assertFalse(com.example.util.OpenFreeMapStyles.is3dBuildingsEnabled(context))
@@ -1059,8 +1059,7 @@ class ExampleRobolectricTest {
         assertEquals("-2", scrollHeight) // ViewGroup.LayoutParams.WRAP_CONTENT
         assertEquals("true", fitToContents)
         assertTrue(foundIds.contains(R.id.cardPinNewAlarm))
-        assertTrue(foundIds.contains(R.id.btnOpenAlarms))
-        assertTrue(foundIds.contains(R.id.btnOpenHistory))
+        assertTrue(foundIds.contains(R.id.cardCarouselAlarms))
         assertTrue(foundIds.contains(R.id.btnQuickHomeFullMap))
         assertTrue(foundIds.contains(R.id.btnQuickWorkFullMap))
         assertTrue(foundIds.contains(R.id.layoutWhereToNavActions))
@@ -1118,23 +1117,23 @@ class ExampleRobolectricTest {
     fun `themeManager persists dark light system modes and syncs map style`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         assertEquals(
-            com.example.util.AppThemeMode.LIGHT,
-            com.example.util.ThemeManager.getSavedThemeMode(context)
-        )
-        assertFalse(com.example.util.ThemeManager.isNightModeActive(context))
-
-        com.example.util.ThemeManager.saveThemeMode(
-            context,
-            com.example.util.AppThemeMode.DARK,
-            syncMapStyle = true
-        )
-        assertEquals(
             com.example.util.AppThemeMode.DARK,
             com.example.util.ThemeManager.getSavedThemeMode(context)
         )
         assertTrue(com.example.util.ThemeManager.isNightModeActive(context))
+
+        com.example.util.ThemeManager.saveThemeMode(
+            context,
+            com.example.util.AppThemeMode.LIGHT,
+            syncMapStyle = true
+        )
         assertEquals(
-            com.example.util.OpenFreeMapStyle.GOOGLE_DARK,
+            com.example.util.AppThemeMode.LIGHT,
+            com.example.util.ThemeManager.getSavedThemeMode(context)
+        )
+        assertFalse(com.example.util.ThemeManager.isNightModeActive(context))
+        assertEquals(
+            com.example.util.OpenFreeMapStyle.GOOGLE_LIGHT,
             com.example.util.OpenFreeMapStyles.getSavedStyle(context)
         )
 
@@ -1150,11 +1149,11 @@ class ExampleRobolectricTest {
 
         com.example.util.ThemeManager.saveThemeMode(
             context,
-            com.example.util.AppThemeMode.LIGHT,
+            com.example.util.AppThemeMode.DARK,
             syncMapStyle = true
         )
         assertEquals(
-            com.example.util.OpenFreeMapStyle.GOOGLE_LIGHT,
+            com.example.util.OpenFreeMapStyle.GOOGLE_DARK,
             com.example.util.OpenFreeMapStyles.getSavedStyle(context)
         )
     }
@@ -1175,11 +1174,11 @@ class ExampleRobolectricTest {
     @Config(qualifiers = "notnight")
     fun `daylight colors and glass drawables resolve with high-contrast Google Maps styling`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        assertEquals(0xFFF7F8FC.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.bg_midnight))
-        assertEquals(0xFF14192E.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.text_primary))
-        assertEquals(0x88FFFFFF.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.liquid_glass_tint))
-        assertEquals(0x2E256BFF.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.liquid_glass_stroke))
-        assertEquals(0xCC256BFF.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.geofence_stroke))
+        assertEquals(0xFFF1F4FA.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.bg_midnight))
+        assertEquals(0xFF181B2C.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.text_primary))
+        assertEquals(0xA6FFFFFF.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.liquid_glass_tint))
+        assertEquals(0x26282E54.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.liquid_glass_stroke))
+        assertEquals(0xCCF5B400.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.geofence_stroke))
 
         listOf(
             R.drawable.glass_pill,
@@ -1206,7 +1205,12 @@ class ExampleRobolectricTest {
             R.drawable.bg_circle_solid_white_close,
             R.drawable.bg_pill_white_cta,
             R.drawable.bg_hero_frosted_top,
-            R.drawable.bg_pill_studio_bar
+            R.drawable.bg_pill_studio_bar,
+            R.drawable.bg_frosted_slate_panel,
+            R.drawable.bg_pill_slate_inner,
+            R.drawable.bg_vertical_dashed_line,
+            R.drawable.bg_card_white_option,
+            R.drawable.bg_card_white_amber_selected
         ).forEach { resId ->
             assertTrue(androidx.core.content.ContextCompat.getDrawable(context, resId) != null)
         }
@@ -1216,12 +1220,12 @@ class ExampleRobolectricTest {
     @Config(qualifiers = "night")
     fun `night colors and liquid glass spec drawables resolve cleanly`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        assertEquals(0xFF0B1022.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.bg_midnight))
-        assertEquals(0xFFF8FAFC.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.text_primary))
-        assertEquals(0x26FFFFFF.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.liquid_glass_tint))
-        assertEquals(0x40FFFFFF.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.liquid_glass_stroke))
-        assertEquals(0xCC4B8BFF.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.geofence_stroke))
-        assertEquals(0xFFF59E0B.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.accent_amber))
+        assertEquals(0xFF232748.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.bg_midnight))
+        assertEquals(0xFFF7F8FD.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.text_primary))
+        assertEquals(0x99373D63.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.liquid_glass_tint))
+        assertEquals(0x3BFFFFFF.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.liquid_glass_stroke))
+        assertEquals(0xD9FFC629.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.geofence_stroke))
+        assertEquals(0xFFFFC629.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.accent_amber))
     }
 
     @Test
@@ -1257,6 +1261,7 @@ class ExampleRobolectricTest {
         assertTrue(mainIds.contains(R.id.tvFavHomeRadius))
         assertTrue(mainIds.contains(R.id.tvFavWorkRadius))
         assertTrue(mainIds.contains(R.id.dotSettingsAttention))
+        assertTrue(mainIds.contains(R.id.btnPrimaryAmberCta))
 
         val (_, pickerIds) = collectLayoutTagAndIds(R.layout.activity_map_picker)
         assertTrue(pickerIds.contains(R.id.pickerTopBar))

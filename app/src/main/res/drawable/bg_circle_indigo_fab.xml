@@ -5,12 +5,12 @@
         <shape android:shape="oval">
             <gradient
                 android:angle="135"
-                android:endColor="@color/accent_cyan_bright"
-                android:startColor="@color/accent_cyan"
+                android:endColor="@color/accent_amber_deep"
+                android:startColor="@color/accent_amber_bright"
                 android:type="linear" />
             <stroke
                 android:width="2dp"
-                android:color="@color/bg_surface_deep" />
+                android:color="@color/bg_midnight" />
         </shape>
     </item>
 </ripple>

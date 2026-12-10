@@ -17,11 +17,11 @@ object OpenFreeMapStyles {
 
     fun getSavedStyle(context: Context): OpenFreeMapStyle {
         val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .getString(KEY_VECTOR_STYLE, OpenFreeMapStyle.GOOGLE_LIGHT.name)
+            .getString(KEY_VECTOR_STYLE, OpenFreeMapStyle.GOOGLE_DARK.name)
         return when (raw) {
             OpenFreeMapStyle.GOOGLE_DARK.name, "DARK", "FIORD" -> OpenFreeMapStyle.GOOGLE_DARK
             OpenFreeMapStyle.GOOGLE_LIGHT.name, "LIBERTY", "POSITRON" -> OpenFreeMapStyle.GOOGLE_LIGHT
-            else -> OpenFreeMapStyle.GOOGLE_LIGHT
+            else -> OpenFreeMapStyle.GOOGLE_DARK
         }
     }
 

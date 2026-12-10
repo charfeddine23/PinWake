@@ -57,9 +57,11 @@ class SlideToDismissView @JvmOverloads constructor(
     }
 
     private val chevronDrawable: Drawable? =
-        ContextCompat.getDrawable(context, R.drawable.ic_chevron_right)?.mutate()
+        ContextCompat.getDrawable(context, R.drawable.ic_chevron_right)?.mutate()?.apply {
+            setTint(ContextCompat.getColor(context, R.color.text_on_accent))
+        }
 
-    private val cyanColor = ContextCompat.getColor(context, R.color.accent_cyan)
+    private val amberColor = ContextCompat.getColor(context, R.color.accent_amber)
     private val emeraldColor = ContextCompat.getColor(context, R.color.accent_emerald)
     private var labelText: String = context.getString(R.string.alarm_slide_to_dismiss)
 
@@ -98,7 +100,7 @@ class SlideToDismissView @JvmOverloads constructor(
         activeTrackPaint.shader = LinearGradient(
             0f, 0f, w.toFloat(), 0f,
             intArrayOf(
-                ContextCompat.getColor(context, R.color.accent_cyan_tint),
+                ContextCompat.getColor(context, R.color.accent_amber_tint),
                 ContextCompat.getColor(context, R.color.accent_emerald_tint)
             ),
             null,
@@ -107,7 +109,7 @@ class SlideToDismissView @JvmOverloads constructor(
 
         thumbPaint.shader = LinearGradient(
             0f, 0f, thumbDiameter, thumbDiameter,
-            cyanColor,
+            amberColor,
             emeraldColor,
             Shader.TileMode.CLAMP
         )

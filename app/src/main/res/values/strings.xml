@@ -489,4 +489,8 @@
     <string name="carousel_card_all_alarms">All Alarms</string>
     <string name="carousel_card_all_sub">%1$d saved</string>
     <string name="nav_hud_via_format">via %1$s</string>
+    <string name="cta_pin_wake_location">Pin Wake Location</string>
+    <string name="cta_start_navigation">Start Navigation</string>
+    <string name="saved_alarms_link">Saved Alarms</string>
+    <string name="card_quick_new_sub">Quick Pin</string>
 </resources>

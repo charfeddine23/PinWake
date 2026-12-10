@@ -73,7 +73,7 @@
                 android:layout_height="match_parent"
                 android:contentDescription="@string/map_crosshair_cd"
                 android:src="@drawable/ic_crosshair_pin"
-                app:tint="@color/accent_coral" />
+                app:tint="@color/accent_amber" />
 
             <View
                 android:layout_width="18dp"
@@ -259,7 +259,7 @@
             android:padding="12dp"
             android:scaleType="centerInside"
             android:src="@drawable/ic_back_arrow"
-            app:tint="@color/accent_cyan" />
+            app:tint="@color/text_primary" />
 
         <TextView
             android:layout_width="0dp"

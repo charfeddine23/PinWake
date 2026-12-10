@@ -19,11 +19,11 @@ object ThemeManager {
 
     fun getSavedThemeMode(context: Context): AppThemeMode {
         val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .getString(KEY_APP_THEME, AppThemeMode.LIGHT.prefValue)
+            .getString(KEY_APP_THEME, AppThemeMode.DARK.prefValue)
         return when (raw) {
-            AppThemeMode.DARK.prefValue -> AppThemeMode.DARK
+            AppThemeMode.LIGHT.prefValue -> AppThemeMode.LIGHT
             AppThemeMode.SYSTEM.prefValue -> AppThemeMode.SYSTEM
-            else -> AppThemeMode.LIGHT
+            else -> AppThemeMode.DARK
         }
     }
 

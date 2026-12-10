@@ -103,7 +103,7 @@
                     android:layout_gravity="center"
                     android:importantForAccessibility="no"
                     android:src="@drawable/ic_pin_wake"
-                    app:tint="@color/white" />
+                    app:tint="@color/text_on_accent" />
             </FrameLayout>
         </FrameLayout>
 

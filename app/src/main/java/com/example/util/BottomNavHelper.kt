@@ -49,7 +49,7 @@ object BottomNavHelper {
         val activeBg = R.drawable.bg_bottom_nav_active
         val activeIconColor = ContextCompat.getColor(activity, R.color.bottom_nav_icon_active)
         val inactiveIconColor = ContextCompat.getColor(activity, R.color.bottom_nav_icon_inactive)
-        val whiteColor = ContextCompat.getColor(activity, R.color.white)
+        val centerActionIconColor = ContextCompat.getColor(activity, R.color.text_on_accent)
 
         val homeTab = rootView.findViewById<View>(R.id.navTabHome)
         val homeBg = rootView.findViewById<View>(R.id.navTabHomeBg)
@@ -74,7 +74,7 @@ object BottomNavHelper {
         fun styleTab(bg: View?, icon: ImageView?, isSelected: Boolean, isCenterAction: Boolean = false) {
             if (isCenterAction) {
                 bg?.setBackgroundResource(R.drawable.bg_circle_coral_fab)
-                icon?.let { ImageViewCompat.setImageTintList(it, ColorStateList.valueOf(whiteColor)) }
+                icon?.let { ImageViewCompat.setImageTintList(it, ColorStateList.valueOf(centerActionIconColor)) }
             } else if (isSelected) {
                 bg?.setBackgroundResource(activeBg)
                 icon?.let { ImageViewCompat.setImageTintList(it, ColorStateList.valueOf(activeIconColor)) }

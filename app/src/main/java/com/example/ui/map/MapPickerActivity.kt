@@ -1082,9 +1082,9 @@ class MapPickerActivity : AppCompatActivity() {
         runCatching {
             val isDark = OpenFreeMapStyles.getSavedStyle(this).isDark
             val puckAccent = if (isDark) {
-                ContextCompat.getColor(this, R.color.accent_cyan)
+                ContextCompat.getColor(this, R.color.accent_amber)
             } else {
-                Color.parseColor("#256BFF")
+                ContextCompat.getColor(this, R.color.accent_amber_deep)
             }
             val options = LocationComponentOptions.builder(this)
                 .pulseEnabled(true)
