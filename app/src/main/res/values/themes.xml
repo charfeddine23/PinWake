@@ -48,6 +48,7 @@
         <item name="android:fontFamily">@font/space_grotesk</item>
         <item name="android:textColor">@color/text_primary</item>
         <item name="android:letterSpacing">-0.02</item>
+        <item name="android:fontFeatureSettings">tnum</item>
     </style>
 
     <style name="TextAppearance.PinWake.Title" parent="TextAppearance.Material3.TitleLarge">
@@ -60,6 +61,7 @@
     <style name="TextAppearance.PinWake.Mono" parent="TextAppearance.Material3.LabelLarge">
         <item name="fontFamily">@font/jetbrains_mono</item>
         <item name="android:fontFamily">@font/jetbrains_mono</item>
+        <item name="android:fontFeatureSettings">tnum</item>
     </style>
 
     <style name="Widget.PinWake.Slider" parent="Widget.Material3.Slider">

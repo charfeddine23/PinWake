@@ -243,14 +243,11 @@
 
                 <ImageButton
                     android:id="@+id/btnWhereToMic"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:layout_marginEnd="4dp"
-                    android:background="@drawable/bg_luxury_glass_pill"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/cd_voice_search"
-                    android:minWidth="48dp"
-                    android:minHeight="48dp"
-                    android:padding="9dp"
+                    android:padding="13dp"
                     android:scaleType="centerInside"
                     android:src="@drawable/ic_mic"
                     app:tint="@color/accent_amber" />
@@ -321,212 +318,6 @@
                         android:src="@drawable/ic_close"
                         app:tint="@color/text_secondary" />
                 </LinearLayout>
-            </LinearLayout>
-
-            <!-- Route Preview Strip (Travel Mode, + Stop, Alternative Route Chips) -->
-            <LinearLayout
-                android:id="@+id/layoutRoutePreviewBar"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:orientation="vertical"
-                android:visibility="gone"
-                tools:visibility="visible">
-
-                <HorizontalScrollView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:clipToPadding="false"
-                    android:overScrollMode="never"
-                    android:scrollbars="none">
-
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <LinearLayout
-                            android:id="@+id/btnPreviewCar"
-                            android:layout_width="wrap_content"
-                            android:layout_height="34dp"
-                            android:background="@drawable/bg_luxury_glass_pill_cyan"
-                            android:clickable="true"
-                            android:contentDescription="@string/nav_profile_driving"
-                            android:focusable="true"
-                            android:gravity="center"
-                            android:minWidth="48dp"
-                            android:minHeight="48dp"
-                            android:orientation="horizontal"
-                            android:paddingHorizontal="10dp">
-
-                            <ImageView
-                                android:id="@+id/ivPreviewCar"
-                                android:layout_width="15dp"
-                                android:layout_height="15dp"
-                                android:contentDescription="@null"
-                                android:src="@drawable/ic_directions_car"
-                                app:tint="@color/accent_cyan_glow" />
-
-                            <TextView
-                                android:id="@+id/tvPreviewCar"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="4dp"
-                                android:text="@string/nav_profile_driving"
-                                android:textColor="@color/accent_cyan_glow"
-                                android:textSize="10sp"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:id="@+id/btnPreviewBike"
-                            android:layout_width="wrap_content"
-                            android:layout_height="34dp"
-                            android:layout_marginStart="6dp"
-                            android:background="@drawable/bg_luxury_glass_pill"
-                            android:clickable="true"
-                            android:contentDescription="@string/nav_profile_cycling"
-                            android:focusable="true"
-                            android:gravity="center"
-                            android:minWidth="48dp"
-                            android:minHeight="48dp"
-                            android:orientation="horizontal"
-                            android:paddingHorizontal="10dp">
-
-                            <ImageView
-                                android:id="@+id/ivPreviewBike"
-                                android:layout_width="15dp"
-                                android:layout_height="15dp"
-                                android:contentDescription="@null"
-                                android:src="@drawable/ic_directions_bike"
-                                app:tint="@color/text_secondary" />
-
-                            <TextView
-                                android:id="@+id/tvPreviewBike"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="4dp"
-                                android:text="@string/nav_profile_cycling"
-                                android:textColor="@color/text_secondary"
-                                android:textSize="10sp"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:id="@+id/btnPreviewWalk"
-                            android:layout_width="wrap_content"
-                            android:layout_height="34dp"
-                            android:layout_marginStart="6dp"
-                            android:background="@drawable/bg_luxury_glass_pill"
-                            android:clickable="true"
-                            android:contentDescription="@string/nav_profile_walking"
-                            android:focusable="true"
-                            android:gravity="center"
-                            android:minWidth="48dp"
-                            android:minHeight="48dp"
-                            android:orientation="horizontal"
-                            android:paddingHorizontal="10dp">
-
-                            <ImageView
-                                android:id="@+id/ivPreviewWalk"
-                                android:layout_width="15dp"
-                                android:layout_height="15dp"
-                                android:contentDescription="@null"
-                                android:src="@drawable/ic_directions_walk"
-                                app:tint="@color/text_secondary" />
-
-                            <TextView
-                                android:id="@+id/tvPreviewWalk"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="4dp"
-                                android:text="@string/nav_profile_walking"
-                                android:textColor="@color/text_secondary"
-                                android:textSize="10sp"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:id="@+id/btnPreviewAddStop"
-                            android:layout_width="wrap_content"
-                            android:layout_height="34dp"
-                            android:layout_marginStart="6dp"
-                            android:background="@drawable/bg_pill_lavender_soft"
-                            android:clickable="true"
-                            android:contentDescription="@string/route_preview_add_stop"
-                            android:focusable="true"
-                            android:gravity="center"
-                            android:minWidth="48dp"
-                            android:minHeight="48dp"
-                            android:orientation="horizontal"
-                            android:paddingHorizontal="10dp">
-
-                            <ImageView
-                                android:layout_width="14dp"
-                                android:layout_height="14dp"
-                                android:contentDescription="@null"
-                                android:src="@drawable/ic_add_stop"
-                                app:tint="@color/accent_amber" />
-
-                            <TextView
-                                android:id="@+id/tvPreviewStopLabel"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginStart="4dp"
-                                android:ellipsize="end"
-                                android:maxWidth="110dp"
-                                android:maxLines="1"
-                                android:text="@string/route_preview_add_stop"
-                                android:textColor="@color/accent_amber"
-                                android:textSize="10sp"
-                                android:textStyle="bold" />
-                        </LinearLayout>
-
-                        <ImageButton
-                            android:id="@+id/btnPreviewClearStop"
-                            android:layout_width="32dp"
-                            android:layout_height="32dp"
-                            android:layout_marginStart="4dp"
-                            android:background="@drawable/bg_luxury_glass_pill"
-                            android:contentDescription="@string/route_preview_clear_stop"
-                            android:minWidth="48dp"
-                            android:minHeight="48dp"
-                            android:padding="8dp"
-                            android:scaleType="centerInside"
-                            android:src="@drawable/ic_close"
-                            android:visibility="gone"
-                            app:tint="@color/text_secondary" />
-                    </LinearLayout>
-                </HorizontalScrollView>
-
-                <com.google.android.material.progressindicator.LinearProgressIndicator
-                    android:id="@+id/progressRoutePreview"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="5dp"
-                    android:indeterminate="true"
-                    android:visibility="gone"
-                    app:indicatorColor="@color/accent_amber"
-                    app:trackColor="@color/glass_stroke_subtle"
-                    app:trackCornerRadius="4dp"
-                    app:trackThickness="2dp" />
-
-                <HorizontalScrollView
-                    android:id="@+id/scrollAltRoutes"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:overScrollMode="never"
-                    android:scrollbars="none"
-                    android:visibility="gone">
-
-                    <LinearLayout
-                        android:id="@+id/layoutAltRoutesRow"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal" />
-                </HorizontalScrollView>
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
@@ -1058,7 +849,7 @@
                                 android:layout_height="22dp"
                                 android:importantForAccessibility="no"
                                 android:src="@drawable/ic_home"
-                                app:tint="@color/text_on_white_card" />
+                                app:tint="@color/home_option_text_primary" />
 
                             <TextView
                                 android:layout_width="wrap_content"
@@ -1066,7 +857,7 @@
                                 android:layout_marginTop="6dp"
                                 android:maxLines="1"
                                 android:text="@string/fav_home"
-                                android:textColor="@color/text_on_white_card"
+                                android:textColor="@color/home_option_text_primary"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
 
@@ -1096,7 +887,7 @@
                                     android:layout_marginEnd="4dp"
                                     android:maxLines="1"
                                     android:textAppearance="@style/TextAppearance.PinWake.Mono"
-                                    android:textColor="@color/text_sub_white_card"
+                                    android:textColor="@color/home_option_text_secondary"
                                     android:textSize="9sp"
                                     android:textStyle="bold"
                                     android:visibility="gone"
@@ -1109,13 +900,13 @@
                                     android:layout_height="wrap_content"
                                     android:maxLines="1"
                                     android:text="@string/carousel_cta_pin"
-                                    android:textColor="@color/text_sub_white_card"
+                                    android:textColor="@color/home_option_text_secondary"
                                     android:textSize="9sp"
                                     android:textStyle="bold" />
                             </LinearLayout>
                         </LinearLayout>
 
-                        <!-- Center Elevated White Highlight Card with 2.5dp Golden Amber Border -->
+                        <!-- Center Elevated Highlight Card with Luminous Golden Amber Rim -->
                         <LinearLayout
                             android:id="@+id/cardPinNewAlarm"
                             android:layout_width="0dp"
@@ -1141,7 +932,7 @@
                                 android:contentDescription="@string/btn_new_alarm"
                                 android:padding="2dp"
                                 android:src="@drawable/ic_pin_wake"
-                                app:tint="@color/text_on_white_card" />
+                                app:tint="@color/home_option_text_primary" />
 
                             <TextView
                                 android:id="@+id/tvQuickRecentTitle"
@@ -1152,7 +943,7 @@
                                 android:gravity="center"
                                 android:maxLines="1"
                                 android:text="@string/btn_new_alarm"
-                                android:textColor="@color/text_on_white_card"
+                                android:textColor="@color/home_option_text_primary"
                                 android:textSize="14sp"
                                 android:textStyle="bold" />
 
@@ -1185,7 +976,7 @@
                                     android:paddingHorizontal="6dp"
                                     android:paddingVertical="1dp"
                                     android:textAppearance="@style/TextAppearance.PinWake.Mono"
-                                    android:textColor="@color/text_on_white_card"
+                                    android:textColor="@color/home_option_text_primary"
                                     android:textSize="9sp"
                                     android:textStyle="bold"
                                     android:visibility="gone"
@@ -1198,13 +989,13 @@
                                     android:layout_height="wrap_content"
                                     android:maxLines="1"
                                     android:text="@string/carousel_cta_select"
-                                    android:textColor="@color/text_sub_white_card"
+                                    android:textColor="@color/home_option_text_secondary"
                                     android:textSize="10sp"
                                     android:textStyle="bold" />
                             </LinearLayout>
                         </LinearLayout>
 
-                        <!-- Right White Card: Work Favorite -->
+                        <!-- Right Option Card: Work Favorite -->
                         <LinearLayout
                             android:id="@+id/cardFavWork"
                             android:layout_width="0dp"
@@ -1226,7 +1017,7 @@
                                 android:layout_height="22dp"
                                 android:importantForAccessibility="no"
                                 android:src="@drawable/ic_work"
-                                app:tint="@color/text_on_white_card" />
+                                app:tint="@color/home_option_text_primary" />
 
                             <TextView
                                 android:layout_width="wrap_content"
@@ -1234,7 +1025,7 @@
                                 android:layout_marginTop="6dp"
                                 android:maxLines="1"
                                 android:text="@string/fav_work"
-                                android:textColor="@color/text_on_white_card"
+                                android:textColor="@color/home_option_text_primary"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
 
@@ -1264,7 +1055,7 @@
                                     android:layout_marginEnd="4dp"
                                     android:maxLines="1"
                                     android:textAppearance="@style/TextAppearance.PinWake.Mono"
-                                    android:textColor="@color/text_sub_white_card"
+                                    android:textColor="@color/home_option_text_secondary"
                                     android:textSize="9sp"
                                     android:textStyle="bold"
                                     android:visibility="gone"
@@ -1277,7 +1068,7 @@
                                     android:layout_height="wrap_content"
                                     android:maxLines="1"
                                     android:text="@string/carousel_cta_pin"
-                                    android:textColor="@color/text_sub_white_card"
+                                    android:textColor="@color/home_option_text_secondary"
                                     android:textSize="9sp"
                                     android:textStyle="bold" />
                             </LinearLayout>
@@ -1668,6 +1459,226 @@
             </LinearLayout>
         </eightbitlab.com.blurview.BlurView>
     </LinearLayout>
+
+    <!-- Detached Floating Route Preview Card (Bottom in Full-Map, Cleanly Above Sheet) -->
+    <eightbitlab.com.blurview.BlurView
+        android:id="@+id/cardRoutePreviewContainer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginBottom="108dp"
+        android:background="@drawable/glass_card"
+        android:elevation="12dp"
+        android:visibility="gone"
+        tools:visibility="visible">
+
+        <LinearLayout
+            android:id="@+id/layoutRoutePreviewBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="10dp"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clipToPadding="false"
+                android:overScrollMode="never"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:id="@+id/btnPreviewCar"
+                        android:layout_width="wrap_content"
+                        android:layout_height="34dp"
+                        android:background="@drawable/bg_luxury_glass_pill_cyan"
+                        android:clickable="true"
+                        android:contentDescription="@string/nav_profile_driving"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:minWidth="48dp"
+                        android:minHeight="48dp"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="11dp">
+
+                        <ImageView
+                            android:id="@+id/ivPreviewCar"
+                            android:layout_width="15dp"
+                            android:layout_height="15dp"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_directions_car"
+                            app:tint="@color/accent_cyan_glow" />
+
+                        <TextView
+                            android:id="@+id/tvPreviewCar"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="5dp"
+                            android:text="@string/nav_profile_driving"
+                            android:textColor="@color/accent_cyan_glow"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/btnPreviewBike"
+                        android:layout_width="wrap_content"
+                        android:layout_height="34dp"
+                        android:layout_marginStart="6dp"
+                        android:background="@drawable/bg_luxury_glass_pill"
+                        android:clickable="true"
+                        android:contentDescription="@string/nav_profile_cycling"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:minWidth="48dp"
+                        android:minHeight="48dp"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="11dp">
+
+                        <ImageView
+                            android:id="@+id/ivPreviewBike"
+                            android:layout_width="15dp"
+                            android:layout_height="15dp"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_directions_bike"
+                            app:tint="@color/text_secondary" />
+
+                        <TextView
+                            android:id="@+id/tvPreviewBike"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="5dp"
+                            android:text="@string/nav_profile_cycling"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/btnPreviewWalk"
+                        android:layout_width="wrap_content"
+                        android:layout_height="34dp"
+                        android:layout_marginStart="6dp"
+                        android:background="@drawable/bg_luxury_glass_pill"
+                        android:clickable="true"
+                        android:contentDescription="@string/nav_profile_walking"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:minWidth="48dp"
+                        android:minHeight="48dp"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="11dp">
+
+                        <ImageView
+                            android:id="@+id/ivPreviewWalk"
+                            android:layout_width="15dp"
+                            android:layout_height="15dp"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_directions_walk"
+                            app:tint="@color/text_secondary" />
+
+                        <TextView
+                            android:id="@+id/tvPreviewWalk"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="5dp"
+                            android:text="@string/nav_profile_walking"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/btnPreviewAddStop"
+                        android:layout_width="wrap_content"
+                        android:layout_height="34dp"
+                        android:layout_marginStart="6dp"
+                        android:background="@drawable/bg_pill_lavender_soft"
+                        android:clickable="true"
+                        android:contentDescription="@string/route_preview_add_stop"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:minWidth="48dp"
+                        android:minHeight="48dp"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="11dp">
+
+                        <ImageView
+                            android:layout_width="14dp"
+                            android:layout_height="14dp"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_add_stop"
+                            app:tint="@color/accent_amber" />
+
+                        <TextView
+                            android:id="@+id/tvPreviewStopLabel"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="5dp"
+                            android:ellipsize="end"
+                            android:maxWidth="110dp"
+                            android:maxLines="1"
+                            android:text="@string/route_preview_add_stop"
+                            android:textColor="@color/accent_amber"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <ImageButton
+                        android:id="@+id/btnPreviewClearStop"
+                        android:layout_width="34dp"
+                        android:layout_height="34dp"
+                        android:layout_marginStart="4dp"
+                        android:background="@drawable/bg_luxury_glass_pill"
+                        android:contentDescription="@string/route_preview_clear_stop"
+                        android:minWidth="48dp"
+                        android:minHeight="48dp"
+                        android:padding="8dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_close"
+                        android:visibility="gone"
+                        app:tint="@color/text_secondary" />
+                </LinearLayout>
+            </HorizontalScrollView>
+
+            <com.google.android.material.progressindicator.LinearProgressIndicator
+                android:id="@+id/progressRoutePreview"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:indeterminate="true"
+                android:visibility="gone"
+                app:indicatorColor="@color/accent_cyan"
+                app:trackColor="@color/glass_stroke_subtle"
+                app:trackCornerRadius="4dp"
+                app:trackThickness="2dp" />
+
+            <HorizontalScrollView
+                android:id="@+id/scrollAltRoutes"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="7dp"
+                android:overScrollMode="never"
+                android:scrollbars="none"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:id="@+id/layoutAltRoutesRow"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal" />
+            </HorizontalScrollView>
+        </LinearLayout>
+    </eightbitlab.com.blurview.BlurView>
 
     <!-- Floating Bottom Navigation Dock with Golden Amber Center Pin FAB -->
     <include layout="@layout/view_bottom_nav_dock" />

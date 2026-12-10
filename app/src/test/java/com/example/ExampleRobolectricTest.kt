@@ -1721,6 +1721,7 @@ class ExampleRobolectricTest {
         }
 
         val mainIds = collectIds(R.layout.activity_main)
+        assertTrue(mainIds.contains(R.id.cardRoutePreviewContainer))
         assertTrue(mainIds.contains(R.id.btnWhereToMic))
         assertTrue(mainIds.contains(R.id.layoutRoutePreviewBar))
         assertTrue(mainIds.contains(R.id.btnPreviewCar))
@@ -1737,6 +1738,8 @@ class ExampleRobolectricTest {
         assertTrue(pickerIds.contains(R.id.scrollPoiFilters))
 
         val navIds = collectIds(R.layout.activity_in_app_navigation)
+        assertTrue(navIds.contains(R.id.cardManeuverHud))
+        assertTrue(navIds.contains(R.id.btnRecenterNav))
         assertTrue(navIds.contains(R.id.layoutLaneGuidance))
         assertTrue(navIds.contains(R.id.progressNavRoute))
         assertTrue(navIds.contains(R.id.cardNavAlertBanner))
@@ -1747,5 +1750,43 @@ class ExampleRobolectricTest {
         assertTrue(navIds.contains(R.id.btnNavShareEta))
         assertTrue(navIds.contains(R.id.btnNavWakeAlarmToggle))
     }
+
+    @Test
+    @Config(qualifiers = "night")
+    fun `adaptive night tokens and driving cockpit drawables resolve cleanly`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val nightBg = androidx.core.content.ContextCompat.getColor(context, R.color.home_option_card_bg)
+        val nightInk = androidx.core.content.ContextCompat.getColor(context, R.color.home_option_text_primary)
+        val white = android.graphics.Color.WHITE
+        assertFalse(nightBg == white)
+        assertTrue(nightInk == android.graphics.Color.parseColor("#F7F8FD"))
+
+        val cockpitDrawable = androidx.core.content.ContextCompat.getDrawable(
+            context,
+            R.drawable.bg_nav_maneuver_cockpit
+        )
+        val puck3d = androidx.core.content.ContextCompat.getDrawable(
+            context,
+            R.drawable.ic_nav_puck_3d
+        )
+        val innerPill = androidx.core.content.ContextCompat.getDrawable(
+            context,
+            R.drawable.bg_nav_cockpit_inner_pill
+        )
+        assertTrue(cockpitDrawable != null)
+        assertTrue(puck3d != null)
+        assertTrue(innerPill != null)
+
+        val etaBubble = com.example.util.MapStyleHelper.RouteEtaBubble(
+            routeIndex = 0,
+            point = org.maplibre.geojson.Point.fromLngLat(3.0588, 36.7538),
+            label = "14 min",
+            isSelected = true
+        )
+        assertEquals(0, etaBubble.routeIndex)
+        assertEquals("14 min", etaBubble.label)
+        assertTrue(etaBubble.isSelected)
+    }
 }
+
 

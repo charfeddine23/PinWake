@@ -60,6 +60,7 @@ import com.example.util.ThemeManager
 import com.example.util.TransitionHelper
 import com.example.util.TravelProfile
 import com.example.util.setupLiquidGlass
+import com.example.util.updateLiquidGlassState
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -287,7 +288,16 @@ class InAppNavigationActivity : AppCompatActivity() {
         set.connect(R.id.cardNavBottomHud, ConstraintSet.END, ConstraintSet.PARENT_ID, ConstraintSet.END, 0)
 
         set.clear(R.id.layoutNavSpeedGroup, ConstraintSet.BOTTOM)
+        set.clear(R.id.layoutNavSpeedGroup, ConstraintSet.START)
+        set.clear(R.id.btnRecenterNav, ConstraintSet.BOTTOM)
+        set.clear(R.id.btnRecenterNav, ConstraintSet.START)
         set.clear(R.id.layoutNavQuickTools, ConstraintSet.BOTTOM)
+        set.clear(R.id.layoutNavQuickTools, ConstraintSet.END)
+
+        set.connect(R.id.layoutNavSpeedGroup, ConstraintSet.START, ConstraintSet.PARENT_ID, ConstraintSet.START, marginH + sysLeftInset)
+        set.connect(R.id.btnRecenterNav, ConstraintSet.START, ConstraintSet.PARENT_ID, ConstraintSet.START, marginH + sysLeftInset)
+        set.connect(R.id.btnRecenterNav, ConstraintSet.BOTTOM, R.id.layoutNavSpeedGroup, ConstraintSet.TOP, (8f * density).toInt())
+        set.connect(R.id.layoutNavQuickTools, ConstraintSet.END, ConstraintSet.PARENT_ID, ConstraintSet.END, marginH + sysRightInset)
 
         if (isLandscape) {
             set.constrainPercentWidth(R.id.cardManeuverHud, 0.45f)
@@ -308,11 +318,12 @@ class InAppNavigationActivity : AppCompatActivity() {
     }
 
     private fun setupLiquidGlassUi() {
-        binding.cardManeuverHud.setupLiquidGlass(
-            blurTarget = binding.blurTargetNav,
-            glassBackgroundRes = R.drawable.glass_card,
-            fallbackBackgroundRes = R.drawable.glass_card_fallback
-        )
+        binding.cardManeuverHud.apply {
+            outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
+            clipToOutline = true
+            setBackgroundResource(R.drawable.bg_nav_maneuver_cockpit)
+            if (!isRobolectric()) setBlurEnabled(false)
+        }
         binding.cardNavAlertBanner.setupLiquidGlass(
             blurTarget = binding.blurTargetNav,
             glassBackgroundRes = R.drawable.glass_card,
@@ -338,6 +349,11 @@ class InAppNavigationActivity : AppCompatActivity() {
             glassBackgroundRes = R.drawable.glass_pill,
             fallbackBackgroundRes = R.drawable.glass_pill_fallback
         )
+        binding.btnRecenterNav.setupLiquidGlass(
+            blurTarget = binding.blurTargetNav,
+            glassBackgroundRes = R.drawable.glass_pill,
+            fallbackBackgroundRes = R.drawable.glass_pill_fallback
+        )
         binding.cardNavBottomHud.apply {
             outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
             clipToOutline = true
@@ -350,11 +366,6 @@ class InAppNavigationActivity : AppCompatActivity() {
             if (!isRobolectric()) setBlurEnabled(false)
         }
         binding.btnToggleVoice.apply {
-            outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
-            clipToOutline = true
-            if (!isRobolectric()) setBlurEnabled(false)
-        }
-        binding.btnRecenterNav.apply {
             outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
             clipToOutline = true
             if (!isRobolectric()) setBlurEnabled(false)
@@ -682,17 +693,13 @@ class InAppNavigationActivity : AppCompatActivity() {
         if (!hasLocationPermission()) return
         val map = navMap ?: return
         runCatching {
-            val isDark = OpenFreeMapStyles.getSavedStyle(this).isDark
-            val puckAccent = if (isDark) {
-                ContextCompat.getColor(this, R.color.accent_amber)
-            } else {
-                ContextCompat.getColor(this, R.color.accent_amber_deep)
-            }
+            val puckPulse = ContextCompat.getColor(this, R.color.accent_cyan)
             val options = LocationComponentOptions.builder(this)
                 .pulseEnabled(true)
-                .pulseColor(puckAccent)
-                .foregroundTintColor(puckAccent)
-                .accuracyColor(ContextCompat.getColor(this, R.color.geofence_fill))
+                .pulseColor(puckPulse)
+                .gpsDrawable(R.drawable.ic_nav_puck_3d)
+                .bearingDrawable(R.drawable.ic_nav_puck_3d)
+                .accuracyColor(Color.parseColor("#2638BDF8"))
                 .build()
 
             val activation = LocationComponentActivationOptions.builder(this, style)
@@ -880,8 +887,8 @@ class InAppNavigationActivity : AppCompatActivity() {
             binding.tvNavRouteModeBadge.setTextColor(ContextCompat.getColor(this, R.color.accent_amber))
             binding.tvNavRouteModeBadge.setText(R.string.nav_mode_offline_direct)
         } else {
-            binding.tvNavRouteModeBadge.setBackgroundResource(R.drawable.bg_badge_cyan)
-            binding.tvNavRouteModeBadge.setTextColor(ContextCompat.getColor(this, R.color.accent_cyan_glow))
+            binding.tvNavRouteModeBadge.setBackgroundResource(R.drawable.bg_nav_cockpit_inner_pill)
+            binding.tvNavRouteModeBadge.setTextColor(Color.parseColor("#CCFBF1"))
             binding.tvNavRouteModeBadge.setText(R.string.nav_mode_road)
         }
 
@@ -1059,8 +1066,8 @@ class InAppNavigationActivity : AppCompatActivity() {
         val density = resources.displayMetrics.density
         val iconSize = (20f * density).toInt()
         val gap = (6f * density).toInt()
-        val activeTint = ContextCompat.getColor(this, R.color.accent_amber)
-        val dimTint = ContextCompat.getColor(this, R.color.text_muted)
+        val activeTint = Color.WHITE
+        val dimTint = Color.parseColor("#A6F0FD")
 
         lanes.take(6).forEach { lane ->
             val iconRes = when (lane.direction) {
@@ -1074,7 +1081,7 @@ class InAppNavigationActivity : AppCompatActivity() {
             val iv = ImageView(this).apply {
                 setImageResource(iconRes)
                 setColorFilter(if (lane.valid) activeTint else dimTint)
-                alpha = if (lane.valid) 1f else 0.35f
+                alpha = if (lane.valid) 1f else 0.36f
                 contentDescription = null
                 layoutParams = LinearLayout.LayoutParams(iconSize, iconSize).apply {
                     marginEnd = gap
@@ -1302,21 +1309,22 @@ class InAppNavigationActivity : AppCompatActivity() {
     }
 
     private fun renderRecenterButton() {
-        val showLabel = !isCameraFollowing
-        val wasLabelVisible = binding.tvRecenterLabel.visibility == View.VISIBLE
-        if (wasLabelVisible != showLabel) {
-            TransitionHelper.animateLayoutChange(binding.btnRecenterNav, 160L)
+        val showRecenter = !isCameraFollowing
+        val nextVis = if (showRecenter) View.VISIBLE else View.GONE
+        if (binding.btnRecenterNav.visibility != nextVis) {
+            TransitionHelper.animateLayoutChange(binding.navRoot, 160L)
         }
-        if (isCameraFollowing) {
-            binding.btnRecenterNav.setBackgroundResource(R.drawable.bg_circle_glass_outline)
-            binding.tvRecenterLabel.visibility = View.GONE
-            binding.ivRecenterNav.setColorFilter(ContextCompat.getColor(this, R.color.white))
-        } else {
-            binding.btnRecenterNav.setBackgroundResource(R.drawable.bg_pill_white_cta)
+        binding.btnRecenterNav.visibility = nextVis
+        if (showRecenter) {
+            binding.btnRecenterNav.updateLiquidGlassState(
+                glassBackgroundRes = R.drawable.glass_pill,
+                fallbackBackgroundRes = R.drawable.glass_pill_fallback,
+                overlayColor = Color.TRANSPARENT
+            )
             binding.tvRecenterLabel.visibility = View.VISIBLE
-            val cobaltDeep = ContextCompat.getColor(this, R.color.accent_cyan_deep)
-            binding.tvRecenterLabel.setTextColor(cobaltDeep)
-            binding.ivRecenterNav.setColorFilter(cobaltDeep)
+            val accentCyan = ContextCompat.getColor(this, R.color.accent_cyan_glow)
+            binding.tvRecenterLabel.setTextColor(accentCyan)
+            binding.ivRecenterNav.setColorFilter(accentCyan)
         }
     }
 
@@ -1333,7 +1341,7 @@ class InAppNavigationActivity : AppCompatActivity() {
             binding.tvNavWakeStatus.setTextColor(emerald)
             binding.tvNavWakeStatus.text = getString(R.string.nav_alarm_armed_radius, effectiveRadius)
         } else {
-            binding.btnNavWakeAlarmToggle.setBackgroundResource(R.drawable.bg_circle_translucent_white)
+            binding.btnNavWakeAlarmToggle.setBackgroundResource(R.drawable.bg_circle_glass_outline)
             val white = ContextCompat.getColor(this, R.color.white)
             binding.ivNavWakeBell.setColorFilter(white)
             binding.tvNavWakeStatus.setTextColor(white)

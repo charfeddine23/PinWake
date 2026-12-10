@@ -149,6 +149,19 @@
     <color name="geofence_fill">#24FFC629</color>
     <color name="geofence_stroke">#D9FFC629</color>
 
+    <!-- Adaptive Home Option Cards (Night: Cohesive Frosted Indigo Slate) -->
+    <color name="home_option_card_bg">#EB293055</color>
+    <color name="home_option_card_selected_bg">#F2313965</color>
+    <color name="home_option_card_stroke">#38FFFFFF</color>
+    <color name="home_option_text_primary">#F7F8FD</color>
+    <color name="home_option_text_secondary">#B2BBD9</color>
+
+    <!-- High-Contrast Driving Cockpit Turn Banner (Dark Emerald-Teal Cockpit) -->
+    <color name="nav_cockpit_start">#EB0E5E4F</color>
+    <color name="nav_cockpit_end">#F2094038</color>
+    <color name="nav_cockpit_stroke">#5534D399</color>
+    <color name="nav_cockpit_pill_bg">#4003241F</color>
+
     <!-- Standard Colors -->
     <color name="transparent">#00000000</color>
     <color name="black">#FF000000</color>

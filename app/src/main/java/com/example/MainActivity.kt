@@ -385,6 +385,13 @@ class MainActivity : AppCompatActivity() {
         binding.heroVioletHeader.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
             updateBottomSheetGeometry()
         }
+        binding.cardRoutePreviewContainer.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            val currentSlide = when (sheetBehavior.state) {
+                BottomSheetBehavior.STATE_COLLAPSED -> 0f
+                else -> 1f
+            }
+            updateChromeForSlideOffset(currentSlide)
+        }
     }
 
     override fun onStart() {
@@ -475,6 +482,11 @@ class MainActivity : AppCompatActivity() {
             blurTarget = binding.blurTargetMain,
             glassBackgroundRes = R.drawable.glass_sheet,
             fallbackBackgroundRes = R.drawable.glass_sheet_fallback
+        )
+        binding.cardRoutePreviewContainer.setupLiquidGlass(
+            blurTarget = binding.blurTargetMain,
+            glassBackgroundRes = R.drawable.glass_card,
+            fallbackBackgroundRes = R.drawable.glass_card_fallback
         )
         renderHeroPoiFilterChips()
         renderFullMapQuickDockStates(viewModel.uiState.value)
@@ -629,13 +641,19 @@ class MainActivity : AppCompatActivity() {
 
         computedHalfSlideOffset = 1f
 
+        val targetDockBaseBottom = ((98f * density).toInt() + sysBottomInset)
+            .coerceAtLeast(targetPeekHeight + (8f * density).toInt())
         val stackParams = binding.stackQuickFavMapButtons.layoutParams as
             androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams
-        val targetStackBottom = ((98f * density).toInt() + sysBottomInset)
-            .coerceAtLeast(targetPeekHeight + (8f * density).toInt())
-        if (stackParams.bottomMargin != targetStackBottom) {
-            stackParams.bottomMargin = targetStackBottom
+        if (stackParams.bottomMargin != targetDockBaseBottom) {
+            stackParams.bottomMargin = targetDockBaseBottom
             binding.stackQuickFavMapButtons.layoutParams = stackParams
+        }
+        val previewParams = binding.cardRoutePreviewContainer.layoutParams as
+            androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams
+        if (previewParams.bottomMargin != targetDockBaseBottom) {
+            previewParams.bottomMargin = targetDockBaseBottom
+            binding.cardRoutePreviewContainer.layoutParams = previewParams
         }
 
         val currentSlide = when (sheetBehavior.state) {
@@ -718,7 +736,23 @@ class MainActivity : AppCompatActivity() {
             binding.pillLiveRadar.visibility = pillVis
         }
 
-        // Dynamic staggered slide-in for the Full Map quick dock (My Location -> Work -> Home)
+        // Detached Route Preview Card: floats cleanly above the dock only in Full-Map Mode
+        val isPreviewActive = binding.layoutRoutePreviewBar.visibility == View.VISIBLE
+        val showFloatingPreview = isPreviewActive && dockInteractive
+        binding.cardRoutePreviewContainer.visibility =
+            if (showFloatingPreview) View.VISIBLE else View.GONE
+        binding.cardRoutePreviewContainer.alpha = if (showFloatingPreview) fullMapQuickAlpha else 0f
+        binding.cardRoutePreviewContainer.translationY =
+            if (showFloatingPreview) (1f - fullMapQuickAlpha) * (24f * density) else 0f
+
+        // Dynamic staggered slide-in for the Full Map quick dock, shifted cleanly above Route Preview when visible
+        val previewHeightPx = if (isPreviewActive) {
+            (binding.cardRoutePreviewContainer.height.takeIf { it > 0 } ?: (96f * density).toInt()) +
+                (10f * density).toInt()
+        } else {
+            0
+        }
+        binding.stackQuickFavMapButtons.translationY = -previewHeightPx.toFloat()
         val dockVis = if (dockInteractive) View.VISIBLE else View.INVISIBLE
         if (binding.stackQuickFavMapButtons.visibility != dockVis) {
             binding.stackQuickFavMapButtons.visibility = dockVis
@@ -835,6 +869,29 @@ class MainActivity : AppCompatActivity() {
                     return@addOnMapClickListener false
                 }
                 val screenPt = map.projection.toScreenLocation(point)
+                val etaFeatures = map.queryRenderedFeatures(screenPt, HERO_ROUTE_ETA_BUBBLES_SYMBOL_ID)
+                val tappedRouteIdx = etaFeatures.firstOrNull()?.getNumberProperty("routeIndex")?.toInt()
+                if (tappedRouteIdx != null && tappedRouteIdx in previewRoutes.indices) {
+                    selectedPreviewRouteIndex = tappedRouteIdx
+                    renderAlternativeRouteChips()
+                    val targetAlarm = when (selectedQuickNavCategory) {
+                        FavoriteCategory.HOME -> viewModel.uiState.value.homeFavorite
+                        FavoriteCategory.WORK -> viewModel.uiState.value.workFavorite
+                        else -> null
+                    }
+                    if (targetAlarm != null) {
+                        val chosen = previewRoutes[tappedRouteIdx]
+                        val etaStr = NavigationAssistCalculator.formatEtaCompact(
+                            context = this,
+                            etaSeconds = chosen.totalDurationSeconds.toLong(),
+                            isLiveSpeed = false
+                        )
+                        val distStr = DistanceFormatter.formatCompactDistance(chosen.totalDistanceMeters.toFloat())
+                        binding.tvWhereToSubtitle.text = "$distStr · $etaStr"
+                        renderPreviewRoutesOnHeroMap(null, null, targetAlarm, fitBounds = true)
+                    }
+                    return@addOnMapClickListener true
+                }
                 val alertFeatures = map.queryRenderedFeatures(screenPt, HERO_ROAD_ALERTS_SYMBOL_ID)
                 val alertId = alertFeatures.firstOrNull()?.getNumberProperty("alertId")?.toLong()
                 if (alertId != null && alertId > 0L) {
@@ -1652,9 +1709,10 @@ class MainActivity : AppCompatActivity() {
 
     private fun renderQuickRecentTile(state: DashboardUiState) {
         val latestTrip = state.recentTrips.firstOrNull()
-        val inkColor = ContextCompat.getColor(this, R.color.text_on_white_card)
+        val inkColor = ContextCompat.getColor(this, R.color.home_option_text_primary)
+        val badgeInkColor = ContextCompat.getColor(this, R.color.text_on_accent)
         val cyanAccent = ContextCompat.getColor(this, R.color.accent_cyan)
-        val subInkColor = ContextCompat.getColor(this, R.color.text_sub_white_card)
+        val subInkColor = ContextCompat.getColor(this, R.color.home_option_text_secondary)
 
         binding.cardPinNewAlarm.setBackgroundResource(R.drawable.bg_card_white_amber_selected)
         binding.ivQuickRecentIcon.background = null
@@ -1682,7 +1740,7 @@ class MainActivity : AppCompatActivity() {
             binding.tvQuickRecentSub.setTextColor(cyanAccent)
             binding.tvQuickRecentBadge.visibility = View.VISIBLE
             binding.tvQuickRecentBadge.setBackgroundResource(R.drawable.bg_badge_amber)
-            binding.tvQuickRecentBadge.setTextColor(inkColor)
+            binding.tvQuickRecentBadge.setTextColor(badgeInkColor)
             binding.tvQuickRecentBadge.text =
                 DistanceFormatter.formatCompactDistance(latestTrip.radiusMeters.toFloat())
             binding.tvPinNewCta.setText(R.string.carousel_cta_rearm)
@@ -1751,7 +1809,7 @@ class MainActivity : AppCompatActivity() {
             if (isHighlighted) R.drawable.bg_card_white_amber_selected else R.drawable.bg_card_white_option
         )
         val cyanAccent = ContextCompat.getColor(this, R.color.accent_cyan)
-        val subInkColor = ContextCompat.getColor(this, R.color.text_sub_white_card)
+        val subInkColor = ContextCompat.getColor(this, R.color.home_option_text_secondary)
 
         if (favorite == null) {
             statusView.setText(R.string.fav_tap_to_pin)
@@ -1934,6 +1992,7 @@ class MainActivity : AppCompatActivity() {
             binding.chipWhereToMap.visibility = View.VISIBLE
             binding.layoutWhereToNavActions.visibility = View.GONE
             binding.layoutRoutePreviewBar.visibility = View.GONE
+            binding.cardRoutePreviewContainer.visibility = View.GONE
             binding.progressRoutePreview.visibility = View.GONE
             binding.scrollAltRoutes.visibility = View.GONE
             binding.btnWhereTo.setOnClickListener { openMapPicker() }
@@ -1941,6 +2000,11 @@ class MainActivity : AppCompatActivity() {
             binding.tvPrimaryAmberCta.setText(R.string.cta_pin_wake_location)
             binding.btnPrimaryAmberCta.contentDescription = getString(R.string.cta_pin_wake_location)
             binding.btnPrimaryAmberCta.setOnClickListener { openMapPicker() }
+            val currentSlide = when (sheetBehavior.state) {
+                BottomSheetBehavior.STATE_COLLAPSED -> 0f
+                else -> 1f
+            }
+            updateChromeForSlideOffset(currentSlide)
             return
         }
 
@@ -1968,6 +2032,11 @@ class MainActivity : AppCompatActivity() {
         binding.chipWhereToMap.visibility = View.GONE
         binding.layoutWhereToNavActions.visibility = View.VISIBLE
         binding.layoutRoutePreviewBar.visibility = View.VISIBLE
+        val currentSlide = when (sheetBehavior.state) {
+            BottomSheetBehavior.STATE_COLLAPSED -> 0f
+            else -> 1f
+        }
+        updateChromeForSlideOffset(currentSlide)
         renderPreviewProfilePills()
         renderPreviewStopoverPill()
 
@@ -2273,6 +2342,14 @@ class MainActivity : AppCompatActivity() {
             waypoints = emptyList(),
             isDark = isDark
         )
+        MapStyleHelper.ensureRouteEtaBubblesLayer(
+            context = this,
+            style = style,
+            sourceId = HERO_ROUTE_ETA_BUBBLES_SOURCE_ID,
+            symbolLayerId = HERO_ROUTE_ETA_BUBBLES_SYMBOL_ID,
+            bubbles = emptyList(),
+            isDark = isDark
+        )
     }
 
     private fun renderPreviewRoutesOnHeroMap(
@@ -2322,6 +2399,36 @@ class MainActivity : AppCompatActivity() {
             isDark = isDark
         )
 
+        val etaBubbles = previewRoutes.mapIndexedNotNull { idx, r ->
+            if (r.points.size < 2 || r.isOfflineDirectFallback) return@mapIndexedNotNull null
+            val fraction = when {
+                idx == selectedPreviewRouteIndex -> 0.50f
+                idx % 2 == 0 -> 0.36f
+                else -> 0.64f
+            }
+            val ptIdx = ((r.points.size - 1) * fraction).toInt().coerceIn(0, r.points.lastIndex)
+            val navPt = r.points[ptIdx]
+            val etaStr = NavigationAssistCalculator.formatEtaCompact(
+                context = this,
+                etaSeconds = r.totalDurationSeconds.toLong(),
+                isLiveSpeed = false
+            )
+            MapStyleHelper.RouteEtaBubble(
+                routeIndex = idx,
+                point = Point.fromLngLat(navPt.longitude, navPt.latitude),
+                label = etaStr,
+                isSelected = idx == selectedPreviewRouteIndex
+            )
+        }
+        MapStyleHelper.ensureRouteEtaBubblesLayer(
+            context = this,
+            style = style,
+            sourceId = HERO_ROUTE_ETA_BUBBLES_SOURCE_ID,
+            symbolLayerId = HERO_ROUTE_ETA_BUBBLES_SYMBOL_ID,
+            bubbles = etaBubbles,
+            isDark = isDark
+        )
+
         val waypoints = listOfNotNull(previewWaypoint)
         MapStyleHelper.ensureWaypointMarkersLayer(
             context = this,
@@ -2338,9 +2445,14 @@ class MainActivity : AppCompatActivity() {
         if (fitBounds && routePoints.size >= 2 && fitKey != lastFittedRouteKey && !hasUserPannedHeroMap) {
             lastFittedRouteKey = fitKey
             val density = resources.displayMetrics.density
-            val topPad = (binding.heroVioletHeader.bottom.takeIf { it > 0 } ?: (220f * density).toInt()) +
-                (28f * density).toInt()
-            val bottomPad = (sheetBehavior.peekHeight + (48f * density).toInt())
+            val topPad = (binding.heroVioletHeader.bottom.takeIf { it > 0 } ?: (210f * density).toInt()) +
+                (34f * density).toInt()
+            val previewExtra = if (binding.layoutRoutePreviewBar.visibility == View.VISIBLE) {
+                binding.cardRoutePreviewContainer.height.takeIf { it > 0 } ?: (104f * density).toInt()
+            } else {
+                0
+            }
+            val bottomPad = (sheetBehavior.peekHeight + previewExtra + (48f * density).toInt())
             MapStyleHelper.fitCameraToPoints(
                 map = map,
                 points = routePoints,
@@ -3097,6 +3209,8 @@ class MainActivity : AppCompatActivity() {
         private const val HERO_NAV_ROUTE_LINE_ID = "pinwake-hero-nav-route-line"
         private const val HERO_ALT_ROUTES_SOURCE_ID = "pinwake-hero-alt-routes-source"
         private const val HERO_ALT_ROUTES_LINE_ID = "pinwake-hero-alt-routes-line"
+        private const val HERO_ROUTE_ETA_BUBBLES_SOURCE_ID = "pinwake-hero-eta-bubbles-source"
+        private const val HERO_ROUTE_ETA_BUBBLES_SYMBOL_ID = "pinwake-hero-eta-bubbles-symbol"
         private const val HERO_WAYPOINTS_SOURCE_ID = "pinwake-hero-waypoints-source"
         private const val HERO_WAYPOINTS_SYMBOL_ID = "pinwake-hero-waypoints-symbol"
         private const val HERO_ROAD_ALERTS_SOURCE_ID = "pinwake-hero-alerts-source"

@@ -2,12 +2,25 @@
 <ripple xmlns:android="http://schemas.android.com/apk/res/android"
     android:color="@color/ripple_glass_amber">
     <item>
-        <shape android:shape="rectangle">
-            <solid android:color="@color/white" />
-            <stroke
-                android:width="2.5dp"
-                android:color="@color/accent_amber" />
-            <corners android:radius="22dp" />
-        </shape>
+        <layer-list>
+            <item>
+                <shape android:shape="rectangle">
+                    <solid android:color="@color/home_option_card_selected_bg" />
+                    <stroke
+                        android:width="2dp"
+                        android:color="@color/accent_amber" />
+                    <corners android:radius="22dp" />
+                </shape>
+            </item>
+            <item android:bottom="44dp">
+                <shape android:shape="rectangle">
+                    <gradient
+                        android:angle="270"
+                        android:endColor="#00FFC629"
+                        android:startColor="#1EFFC629" />
+                    <corners android:radius="22dp" />
+                </shape>
+            </item>
+        </layer-list>
     </item>
 </ripple>

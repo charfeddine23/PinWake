@@ -560,7 +560,7 @@ object MapStyleHelper {
         isDark: Boolean = true
     ) {
         if (!style.isFullyLoaded) return
-        val routeColorHex = if (isDark) "#FFC629" else "#D99B00"
+        val routeColorHex = if (isDark) "#38BDF8" else "#0284C7"
 
         val hasValidRoute = visible &&
             fromLat != null &&
@@ -645,8 +645,8 @@ object MapStyleHelper {
         isDark: Boolean = true
     ) {
         if (!style.isFullyLoaded) return
-        val casingColorHex = if (isDark) "#996D00" else "#B45309"
-        val lineColorHex = if (isDark) "#FFC629" else "#F59E0B"
+        val casingColorHex = if (isDark) "#0C4A6E" else "#075985"
+        val lineColorHex = if (isDark) "#38BDF8" else "#0284C7"
 
         val hasValidRoute = visible && points.size >= 2
         val collection = if (hasValidRoute) {
@@ -1341,29 +1341,239 @@ object MapStyleHelper {
         }
     }
 
+    data class RouteEtaBubble(
+        val routeIndex: Int,
+        val point: Point,
+        val label: String,
+        val isSelected: Boolean
+    )
+
+    /**
+     * Renders Google Maps / Waze style floating ETA time bubbles directly over active & alternative routes.
+     */
+    fun ensureRouteEtaBubblesLayer(
+        context: Context,
+        style: Style,
+        sourceId: String,
+        symbolLayerId: String,
+        bubbles: List<RouteEtaBubble>,
+        isDark: Boolean = true
+    ) {
+        if (!style.isFullyLoaded) return
+        val features = bubbles.map { b ->
+            val imageId = "pinwake-route-eta-${b.routeIndex}-${if (b.isSelected) "sel" else "alt"}-${b.label.hashCode()}"
+            if (style.getImage(imageId) == null) {
+                style.addImage(
+                    imageId,
+                    buildRouteEtaPillBitmap(
+                        context = context,
+                        label = b.label,
+                        isSelected = b.isSelected,
+                        isDark = isDark
+                    )
+                )
+            }
+            Feature.fromGeometry(b.point).apply {
+                addStringProperty("icon", imageId)
+                addNumberProperty("routeIndex", b.routeIndex)
+            }
+        }
+        val collection = FeatureCollection.fromFeatures(features)
+        val existingSource = style.getSourceAs<GeoJsonSource>(sourceId)
+        if (existingSource == null) {
+            style.addSource(GeoJsonSource(sourceId, collection))
+        } else {
+            existingSource.setGeoJson(collection)
+        }
+
+        val vis = PropertyFactory.visibility(if (features.isNotEmpty()) Property.VISIBLE else Property.NONE)
+        val existingLayer = style.getLayerAs<SymbolLayer>(symbolLayerId)
+        if (existingLayer != null) {
+            existingLayer.setProperties(
+                PropertyFactory.iconImage(Expression.get("icon")),
+                vis
+            )
+        } else {
+            style.addLayer(
+                SymbolLayer(symbolLayerId, sourceId).apply {
+                    setProperties(
+                        PropertyFactory.iconImage(Expression.get("icon")),
+                        PropertyFactory.iconAnchor(Property.ICON_ANCHOR_BOTTOM),
+                        PropertyFactory.iconAllowOverlap(true),
+                        PropertyFactory.iconIgnorePlacement(true),
+                        vis
+                    )
+                }
+            )
+        }
+    }
+
+    private fun buildRouteEtaPillBitmap(
+        context: Context,
+        label: String,
+        isSelected: Boolean,
+        isDark: Boolean
+    ): Bitmap {
+        val density = context.resources.displayMetrics.density.coerceAtLeast(1.5f)
+        val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = when {
+                isSelected -> Color.WHITE
+                isDark -> Color.parseColor("#E2E8F0")
+                else -> Color.parseColor("#1E293B")
+            }
+            textSize = 11.5f * density
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+            textAlign = Paint.Align.CENTER
+        }
+        val padH = 10f * density
+        val textW = textPaint.measureText(label)
+        val pillW = (textW + padH * 2f).coerceAtLeast(46f * density)
+        val pillH = 24f * density
+        val tailH = 5f * density
+        val shadowPad = 3f * density
+
+        val bmpW = (pillW + shadowPad * 2f).toInt()
+        val bmpH = (pillH + tailH + shadowPad * 2f).toInt()
+        val bitmap = Bitmap.createBitmap(bmpW, bmpH, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+
+        val rect = RectF(shadowPad, shadowPad, shadowPad + pillW, shadowPad + pillH)
+        val radius = pillH / 2f
+
+        val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.argb(85, 10, 14, 32)
+            style = Paint.Style.FILL
+        }
+        canvas.drawRoundRect(
+            RectF(rect.left, rect.top + 1.5f * density, rect.right, rect.bottom + 1.5f * density),
+            radius,
+            radius,
+            shadowPaint
+        )
+
+        val fillColor = when {
+            isSelected -> Color.parseColor("#0284C7")
+            isDark -> Color.parseColor("#2E3658")
+            else -> Color.WHITE
+        }
+        val strokeColor = when {
+            isSelected -> Color.parseColor("#7DD3FC")
+            isDark -> Color.parseColor("#64748B")
+            else -> Color.parseColor("#94A3B8")
+        }
+
+        val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = fillColor
+            style = Paint.Style.FILL
+        }
+        canvas.drawRoundRect(rect, radius, radius, bgPaint)
+
+        // Tiny pointer tail at bottom center
+        val cx = bmpW / 2f
+        val tailPath = Path().apply {
+            moveTo(cx - 4.5f * density, rect.bottom - 1f * density)
+            lineTo(cx, rect.bottom + tailH)
+            lineTo(cx + 4.5f * density, rect.bottom - 1f * density)
+            close()
+        }
+        canvas.drawPath(tailPath, bgPaint)
+
+        val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = strokeColor
+            style = Paint.Style.STROKE
+            strokeWidth = 1.4f * density
+        }
+        canvas.drawRoundRect(rect, radius, radius, strokePaint)
+
+        val fm = textPaint.fontMetrics
+        val textY = rect.centerY() - (fm.ascent + fm.descent) / 2f
+        canvas.drawText(label, cx, textY, textPaint)
+        return bitmap
+    }
+
     private fun registerAlertMarkerImages(context: Context, style: Style) {
         val specs = listOf(
             Triple(MARKER_ALERT_TRAFFIC, R.drawable.ic_traffic, Color.parseColor("#F97316")),
-            Triple(MARKER_ALERT_POLICE, R.drawable.ic_shield_police, Color.parseColor("#3B82F6")),
+            Triple(MARKER_ALERT_POLICE, R.drawable.ic_shield_police, Color.parseColor("#2563EB")),
             Triple(MARKER_ALERT_ACCIDENT, R.drawable.ic_warning_amber, Color.parseColor("#EF4444")),
             Triple(MARKER_ALERT_ROADWORK, R.drawable.ic_construction, Color.parseColor("#F59E0B")),
-            Triple(MARKER_ALERT_HAZARD, R.drawable.ic_warning_amber, Color.parseColor("#A855F7"))
+            Triple(MARKER_ALERT_HAZARD, R.drawable.ic_warning_amber, Color.parseColor("#9333EA"))
         )
         specs.forEach { (id, drawableRes, fillColor) ->
             if (style.getImage(id) == null) {
                 style.addImage(
                     id,
-                    buildCircularBadgeBitmap(
+                    buildWazeAlertPinBitmap(
                         context = context,
                         drawableRes = drawableRes,
-                        fillColor = fillColor,
-                        iconTint = Color.WHITE,
-                        strokeColor = Color.WHITE,
-                        sizeDp = 36f
+                        fillColor = fillColor
                     )
                 )
             }
         }
+    }
+
+    private fun buildWazeAlertPinBitmap(
+        context: Context,
+        drawableRes: Int,
+        fillColor: Int
+    ): Bitmap {
+        val density = context.resources.displayMetrics.density.coerceAtLeast(1.5f)
+        val sizePx = (44f * density).toInt()
+        val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val cx = sizePx / 2f
+        val cy = sizePx * 0.44f
+        val radius = sizePx * 0.34f
+
+        // Soft ambient colored glow halo matching Waze pin identity
+        val auraPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = fillColor
+            alpha = 58
+            style = Paint.Style.FILL
+        }
+        canvas.drawCircle(cx, cy, radius + 4.5f * density, auraPaint)
+
+        // Drop pointer tail
+        val pointerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            style = Paint.Style.FILL
+        }
+        val pointerPath = Path().apply {
+            moveTo(cx - radius * 0.52f, cy + radius * 0.55f)
+            lineTo(cx, cy + radius + 5.5f * density)
+            lineTo(cx + radius * 0.52f, cy + radius * 0.55f)
+            close()
+        }
+        canvas.drawPath(pointerPath, pointerPaint)
+
+        val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = fillColor
+            style = Paint.Style.FILL
+        }
+        canvas.drawCircle(cx, cy, radius, bgPaint)
+
+        val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            style = Paint.Style.STROKE
+            strokeWidth = 2.1f * density
+        }
+        canvas.drawCircle(cx, cy, radius - 0.6f * density, ringPaint)
+
+        val drawable = ContextCompat.getDrawable(context, drawableRes)
+        if (drawable != null) {
+            val wrapped = DrawableCompat.wrap(drawable).mutate()
+            DrawableCompat.setTint(wrapped, Color.WHITE)
+            val iconHalf = (radius * 0.56f).toInt()
+            wrapped.setBounds(
+                cx.toInt() - iconHalf,
+                cy.toInt() - iconHalf,
+                cx.toInt() + iconHalf,
+                cy.toInt() + iconHalf
+            )
+            wrapped.draw(canvas)
+        }
+        return bitmap
     }
 
     private fun buildCircularBadgeBitmap(

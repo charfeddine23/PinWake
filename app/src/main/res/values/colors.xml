@@ -149,6 +149,19 @@
     <color name="geofence_fill">#24F5B400</color>
     <color name="geofence_stroke">#CCF5B400</color>
 
+    <!-- Adaptive Home Option Cards (Day: Crisp White Ink) -->
+    <color name="home_option_card_bg">#FFFFFF</color>
+    <color name="home_option_card_selected_bg">#FFFFFF</color>
+    <color name="home_option_card_stroke">#1A181B2C</color>
+    <color name="home_option_text_primary">#181B2C</color>
+    <color name="home_option_text_secondary">#596280</color>
+
+    <!-- High-Contrast Driving Cockpit Turn Banner (Google Maps Inspired) -->
+    <color name="nav_cockpit_start">#F20D6E59</color>
+    <color name="nav_cockpit_end">#F5084C42</color>
+    <color name="nav_cockpit_stroke">#6634D399</color>
+    <color name="nav_cockpit_pill_bg">#33042F2E</color>
+
     <!-- Standard Colors -->
     <color name="transparent">#00000000</color>
     <color name="black">#FF000000</color>
