@@ -34,7 +34,10 @@ data class MapPickerUiState(
     val selectedCategory: FavoriteCategory = FavoriteCategory.NONE,
     val vibrateEnabled: Boolean = true,
     val ringtoneUri: String? = null,
-    val ringtoneTitle: String? = null
+    val ringtoneTitle: String? = null,
+    val activePoiCategoryKey: String? = null,
+    val poiMarkers: List<NominatimPlaceDto> = emptyList(),
+    val isSearchingPoi: Boolean = false
 )
 
 @OptIn(FlowPreview::class)
@@ -131,6 +134,43 @@ class MapPickerViewModel(
         _uiState.value = _uiState.value.copy(
             isSearching = false,
             searchResults = emptyList()
+        )
+    }
+
+    fun searchNearbyPoi(
+        categoryKey: String,
+        query: String,
+        centerLat: Double,
+        centerLon: Double,
+        languageCode: String,
+        onComplete: (count: Int) -> Unit = {}
+    ) {
+        if (_uiState.value.activePoiCategoryKey == categoryKey) {
+            clearPoiMarkers()
+            onComplete(-1)
+            return
+        }
+        _uiState.value = _uiState.value.copy(
+            activePoiCategoryKey = categoryKey,
+            isSearchingPoi = true,
+            poiMarkers = emptyList()
+        )
+        viewModelScope.launch {
+            val result = repository.searchNearbyPoi(query, centerLat, centerLon, languageCode)
+            val list = result.getOrDefault(emptyList())
+            _uiState.value = _uiState.value.copy(
+                isSearchingPoi = false,
+                poiMarkers = list
+            )
+            onComplete(list.size)
+        }
+    }
+
+    fun clearPoiMarkers() {
+        _uiState.value = _uiState.value.copy(
+            activePoiCategoryKey = null,
+            poiMarkers = emptyList(),
+            isSearchingPoi = false
         )
     }
 

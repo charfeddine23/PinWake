@@ -21,7 +21,9 @@ interface NominatimApiService {
         @Query("format") format: String = "jsonv2",
         @Query("addressdetails") addressDetails: Int = 1,
         @Query("limit") limit: Int = 8,
-        @Query("accept-language") acceptLanguage: String = "en"
+        @Query("accept-language") acceptLanguage: String = "en",
+        @Query("viewbox") viewbox: String? = null,
+        @Query("bounded") bounded: Int? = null
     ): List<NominatimPlaceDto>
 
     @GET("reverse")

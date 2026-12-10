@@ -12,10 +12,13 @@ import androidx.core.graphics.drawable.DrawableCompat
 import com.example.R
 import com.example.data.local.entity.FavoriteCategory
 import com.example.data.local.entity.GeoAlarmEntity
+import com.example.data.local.entity.RoadAlertEntity
+import com.example.data.local.entity.RoadAlertType
 import com.example.data.remote.dto.NominatimPlaceDto
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
@@ -1017,9 +1020,412 @@ object MapStyleHelper {
         }
     }
 
+    /**
+     * Renders up to 2 alternative route polylines in muted slate below the active route.
+     */
+    fun ensureAlternativeRoutesLayer(
+        style: Style,
+        sourceId: String,
+        lineLayerId: String,
+        alternativePolylines: List<List<Point>>,
+        belowLayerId: String? = null,
+        isDark: Boolean = true
+    ) {
+        if (!style.isFullyLoaded) return
+        val altColorHex = if (isDark) "#64748B" else "#94A3B8"
+        val validLines = alternativePolylines.filter { it.size >= 2 }
+        val features = validLines.mapIndexed { idx, pts ->
+            Feature.fromGeometry(LineString.fromLngLats(pts)).apply {
+                addNumberProperty("altIndex", idx)
+            }
+        }
+        val collection = FeatureCollection.fromFeatures(features)
+        val existingSource = style.getSourceAs<GeoJsonSource>(sourceId)
+        if (existingSource == null) {
+            style.addSource(GeoJsonSource(sourceId, collection))
+        } else {
+            existingSource.setGeoJson(collection)
+        }
+
+        val visibilityProp = PropertyFactory.visibility(
+            if (features.isNotEmpty()) Property.VISIBLE else Property.NONE
+        )
+        val existingLine = style.getLayerAs<LineLayer>(lineLayerId)
+        if (existingLine != null) {
+            existingLine.setProperties(
+                visibilityProp,
+                PropertyFactory.lineColor(altColorHex),
+                PropertyFactory.lineOpacity(if (features.isNotEmpty()) 0.72f else 0f)
+            )
+            return
+        }
+
+        val layer = LineLayer(lineLayerId, sourceId).apply {
+            setProperties(
+                PropertyFactory.lineColor(altColorHex),
+                PropertyFactory.lineWidth(4.0f),
+                PropertyFactory.lineOpacity(if (features.isNotEmpty()) 0.72f else 0f),
+                PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
+                PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
+                visibilityProp
+            )
+        }
+        val anchorBelowId = belowLayerId?.takeIf { style.getLayer(it) != null }
+            ?: style.layers.firstOrNull {
+                it is SymbolLayer && !it.id.startsWith("pinwake-")
+            }?.id
+        if (anchorBelowId != null) {
+            style.addLayerBelow(layer, anchorBelowId)
+        } else {
+            style.addLayer(layer)
+        }
+    }
+
+    /**
+     * Renders interactive Waze-style road alerts on the map (TRAFFIC, POLICE, ACCIDENT, ROADWORK, HAZARD).
+     */
+    fun ensureRoadAlertsLayer(
+        context: Context,
+        style: Style,
+        sourceId: String,
+        symbolLayerId: String,
+        alerts: List<RoadAlertEntity>,
+        isDark: Boolean = true
+    ) {
+        if (!style.isFullyLoaded) return
+        registerAlertMarkerImages(context, style)
+
+        val features = alerts.map { alert ->
+            val iconId = when (alert.type) {
+                RoadAlertType.TRAFFIC -> MARKER_ALERT_TRAFFIC
+                RoadAlertType.POLICE -> MARKER_ALERT_POLICE
+                RoadAlertType.ACCIDENT -> MARKER_ALERT_ACCIDENT
+                RoadAlertType.ROADWORK -> MARKER_ALERT_ROADWORK
+                RoadAlertType.HAZARD -> MARKER_ALERT_HAZARD
+            }
+            Feature.fromGeometry(Point.fromLngLat(alert.longitude, alert.latitude)).apply {
+                addStringProperty("icon", iconId)
+                addStringProperty("alertType", alert.type.name)
+                addNumberProperty("alertId", alert.id)
+            }
+        }
+        val collection = FeatureCollection.fromFeatures(features)
+        val existingSource = style.getSourceAs<GeoJsonSource>(sourceId)
+        if (existingSource == null) {
+            style.addSource(GeoJsonSource(sourceId, collection))
+        } else {
+            existingSource.setGeoJson(collection)
+        }
+
+        val vis = PropertyFactory.visibility(if (features.isNotEmpty()) Property.VISIBLE else Property.NONE)
+        val existingLayer = style.getLayerAs<SymbolLayer>(symbolLayerId)
+        if (existingLayer != null) {
+            existingLayer.setProperties(vis)
+        } else {
+            style.addLayer(
+                SymbolLayer(symbolLayerId, sourceId).apply {
+                    setProperties(
+                        PropertyFactory.iconImage(Expression.get("icon")),
+                        PropertyFactory.iconAnchor(Property.ICON_ANCHOR_CENTER),
+                        PropertyFactory.iconAllowOverlap(true),
+                        PropertyFactory.iconIgnorePlacement(true),
+                        vis
+                    )
+                }
+            )
+        }
+    }
+
+    /**
+     * Renders clickable POI search markers on the map (Fuel, Restaurant, Mosque, Parking, Pharmacy, Hospital).
+     */
+    fun ensurePoiMarkersLayer(
+        context: Context,
+        style: Style,
+        sourceId: String,
+        symbolLayerId: String,
+        pois: List<NominatimPlaceDto>,
+        iconRes: Int,
+        categoryKey: String,
+        isDark: Boolean = true
+    ) {
+        if (!style.isFullyLoaded) return
+        val imgId = "pinwake-poi-${categoryKey.ifBlank { "default" }}"
+        if (style.getImage(imgId) == null) {
+            val accentColor = when (categoryKey) {
+                "fuel" -> Color.parseColor("#F59E0B")
+                "restaurant" -> Color.parseColor("#F97316")
+                "mosque" -> Color.parseColor("#10B981")
+                "parking" -> Color.parseColor("#3B82F6")
+                "pharmacy", "hospital" -> Color.parseColor("#EF4444")
+                else -> Color.parseColor("#5CE1E6")
+            }
+            style.addImage(
+                imgId,
+                buildCircularBadgeBitmap(
+                    context = context,
+                    drawableRes = iconRes,
+                    fillColor = accentColor,
+                    iconTint = Color.WHITE,
+                    strokeColor = Color.WHITE,
+                    sizeDp = 34f
+                )
+            )
+        }
+
+        val features = pois.mapIndexed { idx, poi ->
+            Feature.fromGeometry(Point.fromLngLat(poi.longitudeDouble(), poi.latitudeDouble())).apply {
+                addStringProperty("icon", imgId)
+                addStringProperty("label", poi.shortTitle())
+                addNumberProperty("poiIndex", idx)
+            }
+        }
+        val collection = FeatureCollection.fromFeatures(features)
+        val existingSource = style.getSourceAs<GeoJsonSource>(sourceId)
+        if (existingSource == null) {
+            style.addSource(GeoJsonSource(sourceId, collection))
+        } else {
+            existingSource.setGeoJson(collection)
+        }
+
+        val vis = PropertyFactory.visibility(if (features.isNotEmpty()) Property.VISIBLE else Property.NONE)
+        val existingLayer = style.getLayerAs<SymbolLayer>(symbolLayerId)
+        if (existingLayer != null) {
+            existingLayer.setProperties(
+                PropertyFactory.iconImage(Expression.get("icon")),
+                vis
+            )
+        } else {
+            style.addLayer(
+                SymbolLayer(symbolLayerId, sourceId).apply {
+                    setProperties(
+                        PropertyFactory.iconImage(Expression.get("icon")),
+                        PropertyFactory.iconAnchor(Property.ICON_ANCHOR_CENTER),
+                        PropertyFactory.iconAllowOverlap(true),
+                        PropertyFactory.iconIgnorePlacement(true),
+                        vis
+                    )
+                }
+            )
+        }
+
+        val labelLayerId = "$symbolLayerId-labels"
+        val textColor = if (isDark) "#F8FAFC" else "#181B2C"
+        val haloColor = if (isDark) "#191D3A" else "#FFFFFF"
+        val fontStack = resolveStyleFontStack(style)
+        val existingLabel = style.getLayerAs<SymbolLayer>(labelLayerId)
+        if (existingLabel != null) {
+            existingLabel.setProperties(
+                PropertyFactory.textColor(textColor),
+                PropertyFactory.textHaloColor(haloColor),
+                vis
+            )
+        } else {
+            style.addLayer(
+                SymbolLayer(labelLayerId, sourceId).apply {
+                    setProperties(
+                        PropertyFactory.textField(Expression.get("label")),
+                        PropertyFactory.textFont(fontStack),
+                        PropertyFactory.textAnchor(Property.TEXT_ANCHOR_TOP),
+                        PropertyFactory.textOffset(arrayOf(0f, 1.3f)),
+                        PropertyFactory.textSize(11f),
+                        PropertyFactory.textColor(textColor),
+                        PropertyFactory.textHaloColor(haloColor),
+                        PropertyFactory.textHaloWidth(1.6f),
+                        PropertyFactory.textOptional(true),
+                        vis
+                    )
+                }
+            )
+        }
+    }
+
+    /**
+     * Renders intermediate route stopovers as high-contrast numbered pins on the map.
+     */
+    fun ensureWaypointMarkersLayer(
+        context: Context,
+        style: Style,
+        sourceId: String,
+        symbolLayerId: String,
+        waypoints: List<NavWaypoint>,
+        isDark: Boolean = true
+    ) {
+        if (!style.isFullyLoaded) return
+        if (style.getImage(MARKER_WAYPOINT_STOP) == null) {
+            style.addImage(
+                MARKER_WAYPOINT_STOP,
+                buildCircularBadgeBitmap(
+                    context = context,
+                    drawableRes = R.drawable.ic_add_stop,
+                    fillColor = Color.parseColor("#3B82F6"),
+                    iconTint = Color.WHITE,
+                    strokeColor = Color.WHITE,
+                    sizeDp = 32f
+                )
+            )
+        }
+
+        val features = waypoints.mapIndexed { idx, wp ->
+            Feature.fromGeometry(Point.fromLngLat(wp.longitude, wp.latitude)).apply {
+                addStringProperty("icon", MARKER_WAYPOINT_STOP)
+                addStringProperty("label", wp.label.ifBlank { "${idx + 1}" })
+            }
+        }
+        val collection = FeatureCollection.fromFeatures(features)
+        val existingSource = style.getSourceAs<GeoJsonSource>(sourceId)
+        if (existingSource == null) {
+            style.addSource(GeoJsonSource(sourceId, collection))
+        } else {
+            existingSource.setGeoJson(collection)
+        }
+
+        val vis = PropertyFactory.visibility(if (features.isNotEmpty()) Property.VISIBLE else Property.NONE)
+        val existingLayer = style.getLayerAs<SymbolLayer>(symbolLayerId)
+        if (existingLayer != null) {
+            existingLayer.setProperties(vis)
+        } else {
+            style.addLayer(
+                SymbolLayer(symbolLayerId, sourceId).apply {
+                    setProperties(
+                        PropertyFactory.iconImage(Expression.get("icon")),
+                        PropertyFactory.iconAnchor(Property.ICON_ANCHOR_CENTER),
+                        PropertyFactory.iconAllowOverlap(true),
+                        PropertyFactory.iconIgnorePlacement(true),
+                        vis
+                    )
+                }
+            )
+        }
+    }
+
+    /**
+     * Fits the map camera cleanly around a polyline or list of coordinates with padding.
+     */
+    fun fitCameraToPoints(
+        map: MapLibreMap,
+        points: List<NavPoint>,
+        paddingLeft: Int = 72,
+        paddingTop: Int = 220,
+        paddingRight: Int = 72,
+        paddingBottom: Int = 260,
+        animate: Boolean = true
+    ) {
+        if (points.isEmpty()) return
+        if (points.size == 1) {
+            animateCameraSmooth(map, points[0].latitude, points[0].longitude, zoom = 15.2, durationMs = if (animate) 650 else 0)
+            return
+        }
+        val lats = points.map { it.latitude }
+        val lons = points.map { it.longitude }
+        val latSpan = (lats.maxOrNull() ?: 0.0) - (lats.minOrNull() ?: 0.0)
+        val lonSpan = (lons.maxOrNull() ?: 0.0) - (lons.minOrNull() ?: 0.0)
+        if (latSpan < 0.0005 && lonSpan < 0.0005) {
+            animateCameraSmooth(map, points.first().latitude, points.first().longitude, zoom = 15.5, durationMs = if (animate) 650 else 0)
+            return
+        }
+        val builder = LatLngBounds.Builder()
+        points.forEach { builder.include(LatLng(it.latitude, it.longitude)) }
+        val bounds = builder.build()
+        val update = CameraUpdateFactory.newLatLngBounds(
+            bounds,
+            paddingLeft,
+            paddingTop,
+            paddingRight,
+            paddingBottom
+        )
+        if (animate) {
+            map.animateCamera(update, 700)
+        } else {
+            map.moveCamera(update)
+        }
+    }
+
+    private fun registerAlertMarkerImages(context: Context, style: Style) {
+        val specs = listOf(
+            Triple(MARKER_ALERT_TRAFFIC, R.drawable.ic_traffic, Color.parseColor("#F97316")),
+            Triple(MARKER_ALERT_POLICE, R.drawable.ic_shield_police, Color.parseColor("#3B82F6")),
+            Triple(MARKER_ALERT_ACCIDENT, R.drawable.ic_warning_amber, Color.parseColor("#EF4444")),
+            Triple(MARKER_ALERT_ROADWORK, R.drawable.ic_construction, Color.parseColor("#F59E0B")),
+            Triple(MARKER_ALERT_HAZARD, R.drawable.ic_warning_amber, Color.parseColor("#A855F7"))
+        )
+        specs.forEach { (id, drawableRes, fillColor) ->
+            if (style.getImage(id) == null) {
+                style.addImage(
+                    id,
+                    buildCircularBadgeBitmap(
+                        context = context,
+                        drawableRes = drawableRes,
+                        fillColor = fillColor,
+                        iconTint = Color.WHITE,
+                        strokeColor = Color.WHITE,
+                        sizeDp = 36f
+                    )
+                )
+            }
+        }
+    }
+
+    private fun buildCircularBadgeBitmap(
+        context: Context,
+        drawableRes: Int,
+        fillColor: Int,
+        iconTint: Int,
+        strokeColor: Int,
+        sizeDp: Float
+    ): Bitmap {
+        val density = context.resources.displayMetrics.density.coerceAtLeast(1.5f)
+        val sizePx = (sizeDp * density).toInt()
+        val bitmap = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val cx = sizePx / 2f
+        val cy = sizePx / 2f
+        val radius = (sizePx * 0.42f)
+
+        val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.argb(90, 10, 12, 28)
+            style = Paint.Style.FILL
+        }
+        canvas.drawCircle(cx, cy + 1.5f * density, radius + 0.5f * density, shadowPaint)
+
+        val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = fillColor
+            style = Paint.Style.FILL
+        }
+        canvas.drawCircle(cx, cy, radius, bgPaint)
+
+        val ringPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = strokeColor
+            style = Paint.Style.STROKE
+            strokeWidth = 1.8f * density
+        }
+        canvas.drawCircle(cx, cy, radius - 0.8f * density, ringPaint)
+
+        val drawable = ContextCompat.getDrawable(context, drawableRes)
+        if (drawable != null) {
+            val wrapped = DrawableCompat.wrap(drawable).mutate()
+            DrawableCompat.setTint(wrapped, iconTint)
+            val iconHalf = (radius * 0.55f).toInt()
+            wrapped.setBounds(
+                cx.toInt() - iconHalf,
+                cy.toInt() - iconHalf,
+                cx.toInt() + iconHalf,
+                cy.toInt() + iconHalf
+            )
+            wrapped.draw(canvas)
+        }
+        return bitmap
+    }
+
     private const val MARKER_IMAGE_HOME = "pinwake-marker-home"
     private const val MARKER_IMAGE_WORK = "pinwake-marker-work"
     private const val MARKER_IMAGE_STATION = "pinwake-marker-station"
     private const val MARKER_IMAGE_CUSTOM = "pinwake-marker-custom"
     private const val MARKER_IMAGE_ALARM = "pinwake-marker-alarm"
+    private const val MARKER_ALERT_TRAFFIC = "pinwake-alert-traffic"
+    private const val MARKER_ALERT_POLICE = "pinwake-alert-police"
+    private const val MARKER_ALERT_ACCIDENT = "pinwake-alert-accident"
+    private const val MARKER_ALERT_ROADWORK = "pinwake-alert-roadwork"
+    private const val MARKER_ALERT_HAZARD = "pinwake-alert-hazard"
+    private const val MARKER_WAYPOINT_STOP = "pinwake-waypoint-stop"
 }

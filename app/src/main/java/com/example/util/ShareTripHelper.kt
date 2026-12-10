@@ -46,6 +46,33 @@ object ShareTripHelper {
         }
     }
 
+    fun buildLiveEtaShareText(
+        context: Context,
+        destinationTitle: String,
+        destLatitude: Double,
+        destLongitude: Double,
+        remainingDistanceMeters: Float,
+        etaText: String,
+        arrivalClockText: String
+    ): String {
+        val mapUrl = String.format(
+            Locale.US,
+            "https://maps.google.com/?q=%.6f,%.6f",
+            destLatitude,
+            destLongitude
+        )
+        val safeTitle = destinationTitle.ifBlank { context.getString(R.string.app_name) }
+        val remainingText = DistanceFormatter.formatCompactDistance(remainingDistanceMeters)
+        return context.getString(
+            R.string.share_live_eta_template,
+            safeTitle,
+            etaText,
+            arrivalClockText,
+            remainingText,
+            mapUrl
+        )
+    }
+
     fun launchShareSheet(
         context: Context,
         text: String,

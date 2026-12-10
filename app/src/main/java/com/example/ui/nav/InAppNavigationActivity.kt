@@ -3,6 +3,7 @@ package com.example.ui.nav
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Color
 import android.location.Location
 import android.location.LocationListener
@@ -13,41 +14,53 @@ import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.constraintlayout.widget.ConstraintSet
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.PinWakeApplication
 import com.example.R
 import com.example.data.local.entity.FavoriteCategory
 import com.example.data.local.entity.GeoAlarmEntity
+import com.example.data.local.entity.RoadAlertEntity
+import com.example.data.local.entity.RoadAlertType
 import com.example.databinding.ActivityInAppNavigationBinding
 import com.example.service.PinWakeService
 import com.example.util.DistanceFormatter
 import com.example.util.GpsEnforcementHelper
 import com.example.util.InAppNavigationEngine
+import com.example.util.LaneDirection
 import com.example.util.ManeuverIconType
 import com.example.util.MapStyleHelper
+import com.example.util.NavLaneHint
+import com.example.util.NavPoint
 import com.example.util.NavProgressState
 import com.example.util.NavRoute
+import com.example.util.NavWaypoint
 import com.example.util.NavigationAssistCalculator
 import com.example.util.NavigationVoiceCoach
 import com.example.util.OpenFreeMapStyle
 import com.example.util.OpenFreeMapStyles
 import com.example.util.PermissionHelper
 import com.example.util.SafeMapLocationEngine
+import com.example.util.ShareTripHelper
 import com.example.util.ThemeManager
 import com.example.util.TransitionHelper
 import com.example.util.TravelProfile
 import com.example.util.setupLiquidGlass
-import com.example.util.updateLiquidGlassState
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.maplibre.android.MapLibre
@@ -87,15 +100,25 @@ class InAppNavigationActivity : AppCompatActivity() {
     private var linkedAlarm: GeoAlarmEntity? = null
 
     private var travelProfile: TravelProfile = TravelProfile.DRIVING
+    private var selectedRouteIndex: Int = 0
+    private var alternativeRoutes: List<NavRoute> = emptyList()
+    private var waypoints: List<NavWaypoint> = emptyList()
+    private var activeRoadAlerts: List<RoadAlertEntity> = emptyList()
     private var currentRoute: NavRoute? = null
+    private var lastProgressState: NavProgressState? = null
     private var latestUserLocation: Location? = null
     private var isFetchingRoute = false
     private var lastRouteFetchMs = 0L
     private var isCameraFollowing = true
+    private var isOverviewMode = false
     private var isStepsDrawerExpanded = false
     private val stepsAdapter = NavStepsAdapter()
+    private val announcedAlertIds = HashSet<Long>()
+    private var dismissedBannerAlertId: Long? = null
     private var sysTopInset = 0
     private var sysBottomInset = 0
+    private var sysLeftInset = 0
+    private var sysRightInset = 0
 
     private val locationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -143,15 +166,39 @@ class InAppNavigationActivity : AppCompatActivity() {
         alarmId = intent.getLongExtra(EXTRA_ALARM_ID, -1L)
         radiusMeters = intent.getIntExtra(EXTRA_RADIUS_METERS, 500).coerceIn(5, 5000)
 
+        val profileRaw = intent.getStringExtra(EXTRA_TRAVEL_PROFILE).orEmpty()
+        travelProfile = TravelProfile.entries.firstOrNull { it.name == profileRaw } ?: TravelProfile.DRIVING
+        selectedRouteIndex = intent.getIntExtra(EXTRA_SELECTED_ROUTE_INDEX, 0).coerceAtLeast(0)
+        val wpLats = intent.getDoubleArrayExtra(EXTRA_WAYPOINT_LATS)
+        val wpLons = intent.getDoubleArrayExtra(EXTRA_WAYPOINT_LONS)
+        val wpLabels = intent.getStringArrayListExtra(EXTRA_WAYPOINT_LABELS)
+        if (wpLats != null && wpLons != null) {
+            val count = minOf(wpLats.size, wpLons.size)
+            waypoints = (0 until count).map { i ->
+                NavWaypoint(
+                    latitude = wpLats[i],
+                    longitude = wpLons[i],
+                    label = wpLabels?.getOrNull(i).orEmpty()
+                )
+            }
+        }
+
         val resolvedDest = destLabel.ifBlank {
             getString(R.string.map_unknown_address, destLat, destLon)
         }
-        binding.tvNavDestTitle.text = getString(R.string.nav_hud_via_format, resolvedDest)
+        binding.tvNavDestTitle.text = if (waypoints.isNotEmpty()) {
+            val stopLabel = waypoints.first().label.ifBlank { getString(R.string.nav_stop_waypoint_chip, "1") }
+            getString(R.string.nav_via_stop_format, stopLabel, resolvedDest)
+        } else {
+            getString(R.string.nav_hud_via_format, resolvedDest)
+        }
 
         applyInsets()
+        applyHudOrientationLayout(resources.configuration)
         setupLiquidGlassUi()
         setupControls()
         loadLinkedAlarmIfAny()
+        observeRoadAlerts()
         setupMap()
 
         if (hasLocationPermission()) {
@@ -168,15 +215,22 @@ class InAppNavigationActivity : AppCompatActivity() {
             requestRoute(loc.latitude, loc.longitude, force = true)
         } ?: run {
             val fallbackRoute = InAppNavigationEngine.buildDirectFallbackRoute(
-                fromLat = destLat,
-                fromLon = destLon,
-                toLat = destLat,
-                toLon = destLon,
+                points = buildList {
+                    add(NavPoint(destLat, destLon))
+                    waypoints.forEach { add(NavPoint(it.latitude, it.longitude)) }
+                    add(NavPoint(destLat, destLon))
+                },
                 profile = travelProfile
             )
             currentRoute = fallbackRoute
             renderWaitingGpsState()
         }
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        applyHudOrientationLayout(newConfig)
+        ViewCompat.requestApplyInsets(binding.navRoot)
     }
 
     private fun applyInsets() {
@@ -188,14 +242,17 @@ class InAppNavigationActivity : AppCompatActivity() {
             val sysBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             sysTopInset = sysBars.top
             sysBottomInset = sysBars.bottom
+            sysLeftInset = sysBars.left
+            sysRightInset = sysBars.right
 
             val hudParams = binding.cardManeuverHud.layoutParams as
                 androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
             val targetTop = baseTopMargin + sysBars.top
-            if (hudParams.topMargin != targetTop) {
-                hudParams.topMargin = targetTop
-                binding.cardManeuverHud.layoutParams = hudParams
-            }
+            val sideInsetMargin = (14f * density).toInt()
+            hudParams.topMargin = targetTop
+            hudParams.marginStart = sideInsetMargin + sysBars.left
+            hudParams.marginEnd = sideInsetMargin + sysBars.right
+            binding.cardManeuverHud.layoutParams = hudParams
 
             val targetBottomPad = baseBottomPad + sysBars.bottom
             if (binding.navBottomHudContent.paddingBottom != targetBottomPad) {
@@ -212,11 +269,64 @@ class InAppNavigationActivity : AppCompatActivity() {
         }
     }
 
+    private fun applyHudOrientationLayout(config: Configuration) {
+        val isLandscape = config.orientation == Configuration.ORIENTATION_LANDSCAPE
+        val density = resources.displayMetrics.density
+        val marginH = (14f * density).toInt()
+        val set = ConstraintSet()
+        set.clone(binding.navRoot)
+
+        set.clear(R.id.cardManeuverHud, ConstraintSet.START)
+        set.clear(R.id.cardManeuverHud, ConstraintSet.END)
+        set.connect(R.id.cardManeuverHud, ConstraintSet.START, ConstraintSet.PARENT_ID, ConstraintSet.START, marginH + sysLeftInset)
+        set.connect(R.id.cardManeuverHud, ConstraintSet.END, ConstraintSet.PARENT_ID, ConstraintSet.END, marginH + sysRightInset)
+
+        set.clear(R.id.cardNavBottomHud, ConstraintSet.START)
+        set.clear(R.id.cardNavBottomHud, ConstraintSet.END)
+        set.connect(R.id.cardNavBottomHud, ConstraintSet.START, ConstraintSet.PARENT_ID, ConstraintSet.START, 0)
+        set.connect(R.id.cardNavBottomHud, ConstraintSet.END, ConstraintSet.PARENT_ID, ConstraintSet.END, 0)
+
+        set.clear(R.id.layoutNavSpeedGroup, ConstraintSet.BOTTOM)
+        set.clear(R.id.layoutNavQuickTools, ConstraintSet.BOTTOM)
+
+        if (isLandscape) {
+            set.constrainPercentWidth(R.id.cardManeuverHud, 0.45f)
+            set.setHorizontalBias(R.id.cardManeuverHud, 0f)
+            set.constrainPercentWidth(R.id.cardNavBottomHud, 0.50f)
+            set.setHorizontalBias(R.id.cardNavBottomHud, 1f)
+            set.connect(R.id.layoutNavSpeedGroup, ConstraintSet.BOTTOM, ConstraintSet.PARENT_ID, ConstraintSet.BOTTOM, (14f * density).toInt() + sysBottomInset)
+            set.connect(R.id.layoutNavQuickTools, ConstraintSet.BOTTOM, R.id.cardNavBottomHud, ConstraintSet.TOP, (8f * density).toInt())
+        } else {
+            set.constrainPercentWidth(R.id.cardManeuverHud, 1f)
+            set.setHorizontalBias(R.id.cardManeuverHud, 0.5f)
+            set.constrainPercentWidth(R.id.cardNavBottomHud, 1f)
+            set.setHorizontalBias(R.id.cardNavBottomHud, 0.5f)
+            set.connect(R.id.layoutNavSpeedGroup, ConstraintSet.BOTTOM, R.id.cardNavBottomHud, ConstraintSet.TOP, (12f * density).toInt())
+            set.connect(R.id.layoutNavQuickTools, ConstraintSet.BOTTOM, R.id.cardNavBottomHud, ConstraintSet.TOP, (10f * density).toInt())
+        }
+        set.applyTo(binding.navRoot)
+    }
+
     private fun setupLiquidGlassUi() {
         binding.cardManeuverHud.setupLiquidGlass(
             blurTarget = binding.blurTargetNav,
             glassBackgroundRes = R.drawable.glass_card,
             fallbackBackgroundRes = R.drawable.glass_card_fallback
+        )
+        binding.cardNavAlertBanner.setupLiquidGlass(
+            blurTarget = binding.blurTargetNav,
+            glassBackgroundRes = R.drawable.glass_card,
+            fallbackBackgroundRes = R.drawable.glass_card_fallback
+        )
+        binding.btnNavCompass.setupLiquidGlass(
+            blurTarget = binding.blurTargetNav,
+            glassBackgroundRes = R.drawable.glass_circle,
+            fallbackBackgroundRes = R.drawable.glass_circle_fallback
+        )
+        binding.btnNavOverview.setupLiquidGlass(
+            blurTarget = binding.blurTargetNav,
+            glassBackgroundRes = R.drawable.glass_pill,
+            fallbackBackgroundRes = R.drawable.glass_pill_fallback
         )
         binding.btnToggleProfile.setupLiquidGlass(
             blurTarget = binding.blurTargetNav,
@@ -234,6 +344,11 @@ class InAppNavigationActivity : AppCompatActivity() {
             setBackgroundResource(R.drawable.bg_nav_cobalt_wave_hud)
             if (!isRobolectric()) setBlurEnabled(false)
         }
+        binding.btnNavShareEta.apply {
+            outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
+            clipToOutline = true
+            if (!isRobolectric()) setBlurEnabled(false)
+        }
         binding.btnToggleVoice.apply {
             outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
             clipToOutline = true
@@ -246,6 +361,7 @@ class InAppNavigationActivity : AppCompatActivity() {
         }
         renderVoiceToggle()
         renderRecenterButton()
+        renderOverviewButton()
     }
 
     private fun setupControls() {
@@ -257,7 +373,11 @@ class InAppNavigationActivity : AppCompatActivity() {
             binding.btnEndNavigation,
             binding.btnToggleProfile,
             binding.btnToggleVoice,
+            binding.btnNavShareEta,
             binding.btnRecenterNav,
+            binding.btnNavCompass,
+            binding.btnNavOverview,
+            binding.btnNavReportAlert,
             binding.btnNavWakeAlarmToggle
         ).forEach { TransitionHelper.attachLuxuryPressFeedback(it) }
 
@@ -266,12 +386,17 @@ class InAppNavigationActivity : AppCompatActivity() {
             renderVoiceToggle()
         }
 
+        binding.btnNavShareEta.setOnClickListener {
+            shareLiveEta()
+        }
+
         binding.btnToggleProfile.setOnClickListener {
-            travelProfile = if (travelProfile == TravelProfile.DRIVING) {
-                TravelProfile.WALKING
-            } else {
-                TravelProfile.DRIVING
+            travelProfile = when (travelProfile) {
+                TravelProfile.DRIVING -> TravelProfile.CYCLING
+                TravelProfile.CYCLING -> TravelProfile.WALKING
+                TravelProfile.WALKING -> TravelProfile.DRIVING
             }
+            selectedRouteIndex = 0
             renderProfileToggle()
             val loc = latestUserLocation
             if (loc != null) {
@@ -279,9 +404,45 @@ class InAppNavigationActivity : AppCompatActivity() {
             }
         }
 
+        binding.btnNavCompass.setOnClickListener {
+            val map = navMap ?: return@setOnClickListener
+            isCameraFollowing = false
+            isOverviewMode = false
+            renderRecenterButton()
+            renderOverviewButton()
+            val currentPos = map.cameraPosition
+            val resetPos = CameraPosition.Builder(currentPos)
+                .bearing(0.0)
+                .build()
+            map.animateCamera(CameraUpdateFactory.newCameraPosition(resetPos), 450)
+        }
+
+        binding.btnNavOverview.setOnClickListener {
+            toggleOverviewMode()
+        }
+
+        binding.btnNavReportAlert.setOnClickListener {
+            showReportRoadAlertDialog()
+        }
+
+        binding.btnNavAlertDismiss.setOnClickListener {
+            val loc = latestUserLocation
+            if (loc != null) {
+                val nearest = activeRoadAlerts.minByOrNull { alert ->
+                    NavigationAssistCalculator.computeDistanceAndBearing(
+                        loc.latitude, loc.longitude, alert.latitude, alert.longitude
+                    ).first
+                }
+                dismissedBannerAlertId = nearest?.id
+            }
+            binding.cardNavAlertBanner.visibility = View.GONE
+        }
+
         binding.btnRecenterNav.setOnClickListener {
             isCameraFollowing = true
+            isOverviewMode = false
             renderRecenterButton()
+            renderOverviewButton()
             val loc = latestUserLocation
             if (loc != null) {
                 val bearing = if (loc.hasBearing() && loc.speed >= 0.8f) {
@@ -298,7 +459,7 @@ class InAppNavigationActivity : AppCompatActivity() {
         }
 
         binding.btnNavWakeAlarmToggle.setOnClickListener {
-            toggleLinkedWakeAlarm()
+            showPinWakeBeforeArrivalDialog()
         }
 
         binding.rvNavSteps.apply {
@@ -320,8 +481,21 @@ class InAppNavigationActivity : AppCompatActivity() {
         renderVoiceToggle()
         renderProfileToggle()
         renderRecenterButton()
+        renderOverviewButton()
         renderWakeStatusBadge()
         renderUpcomingSteps(emptyList())
+    }
+
+    private fun observeRoadAlerts() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                repository.activeRoadAlerts.collect { alerts ->
+                    activeRoadAlerts = alerts
+                    updateMapOverlays(lastProgressState)
+                    evaluateProximityAlertBanner()
+                }
+            }
+        }
     }
 
     private fun loadLinkedAlarmIfAny() {
@@ -337,29 +511,95 @@ class InAppNavigationActivity : AppCompatActivity() {
                     destLabel = alarm.title
                     binding.tvNavDestTitle.text = getString(R.string.nav_hud_via_format, destLabel)
                 }
-                updateMapOverlays()
+                updateMapOverlays(lastProgressState)
             }
             renderWakeStatusBadge()
         }
     }
 
-    private fun toggleLinkedWakeAlarm() {
-        val alarm = linkedAlarm ?: return
-        if (!alarm.isActive && !PermissionHelper.hasTrackingLocation(this)) {
+    private fun showPinWakeBeforeArrivalDialog() {
+        val distances = intArrayOf(200, 500, 1000, 1500)
+        val items = mutableListOf(
+            getString(R.string.nav_wake_200m),
+            getString(R.string.nav_wake_500m),
+            getString(R.string.nav_wake_1km),
+            getString(R.string.nav_wake_1500m)
+        )
+        val currentlyArmed = linkedAlarm?.isActive == true
+        if (currentlyArmed) {
+            items.add(getString(R.string.nav_wake_off))
+        }
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.nav_wake_dialog_title)
+            .setItems(items.toTypedArray()) { _, which ->
+                if (currentlyArmed && which == distances.size) {
+                    val alarm = linkedAlarm ?: return@setItems
+                    lifecycleScope.launch {
+                        repository.setAlarmActive(alarm.id, false, null)
+                        linkedAlarm = repository.getAlarmById(alarm.id)
+                        if (repository.getActiveAlarmsOnce().isEmpty()) {
+                            PinWakeService.stopTracking(this@InAppNavigationActivity)
+                        }
+                        renderWakeStatusBadge()
+                        Toast.makeText(
+                            this@InAppNavigationActivity,
+                            R.string.nav_wake_disarmed_toast,
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                } else {
+                    val chosenRadius = distances.getOrElse(which) { 500 }
+                    armWakeAlarmBeforeArrival(chosenRadius)
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun armWakeAlarmBeforeArrival(chosenRadiusMeters: Int) {
+        if (!PermissionHelper.hasTrackingLocation(this)) {
             Toast.makeText(this, R.string.perm_location_needed_to_arm, Toast.LENGTH_LONG).show()
             return
         }
-        val nextActive = !alarm.isActive
         lifecycleScope.launch {
-            repository.setAlarmActive(alarm.id, nextActive, null)
-            linkedAlarm = repository.getAlarmById(alarm.id)
-            val hasAnyActive = repository.getActiveAlarmsOnce().isNotEmpty()
-            if (hasAnyActive && PermissionHelper.hasTrackingLocation(this@InAppNavigationActivity)) {
-                PinWakeService.startOrSync(this@InAppNavigationActivity)
-            } else if (!hasAnyActive) {
-                PinWakeService.stopTracking(this@InAppNavigationActivity)
+            val existing = linkedAlarm
+            val finalAlarm = if (existing != null) {
+                val updated = existing.copy(
+                    radiusMeters = chosenRadiusMeters,
+                    isActive = true,
+                    lastDistanceMeters = null,
+                    snoozedUntilMs = 0L
+                )
+                repository.saveAlarm(updated)
+                repository.getAlarmById(existing.id) ?: updated
+            } else {
+                val title = destLabel.ifBlank { getString(R.string.nav_title) }
+                val address = getString(R.string.map_unknown_address, destLat, destLon)
+                val created = GeoAlarmEntity(
+                    title = title.take(120),
+                    address = address,
+                    latitude = destLat,
+                    longitude = destLon,
+                    radiusMeters = chosenRadiusMeters,
+                    isActive = true,
+                    isFavorite = false,
+                    favoriteCategory = FavoriteCategory.NONE,
+                    vibrateEnabled = true
+                )
+                val newId = repository.saveAlarm(created)
+                alarmId = newId
+                repository.getAlarmById(newId) ?: created.copy(id = newId)
             }
+            linkedAlarm = finalAlarm
+            radiusMeters = chosenRadiusMeters
+            PinWakeService.startOrSync(this@InAppNavigationActivity)
+            updateMapOverlays(lastProgressState)
             renderWakeStatusBadge()
+            Toast.makeText(
+                this@InAppNavigationActivity,
+                getString(R.string.nav_wake_armed_toast, chosenRadiusMeters),
+                Toast.LENGTH_SHORT
+            ).show()
         }
     }
 
@@ -379,9 +619,36 @@ class InAppNavigationActivity : AppCompatActivity() {
             )
 
             map.addOnCameraMoveStartedListener { reason ->
-                if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE && isCameraFollowing) {
-                    isCameraFollowing = false
-                    renderRecenterButton()
+                if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) {
+                    if (isCameraFollowing || isOverviewMode) {
+                        isCameraFollowing = false
+                        isOverviewMode = false
+                        renderRecenterButton()
+                        renderOverviewButton()
+                    }
+                }
+            }
+
+            map.addOnCameraMoveListener {
+                val bearing = map.cameraPosition.bearing.toFloat()
+                binding.ivNavCompass.rotation = -bearing
+            }
+
+            map.addOnMapClickListener { point ->
+                val screenPt = map.projection.toScreenLocation(point)
+                val alertFeatures = map.queryRenderedFeatures(screenPt, NAV_ALERTS_SYMBOL_ID)
+                val clickedAlertId = alertFeatures.firstOrNull()?.getNumberProperty("alertId")?.toLong()
+                if (clickedAlertId != null && clickedAlertId > 0L) {
+                    MaterialAlertDialogBuilder(this)
+                        .setTitle(R.string.report_dismiss_prompt)
+                        .setPositiveButton(R.string.report_dismiss_yes) { _, _ ->
+                            lifecycleScope.launch { repository.dismissRoadAlert(clickedAlertId) }
+                        }
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .show()
+                    true
+                } else {
+                    false
                 }
             }
 
@@ -405,7 +672,7 @@ class InAppNavigationActivity : AppCompatActivity() {
                     enable3dBuildings = enable3d
                 )
                 enableLocationPuck(style)
-                updateMapOverlays()
+                updateMapOverlays(lastProgressState)
             }
         }
     }
@@ -543,16 +810,22 @@ class InAppNavigationActivity : AppCompatActivity() {
         binding.progressRouteFetch.visibility = View.VISIBLE
 
         routeFetchJob = lifecycleScope.launch {
-            val fetched = repository.fetchNavigationRoute(
+            val routes = repository.fetchNavigationRoutes(
                 fromLat = fromLat,
                 fromLon = fromLon,
                 toLat = destLat,
                 toLon = destLon,
-                profile = travelProfile
+                waypoints = waypoints,
+                profile = travelProfile,
+                alternatives = waypoints.isEmpty()
             )
             if (isDestroyed || isFinishing) return@launch
             isFetchingRoute = false
             binding.progressRouteFetch.visibility = View.GONE
+            val chosenIdx = selectedRouteIndex.coerceIn(0, (routes.size - 1).coerceAtLeast(0))
+            val fetched = routes[chosenIdx]
+            alternativeRoutes = routes.filterIndexed { i, _ -> i != chosenIdx }
+            selectedRouteIndex = 0
             currentRoute = fetched
             voiceCoach.resetForNewRoute()
 
@@ -568,7 +841,7 @@ class InAppNavigationActivity : AppCompatActivity() {
                 )
                 renderProgress(fetched, progress, speed)
                 updateMapOverlays(progress)
-                if (isCameraFollowing) {
+                if (isCameraFollowing && !isOverviewMode) {
                     moveFollowCamera(loc.latitude, loc.longitude, progress.activeBearingDegrees, animate = true)
                 }
             } else {
@@ -583,6 +856,7 @@ class InAppNavigationActivity : AppCompatActivity() {
         progress: NavProgressState,
         speedMps: Float?
     ) {
+        lastProgressState = progress
         val instruction = InAppNavigationEngine.formatInstruction(
             context = this,
             step = progress.upcomingStep,
@@ -595,6 +869,11 @@ class InAppNavigationActivity : AppCompatActivity() {
             DistanceFormatter.formatCompactDistance(progress.distanceToNextTurnMeters)
         }
         binding.tvManeuverInstruction.text = instruction
+
+        binding.progressNavRoute.setProgressCompat(
+            (progress.progressFraction * 100f).roundToInt().coerceIn(0, 100),
+            true
+        )
 
         if (route.isOfflineDirectFallback) {
             binding.tvNavRouteModeBadge.setBackgroundResource(R.drawable.bg_badge_amber)
@@ -621,6 +900,8 @@ class InAppNavigationActivity : AppCompatActivity() {
             binding.layoutNextStepStrip.visibility = View.GONE
         }
 
+        renderLaneGuidance(progress.upcomingStep.lanes)
+
         binding.tvNavEtaDuration.text = NavigationAssistCalculator.formatEtaCompact(
             context = this,
             etaSeconds = progress.remainingDurationSeconds,
@@ -634,6 +915,8 @@ class InAppNavigationActivity : AppCompatActivity() {
 
         val kmh = ((speedMps ?: 0f).coerceAtLeast(0f) * 3.6f).roundToInt()
         binding.tvNavSpeed.text = getString(R.string.nav_speed_kmh, kmh)
+        renderSpeedLimitBadge(progress.estimatedSpeedLimitKmh, kmh)
+        evaluateProximityAlertBanner()
 
         val remainingSteps = route.steps.dropWhile { it.index < progress.upcomingStep.index }
             .ifEmpty { listOf(progress.upcomingStep) }
@@ -698,6 +981,18 @@ class InAppNavigationActivity : AppCompatActivity() {
             isDark = isDark
         )
 
+        val altLines = alternativeRoutes.map { r ->
+            r.points.map { Point.fromLngLat(it.longitude, it.latitude) }
+        }
+        MapStyleHelper.ensureAlternativeRoutesLayer(
+            style = style,
+            sourceId = NAV_ALT_ROUTES_SOURCE_ID,
+            lineLayerId = NAV_ALT_ROUTES_LINE_ID,
+            alternativePolylines = altLines,
+            belowLayerId = NAV_DEST_HALO_ID,
+            isDark = isDark
+        )
+
         val route = currentRoute
         val points = (progress?.remainingRoutePoints ?: route?.points).orEmpty().map {
             Point.fromLngLat(it.longitude, it.latitude)
@@ -711,6 +1006,15 @@ class InAppNavigationActivity : AppCompatActivity() {
             isDashed = route?.isOfflineDirectFallback ?: true,
             visible = points.size >= 2,
             belowLayerId = NAV_DEST_HALO_ID,
+            isDark = isDark
+        )
+
+        MapStyleHelper.ensureWaypointMarkersLayer(
+            context = this,
+            style = style,
+            sourceId = NAV_WAYPOINTS_SOURCE_ID,
+            symbolLayerId = NAV_WAYPOINTS_SYMBOL_ID,
+            waypoints = waypoints,
             isDark = isDark
         )
 
@@ -732,6 +1036,217 @@ class InAppNavigationActivity : AppCompatActivity() {
             symbolLayerId = NAV_DEST_SYMBOL_ID,
             favorites = listOf(destPin),
             isDark = isDark
+        )
+
+        MapStyleHelper.ensureRoadAlertsLayer(
+            context = this,
+            style = style,
+            sourceId = NAV_ALERTS_SOURCE_ID,
+            symbolLayerId = NAV_ALERTS_SYMBOL_ID,
+            alerts = activeRoadAlerts,
+            isDark = isDark
+        )
+    }
+
+    private fun renderLaneGuidance(lanes: List<NavLaneHint>) {
+        if (lanes.isEmpty()) {
+            binding.layoutLaneGuidance.visibility = View.GONE
+            return
+        }
+        binding.layoutLaneGuidance.visibility = View.VISIBLE
+        val row = binding.layoutLaneIconsRow
+        row.removeAllViews()
+        val density = resources.displayMetrics.density
+        val iconSize = (20f * density).toInt()
+        val gap = (6f * density).toInt()
+        val activeTint = ContextCompat.getColor(this, R.color.accent_amber)
+        val dimTint = ContextCompat.getColor(this, R.color.text_muted)
+
+        lanes.take(6).forEach { lane ->
+            val iconRes = when (lane.direction) {
+                LaneDirection.LEFT -> R.drawable.ic_turn_left
+                LaneDirection.SLIGHT_LEFT -> R.drawable.ic_turn_slight_left
+                LaneDirection.STRAIGHT -> R.drawable.ic_turn_straight
+                LaneDirection.SLIGHT_RIGHT -> R.drawable.ic_turn_slight_right
+                LaneDirection.RIGHT -> R.drawable.ic_turn_right
+                LaneDirection.UTURN -> R.drawable.ic_turn_uturn
+            }
+            val iv = ImageView(this).apply {
+                setImageResource(iconRes)
+                setColorFilter(if (lane.valid) activeTint else dimTint)
+                alpha = if (lane.valid) 1f else 0.35f
+                contentDescription = null
+                layoutParams = LinearLayout.LayoutParams(iconSize, iconSize).apply {
+                    marginEnd = gap
+                }
+            }
+            row.addView(iv)
+        }
+    }
+
+    private fun renderSpeedLimitBadge(limitKmh: Int?, currentKmh: Int) {
+        if (limitKmh == null || travelProfile != TravelProfile.DRIVING) {
+            binding.cardSpeedLimit.visibility = View.GONE
+            binding.tvNavSpeed.setTextColor(ContextCompat.getColor(this, R.color.accent_cyan_glow))
+            return
+        }
+        binding.cardSpeedLimit.visibility = View.VISIBLE
+        binding.tvSpeedLimitValue.text = limitKmh.toString()
+        val isOver = currentKmh > limitKmh + 5
+        binding.cardSpeedLimit.setBackgroundResource(
+            if (isOver) R.drawable.bg_speed_limit_sign_alert else R.drawable.bg_speed_limit_sign
+        )
+        binding.tvNavSpeed.setTextColor(
+            ContextCompat.getColor(
+                this,
+                if (isOver) R.color.accent_rose else R.color.accent_cyan_glow
+            )
+        )
+    }
+
+    private fun evaluateProximityAlertBanner() {
+        val loc = latestUserLocation ?: run {
+            binding.cardNavAlertBanner.visibility = View.GONE
+            return
+        }
+        val match = activeRoadAlerts.mapNotNull { alert ->
+            val dist = NavigationAssistCalculator.computeDistanceAndBearing(
+                loc.latitude, loc.longitude, alert.latitude, alert.longitude
+            ).first
+            if (dist <= 350f && alert.id != dismissedBannerAlertId) alert to dist else null
+        }.minByOrNull { it.second }
+
+        if (match == null) {
+            binding.cardNavAlertBanner.visibility = View.GONE
+            return
+        }
+
+        val (alert, distMeters) = match
+        val (typeLabelRes, iconRes, tintColorRes) = alertVisualSpec(alert.type)
+        val typeLabel = getString(typeLabelRes)
+        val distStr = DistanceFormatter.formatCompactDistance(distMeters)
+
+        binding.ivNavAlertBannerIcon.setImageResource(iconRes)
+        binding.ivNavAlertBannerIcon.setColorFilter(ContextCompat.getColor(this, tintColorRes))
+        binding.tvNavAlertBannerText.text = getString(R.string.alert_nearby_banner, typeLabel, distStr)
+        binding.cardNavAlertBanner.visibility = View.VISIBLE
+
+        if (!announcedAlertIds.contains(alert.id)) {
+            announcedAlertIds.add(alert.id)
+            voiceCoach.speakAlert(getString(R.string.alert_voice_warning, typeLabel, distStr))
+        }
+    }
+
+    private fun alertVisualSpec(type: RoadAlertType): Triple<Int, Int, Int> = when (type) {
+        RoadAlertType.TRAFFIC -> Triple(R.string.alert_type_traffic, R.drawable.ic_traffic, R.color.accent_amber)
+        RoadAlertType.POLICE -> Triple(R.string.alert_type_police, R.drawable.ic_shield_police, R.color.accent_cyan_glow)
+        RoadAlertType.ACCIDENT -> Triple(R.string.alert_type_accident, R.drawable.ic_warning_amber, R.color.accent_rose)
+        RoadAlertType.ROADWORK -> Triple(R.string.alert_type_roadwork, R.drawable.ic_construction, R.color.accent_amber)
+        RoadAlertType.HAZARD -> Triple(R.string.alert_type_hazard, R.drawable.ic_warning_amber, R.color.accent_coral)
+    }
+
+    private fun showReportRoadAlertDialog() {
+        val types = RoadAlertType.entries.toTypedArray()
+        val labels = types.map { getString(alertVisualSpec(it).first) }.toTypedArray()
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.report_dialog_title)
+            .setItems(labels) { _, which ->
+                val chosen = types.getOrElse(which) { RoadAlertType.HAZARD }
+                val loc = latestUserLocation
+                val cam = navMap?.cameraPosition?.target
+                val lat = loc?.latitude ?: cam?.latitude ?: destLat
+                val lon = loc?.longitude ?: cam?.longitude ?: destLon
+                lifecycleScope.launch {
+                    val newId = repository.reportRoadAlert(chosen, lat, lon)
+                    announcedAlertIds.add(newId)
+                    Toast.makeText(
+                        this@InAppNavigationActivity,
+                        getString(R.string.report_saved_toast, getString(alertVisualSpec(chosen).first)),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun toggleOverviewMode() {
+        val map = navMap ?: return
+        isOverviewMode = !isOverviewMode
+        if (!isOverviewMode) {
+            isCameraFollowing = true
+            renderOverviewButton()
+            renderRecenterButton()
+            val loc = latestUserLocation
+            if (loc != null) {
+                val bearing = if (loc.hasBearing() && loc.speed >= 0.8f) loc.bearing else 0f
+                moveFollowCamera(loc.latitude, loc.longitude, bearing, animate = true)
+            }
+            return
+        }
+        isCameraFollowing = false
+        renderOverviewButton()
+        renderRecenterButton()
+        val pts = buildList {
+            currentRoute?.points?.takeIf { it.isNotEmpty() }?.let { addAll(it) }
+                ?: run {
+                    latestUserLocation?.let { add(NavPoint(it.latitude, it.longitude)) }
+                    waypoints.forEach { add(NavPoint(it.latitude, it.longitude)) }
+                    add(NavPoint(destLat, destLon))
+                }
+        }
+        val density = resources.displayMetrics.density
+        MapStyleHelper.fitCameraToPoints(
+            map = map,
+            points = pts,
+            paddingLeft = (64f * density).toInt(),
+            paddingTop = sysTopInset + (160f * density).toInt(),
+            paddingRight = (64f * density).toInt(),
+            paddingBottom = sysBottomInset + (200f * density).toInt(),
+            animate = true
+        )
+    }
+
+    private fun renderOverviewButton() {
+        val tintRes = if (isOverviewMode) R.color.accent_amber else R.color.accent_cyan_glow
+        val tint = ContextCompat.getColor(this, tintRes)
+        binding.ivNavOverviewIcon.setColorFilter(tint)
+        binding.tvNavOverviewLabel.setText(
+            if (isOverviewMode) R.string.nav_follow_route else R.string.nav_overview_route
+        )
+        binding.tvNavOverviewLabel.setTextColor(
+            ContextCompat.getColor(this, if (isOverviewMode) R.color.accent_amber else R.color.text_primary)
+        )
+    }
+
+    private fun shareLiveEta() {
+        val progress = lastProgressState
+        val remainingDist = progress?.remainingDistanceMeters ?: run {
+            val loc = latestUserLocation
+            if (loc != null) {
+                NavigationAssistCalculator.computeDistanceAndBearing(
+                    loc.latitude, loc.longitude, destLat, destLon
+                ).first
+            } else {
+                currentRoute?.totalDistanceMeters?.toFloat() ?: 0f
+            }
+        }
+        val etaStr = binding.tvNavEtaDuration.text?.toString()?.takeIf { it != "--" }
+            ?: getString(R.string.nav_assist_eta_unknown)
+        val clockStr = binding.tvNavArrivalClock.text?.toString()?.takeIf { it != "--" } ?: "--"
+        val shareText = ShareTripHelper.buildLiveEtaShareText(
+            context = this,
+            destinationTitle = destLabel.ifBlank { getString(R.string.nav_title) },
+            destLatitude = destLat,
+            destLongitude = destLon,
+            remainingDistanceMeters = remainingDist,
+            etaText = etaStr,
+            arrivalClockText = clockStr
+        )
+        ShareTripHelper.launchShareSheet(
+            context = this,
+            text = shareText,
+            chooserTitle = getString(R.string.share_chooser_title)
         )
     }
 
@@ -770,12 +1285,19 @@ class InAppNavigationActivity : AppCompatActivity() {
     }
 
     private fun renderProfileToggle() {
-        if (travelProfile == TravelProfile.DRIVING) {
-            binding.ivNavProfileIcon.setImageResource(R.drawable.ic_directions_car)
-            binding.tvNavProfileLabel.setText(R.string.nav_profile_driving)
-        } else {
-            binding.ivNavProfileIcon.setImageResource(R.drawable.ic_directions_walk)
-            binding.tvNavProfileLabel.setText(R.string.nav_profile_walking)
+        when (travelProfile) {
+            TravelProfile.DRIVING -> {
+                binding.ivNavProfileIcon.setImageResource(R.drawable.ic_directions_car)
+                binding.tvNavProfileLabel.setText(R.string.nav_profile_driving)
+            }
+            TravelProfile.CYCLING -> {
+                binding.ivNavProfileIcon.setImageResource(R.drawable.ic_directions_bike)
+                binding.tvNavProfileLabel.setText(R.string.nav_profile_cycling)
+            }
+            TravelProfile.WALKING -> {
+                binding.ivNavProfileIcon.setImageResource(R.drawable.ic_directions_walk)
+                binding.tvNavProfileLabel.setText(R.string.nav_profile_walking)
+            }
         }
     }
 
@@ -802,26 +1324,20 @@ class InAppNavigationActivity : AppCompatActivity() {
         val alarm = linkedAlarm
         val isArmed = alarm?.isActive == true
         val effectiveRadius = alarm?.radiusMeters ?: radiusMeters
-        binding.btnNavWakeAlarmToggle.isClickable = alarm != null
-        binding.btnNavWakeAlarmToggle.isFocusable = alarm != null
+        binding.btnNavWakeAlarmToggle.isClickable = true
+        binding.btnNavWakeAlarmToggle.isFocusable = true
         if (isArmed) {
             binding.btnNavWakeAlarmToggle.setBackgroundResource(R.drawable.bg_pill_white_cta)
             val emerald = ContextCompat.getColor(this, R.color.accent_emerald)
             binding.ivNavWakeBell.setColorFilter(emerald)
             binding.tvNavWakeStatus.setTextColor(emerald)
             binding.tvNavWakeStatus.text = getString(R.string.nav_alarm_armed_radius, effectiveRadius)
-        } else if (alarm != null) {
-            binding.btnNavWakeAlarmToggle.setBackgroundResource(R.drawable.bg_circle_translucent_white)
-            val white = ContextCompat.getColor(this, R.color.white)
-            binding.ivNavWakeBell.setColorFilter(white)
-            binding.tvNavWakeStatus.setTextColor(white)
-            binding.tvNavWakeStatus.text = getString(R.string.nav_alarm_off_radius, effectiveRadius)
         } else {
             binding.btnNavWakeAlarmToggle.setBackgroundResource(R.drawable.bg_circle_translucent_white)
             val white = ContextCompat.getColor(this, R.color.white)
             binding.ivNavWakeBell.setColorFilter(white)
             binding.tvNavWakeStatus.setTextColor(white)
-            binding.tvNavWakeStatus.text = DistanceFormatter.formatRadiusBadge(this, effectiveRadius)
+            binding.tvNavWakeStatus.text = getString(R.string.nav_alarm_off_radius, effectiveRadius)
         }
     }
 
@@ -916,6 +1432,11 @@ class InAppNavigationActivity : AppCompatActivity() {
         const val EXTRA_DEST_LABEL = "extra_dest_label"
         const val EXTRA_ALARM_ID = "extra_alarm_id"
         const val EXTRA_RADIUS_METERS = "extra_radius_meters"
+        const val EXTRA_TRAVEL_PROFILE = "extra_travel_profile"
+        const val EXTRA_SELECTED_ROUTE_INDEX = "extra_selected_route_index"
+        const val EXTRA_WAYPOINT_LATS = "extra_waypoint_lats"
+        const val EXTRA_WAYPOINT_LONS = "extra_waypoint_lons"
+        const val EXTRA_WAYPOINT_LABELS = "extra_waypoint_labels"
 
         private const val REROUTE_COOLDOWN_MS = 12_000L
         private const val NAV_GEOFENCE_SOURCE_ID = "pinwake-nav-geofence-source"
@@ -924,8 +1445,14 @@ class InAppNavigationActivity : AppCompatActivity() {
         private const val NAV_ROUTE_SOURCE_ID = "pinwake-nav-route-source"
         private const val NAV_ROUTE_CASING_ID = "pinwake-nav-route-casing"
         private const val NAV_ROUTE_LINE_ID = "pinwake-nav-route-line"
+        private const val NAV_ALT_ROUTES_SOURCE_ID = "pinwake-nav-alt-routes-source"
+        private const val NAV_ALT_ROUTES_LINE_ID = "pinwake-nav-alt-routes-line"
+        private const val NAV_WAYPOINTS_SOURCE_ID = "pinwake-nav-waypoints-source"
+        private const val NAV_WAYPOINTS_SYMBOL_ID = "pinwake-nav-waypoints-symbol"
         private const val NAV_DEST_SOURCE_ID = "pinwake-nav-dest-source"
         private const val NAV_DEST_HALO_ID = "pinwake-nav-dest-halo"
         private const val NAV_DEST_SYMBOL_ID = "pinwake-nav-dest-symbol"
+        private const val NAV_ALERTS_SOURCE_ID = "pinwake-nav-alerts-source"
+        private const val NAV_ALERTS_SYMBOL_ID = "pinwake-nav-alerts-symbol"
     }
 }

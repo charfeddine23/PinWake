@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.data.local.entity.FavoriteCategory
 import com.example.data.local.entity.GeoAlarmEntity
+import com.example.data.local.entity.RoadAlertEntity
+import com.example.data.local.entity.RoadAlertType
 import com.example.data.local.entity.TripHistoryEntity
 import com.example.data.repository.PinWakeRepository
 import com.example.data.repository.TrackingTelemetry
@@ -24,7 +26,8 @@ data class DashboardUiState(
     val telemetry: TrackingTelemetry = TrackingTelemetry(),
     val homeFavorite: GeoAlarmEntity? = null,
     val workFavorite: GeoAlarmEntity? = null,
-    val stationFavorite: GeoAlarmEntity? = null
+    val stationFavorite: GeoAlarmEntity? = null,
+    val roadAlerts: List<RoadAlertEntity> = emptyList()
 ) {
     val activeCount: Int get() = alarms.count { it.isActive }
 }
@@ -54,8 +57,9 @@ class DashboardViewModel(
     val uiState: StateFlow<DashboardUiState> = combine(
         repository.allAlarms,
         repository.recentTrips,
-        repository.trackingStateManager.telemetry
-    ) { alarms, trips, telemetry ->
+        repository.trackingStateManager.telemetry,
+        repository.activeRoadAlerts
+    ) { alarms, trips, telemetry, alerts ->
         DashboardUiState(
             alarms = alarms,
             recentTrips = trips,
@@ -68,7 +72,8 @@ class DashboardViewModel(
             },
             stationFavorite = alarms.firstOrNull {
                 it.isFavorite && it.favoriteCategory == FavoriteCategory.STATION
-            }
+            },
+            roadAlerts = alerts
         )
     }.stateIn(
         scope = viewModelScope,
@@ -255,6 +260,25 @@ class DashboardViewModel(
                 repository.trackingStateManager.resetToStandby()
             }
             onDone(savedId, hasAnyActive)
+        }
+    }
+
+    fun reportRoadAlert(
+        type: RoadAlertType,
+        latitude: Double,
+        longitude: Double,
+        note: String = "",
+        onDone: (Long) -> Unit = {}
+    ) {
+        viewModelScope.launch {
+            val id = repository.reportRoadAlert(type, latitude, longitude, note)
+            onDone(id)
+        }
+    }
+
+    fun dismissRoadAlert(id: Long) {
+        viewModelScope.launch {
+            repository.dismissRoadAlert(id)
         }
     }
 

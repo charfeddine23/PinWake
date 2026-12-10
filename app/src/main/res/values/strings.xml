@@ -493,4 +493,70 @@
     <string name="cta_start_navigation">Start Navigation</string>
     <string name="saved_alarms_link">Saved Alarms</string>
     <string name="card_quick_new_sub">Quick Pin</string>
+
+    <!-- Share Live ETA & Voice Search -->
+    <string name="share_live_eta_template">Pin Wake Live ETA · Heading to %1$s\nETA: %2$s (%3$s) · %4$s left\n%5$s</string>
+    <string name="cd_voice_search">Voice search destination</string>
+    <string name="voice_search_prompt">Speak destination or place name…</string>
+    <string name="voice_search_unavailable">Speech recognition is unavailable on this device</string>
+
+    <!-- Nearby POI Categories -->
+    <string name="poi_fuel">Fuel</string>
+    <string name="poi_restaurant">Food</string>
+    <string name="poi_mosque">Mosque</string>
+    <string name="poi_parking">Parking</string>
+    <string name="poi_pharmacy">Pharmacy</string>
+    <string name="poi_hospital">Hospital</string>
+    <string name="poi_searching_toast">Searching nearby %1$s…</string>
+    <string name="poi_empty_toast">No nearby %1$s found in this area</string>
+    <string name="poi_query_fuel">fuel gas station</string>
+    <string name="poi_query_restaurant">restaurant cafe</string>
+    <string name="poi_query_mosque">mosque</string>
+    <string name="poi_query_parking">parking</string>
+    <string name="poi_query_pharmacy">pharmacy</string>
+    <string name="poi_query_hospital">hospital clinic</string>
+
+    <!-- Home Map Browsing, Route Preview, Waypoints & Auto Day/Night -->
+    <string name="btn_search_this_area">Search this area</string>
+    <string name="route_preview_add_stop">+ Stop</string>
+    <string name="route_preview_clear_stop">Clear</string>
+    <string name="route_alt_label">Route %1$d · %2$s</string>
+    <string name="route_calculating_preview">Finding best routes…</string>
+    <string name="map_pick_stop_title">Pick Stopover</string>
+    <string name="map_confirm_stop">Use as Stop</string>
+    <string name="map_auto_day_night">Auto Day/Night</string>
+
+    <!-- Waze/Google Maps Navigation HUD Upgrades -->
+    <string name="nav_profile_cycling">Bike</string>
+    <string name="cd_nav_profile_toggle_all">Switch driving, cycling, or walking mode</string>
+    <string name="nav_overview_route">Overview</string>
+    <string name="nav_follow_route">Resume</string>
+    <string name="cd_nav_compass">Reset map north</string>
+    <string name="cd_nav_overview">Toggle full route overview</string>
+    <string name="cd_nav_share_eta">Share live ETA</string>
+    <string name="nav_speed_limit_unit">LIMIT</string>
+    <string name="nav_lane_guidance_label">Lanes</string>
+    <string name="nav_report_alert">Report</string>
+    <string name="cd_nav_report_alert">Report road hazard or traffic</string>
+    <string name="report_dialog_title">Report on Route</string>
+    <string name="report_saved_toast">Reported %1$s on map</string>
+    <string name="report_dismiss_prompt">Alert active at your pin</string>
+    <string name="report_dismiss_yes">Clear</string>
+    <string name="alert_type_traffic">Traffic Jam</string>
+    <string name="alert_type_police">Police Check</string>
+    <string name="alert_type_accident">Accident</string>
+    <string name="alert_type_roadwork">Roadwork</string>
+    <string name="alert_type_hazard">Road Hazard</string>
+    <string name="alert_nearby_banner">%1$s · %2$s ahead</string>
+    <string name="alert_voice_warning">Caution: %1$s %2$s ahead</string>
+    <string name="nav_wake_dialog_title">Pin Wake Before Arrival</string>
+    <string name="nav_wake_200m">200 m before</string>
+    <string name="nav_wake_500m">500 m before</string>
+    <string name="nav_wake_1km">1 km before</string>
+    <string name="nav_wake_1500m">1.5 km before</string>
+    <string name="nav_wake_off">Turn Off Wake</string>
+    <string name="nav_wake_armed_toast">Wake alarm armed at %1$d m before arrival</string>
+    <string name="nav_wake_disarmed_toast">Arrival wake alarm paused</string>
+    <string name="nav_stop_waypoint_chip">Stop: %1$s</string>
+    <string name="nav_via_stop_format">via %1$s → %2$s</string>
 </resources>

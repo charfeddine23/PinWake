@@ -87,6 +87,16 @@ class NavigationVoiceCoach(context: Context) {
         announcedArrival = false
     }
 
+    private var lastAlertSpokenMs: Long = 0L
+
+    fun speakAlert(text: String, minCooldownMs: Long = 10_000L) {
+        if (isMuted || !isReady || text.isBlank()) return
+        val now = System.currentTimeMillis()
+        if (now - lastAlertSpokenMs < minCooldownMs) return
+        lastAlertSpokenMs = now
+        speak(text)
+    }
+
     private fun speak(text: String) {
         applyLocale()
         runCatching {

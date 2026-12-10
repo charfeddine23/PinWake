@@ -493,4 +493,70 @@
     <string name="cta_start_navigation">بدء الملاحة الآن</string>
     <string name="saved_alarms_link">المنبهات المحفوظة</string>
     <string name="card_quick_new_sub">تثبيت سريع</string>
+
+    <!-- مشاركة وقت الوصول المباشر والبحث الصوتي -->
+    <string name="share_live_eta_template">Pin Wake المباشر · متجه إلى %1$s\nالوصول المتوقع: %2$s (%3$s) · متبقي %4$s\n%5$s</string>
+    <string name="cd_voice_search">بحث صوتي عن الوجهة</string>
+    <string name="voice_search_prompt">تحدّث باسم الوجهة أو المكان…</string>
+    <string name="voice_search_unavailable">البحث الصوتي غير متوفر على هذا الجهاز</string>
+
+    <!-- الأماكن القريبة POI -->
+    <string name="poi_fuel">وقود</string>
+    <string name="poi_restaurant">مطاعم</string>
+    <string name="poi_mosque">مسجد</string>
+    <string name="poi_parking">موقف</string>
+    <string name="poi_pharmacy">صيدلية</string>
+    <string name="poi_hospital">مستشفى</string>
+    <string name="poi_searching_toast">جاري البحث عن %1$s بالقرب منك…</string>
+    <string name="poi_empty_toast">لم يتم العثور على %1$s في هذه المنطقة</string>
+    <string name="poi_query_fuel">fuel gas station</string>
+    <string name="poi_query_restaurant">restaurant cafe</string>
+    <string name="poi_query_mosque">mosque</string>
+    <string name="poi_query_parking">parking</string>
+    <string name="poi_query_pharmacy">pharmacy</string>
+    <string name="poi_query_hospital">hospital clinic</string>
+
+    <!-- تصفح الخريطة ومعاينة المسارات ونقاط التوقف والوضع التلقائي -->
+    <string name="btn_search_this_area">البحث في هذه المنطقة</string>
+    <string name="route_preview_add_stop">+ توقف</string>
+    <string name="route_preview_clear_stop">مسح</string>
+    <string name="route_alt_label">مسار %1$d · %2$s</string>
+    <string name="route_calculating_preview">جاري حساب أفضل المسارات…</string>
+    <string name="map_pick_stop_title">تحديد نقطة توقف</string>
+    <string name="map_confirm_stop">اعتماد كنقطة توقف</string>
+    <string name="map_auto_day_night">تلقائي نهار/ليل</string>
+
+    <!-- ترقيات شاشة الملاحة الاحترافية -->
+    <string name="nav_profile_cycling">دراجة</string>
+    <string name="cd_nav_profile_toggle_all">التبديل بين السيارة والدراجة والمشي</string>
+    <string name="nav_overview_route">كامل المسار</string>
+    <string name="nav_follow_route">متابعة</string>
+    <string name="cd_nav_compass">إعادة توجيه الخريطة للشمال</string>
+    <string name="cd_nav_overview">عرض كامل المسار</string>
+    <string name="cd_nav_share_eta">مشاركة وقت الوصول المباشر</string>
+    <string name="nav_speed_limit_unit">الحد</string>
+    <string name="nav_lane_guidance_label">المسارب</string>
+    <string name="nav_report_alert">إبلاغ</string>
+    <string name="cd_nav_report_alert">الإبلاغ عن حالة الطريق</string>
+    <string name="report_dialog_title">إبلاغ عن حالة الطريق</string>
+    <string name="report_saved_toast">تم نشر تنبيه: %1$s</string>
+    <string name="report_dismiss_prompt">التنبيه ما زال نشطاً</string>
+    <string name="report_dismiss_yes">إزالة</string>
+    <string name="alert_type_traffic">ازدحام مروري</string>
+    <string name="alert_type_police">نقطة مراقبة</string>
+    <string name="alert_type_accident">حادث مروري</string>
+    <string name="alert_type_roadwork">أشغال طريق</string>
+    <string name="alert_type_hazard">خطر على الطريق</string>
+    <string name="alert_nearby_banner">%1$s · على بُعد %2$s</string>
+    <string name="alert_voice_warning">انتبه: %1$s على بُعد %2$s</string>
+    <string name="nav_wake_dialog_title">تفعيل منبه قبل الوصول</string>
+    <string name="nav_wake_200m">قبل 200 متر</string>
+    <string name="nav_wake_500m">قبل 500 متر</string>
+    <string name="nav_wake_1km">قبل 1 كم</string>
+    <string name="nav_wake_1500m">قبل 1.5 كم</string>
+    <string name="nav_wake_off">إيقاف المنبه</string>
+    <string name="nav_wake_armed_toast">تم تفعيل منبه الوصول على بُعد %1$d م</string>
+    <string name="nav_wake_disarmed_toast">تم إيقاف منبه الوصول</string>
+    <string name="nav_stop_waypoint_chip">عبر: %1$s</string>
+    <string name="nav_via_stop_format">عبر %1$s ← %2$s</string>
 </resources>

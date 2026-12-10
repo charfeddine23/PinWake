@@ -30,13 +30,19 @@ class AppContainer(context: Context) {
         TrackingStateManager()
     }
 
+    val routeCache: com.example.util.NavigationRouteCache by lazy {
+        com.example.util.NavigationRouteCache(context.applicationContext)
+    }
+
     val repository: PinWakeRepository by lazy {
         PinWakeRepository(
             geoAlarmDao = database.geoAlarmDao(),
             tripHistoryDao = database.tripHistoryDao(),
             nominatimApi = nominatimApi,
             trackingStateManager = trackingStateManager,
-            osrmApi = osrmApi
+            osrmApi = osrmApi,
+            roadAlertDao = database.roadAlertDao(),
+            routeCache = routeCache
         )
     }
 

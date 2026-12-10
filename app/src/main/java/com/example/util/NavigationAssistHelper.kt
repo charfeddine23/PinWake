@@ -13,7 +13,10 @@ object NavigationAssistHelper {
         longitude: Double,
         label: String?,
         alarmId: Long = -1L,
-        radiusMeters: Int = 500
+        radiusMeters: Int = 500,
+        profile: TravelProfile = TravelProfile.DRIVING,
+        selectedRouteIndex: Int = 0,
+        waypoints: List<NavWaypoint> = emptyList()
     ): Intent {
         val cleanLabel = label
             ?.let { NominatimPlaceDto.stripUnsupportedGlyphs(it) }
@@ -28,6 +31,22 @@ object NavigationAssistHelper {
                 putExtra(InAppNavigationActivity.EXTRA_ALARM_ID, alarmId)
             }
             putExtra(InAppNavigationActivity.EXTRA_RADIUS_METERS, radiusMeters.coerceIn(5, 5000))
+            putExtra(InAppNavigationActivity.EXTRA_TRAVEL_PROFILE, profile.name)
+            putExtra(InAppNavigationActivity.EXTRA_SELECTED_ROUTE_INDEX, selectedRouteIndex)
+            if (waypoints.isNotEmpty()) {
+                putExtra(
+                    InAppNavigationActivity.EXTRA_WAYPOINT_LATS,
+                    waypoints.map { it.latitude }.toDoubleArray()
+                )
+                putExtra(
+                    InAppNavigationActivity.EXTRA_WAYPOINT_LONS,
+                    waypoints.map { it.longitude }.toDoubleArray()
+                )
+                putStringArrayListExtra(
+                    InAppNavigationActivity.EXTRA_WAYPOINT_LABELS,
+                    ArrayList(waypoints.map { it.label })
+                )
+            }
         }
     }
 
@@ -37,7 +56,10 @@ object NavigationAssistHelper {
         longitude: Double,
         label: String?,
         alarmId: Long = -1L,
-        radiusMeters: Int = 500
+        radiusMeters: Int = 500,
+        profile: TravelProfile = TravelProfile.DRIVING,
+        selectedRouteIndex: Int = 0,
+        waypoints: List<NavWaypoint> = emptyList()
     ): Boolean {
         val intent = buildInAppNavigationIntent(
             context = context,
@@ -45,7 +67,10 @@ object NavigationAssistHelper {
             longitude = longitude,
             label = label,
             alarmId = alarmId,
-            radiusMeters = radiusMeters
+            radiusMeters = radiusMeters,
+            profile = profile,
+            selectedRouteIndex = selectedRouteIndex,
+            waypoints = waypoints
         )
         return runCatching {
             TransitionHelper.startActivitySmooth(context, intent)

@@ -15,6 +15,7 @@ enum class TravelProfile(
     val fallbackSpeedMps: Float
 ) {
     DRIVING("driving", 8.33f),
+    CYCLING("cycling", 4.16f),
     WALKING("walking", 1.38f)
 }
 
@@ -31,9 +32,29 @@ enum class ManeuverIconType {
     ARRIVE
 }
 
+enum class LaneDirection {
+    LEFT,
+    SLIGHT_LEFT,
+    STRAIGHT,
+    SLIGHT_RIGHT,
+    RIGHT,
+    UTURN
+}
+
+data class NavLaneHint(
+    val direction: LaneDirection,
+    val valid: Boolean
+)
+
 data class NavPoint(
     val latitude: Double,
     val longitude: Double
+)
+
+data class NavWaypoint(
+    val latitude: Double,
+    val longitude: Double,
+    val label: String = ""
 )
 
 data class NavStep(
@@ -46,7 +67,9 @@ data class NavStep(
     val durationSeconds: Double,
     val maneuverPoint: NavPoint,
     val bearingAfter: Float,
-    val iconType: ManeuverIconType
+    val iconType: ManeuverIconType,
+    val lanes: List<NavLaneHint> = emptyList(),
+    val estimatedSpeedLimitKmh: Int? = null
 )
 
 data class NavRoute(
@@ -55,7 +78,8 @@ data class NavRoute(
     val steps: List<NavStep>,
     val totalDistanceMeters: Double,
     val totalDurationSeconds: Double,
-    val isOfflineDirectFallback: Boolean
+    val isOfflineDirectFallback: Boolean,
+    val routeIndex: Int = 0
 )
 
 data class NavProgressState(
@@ -70,7 +94,9 @@ data class NavProgressState(
     val hasArrived: Boolean,
     val snappedUserPoint: NavPoint,
     val remainingRoutePoints: List<NavPoint>,
-    val activeBearingDegrees: Float
+    val activeBearingDegrees: Float,
+    val progressFraction: Float = 0f,
+    val estimatedSpeedLimitKmh: Int? = null
 )
 
 object InAppNavigationEngine {
@@ -85,64 +111,84 @@ object InAppNavigationEngine {
         toLat: Double,
         toLon: Double
     ): String {
-        return String.format(
-            Locale.US,
-            "%.6f,%.6f;%.6f,%.6f",
-            fromLon,
-            fromLat,
-            toLon,
-            toLat
+        return formatCoordinatesParam(
+            listOf(
+                NavPoint(fromLat, fromLon),
+                NavPoint(toLat, toLon)
+            )
         )
+    }
+
+    fun formatCoordinatesParam(points: List<NavPoint>): String {
+        return points.joinToString(";") { pt ->
+            String.format(Locale.US, "%.6f,%.6f", pt.longitude, pt.latitude)
+        }
     }
 
     fun fromOsrmResponse(
         response: OsrmRouteResponseDto,
         profile: TravelProfile
-    ): NavRoute? {
-        if (!response.code.equals("Ok", ignoreCase = true)) return null
-        val route = response.routes?.firstOrNull() ?: return null
-        val rawCoords = route.geometry?.coordinates ?: return null
-        val points = rawCoords.mapNotNull { pair ->
-            if (pair.size >= 2) NavPoint(latitude = pair[1], longitude = pair[0]) else null
-        }
-        if (points.size < 2) return null
+    ): NavRoute? = fromOsrmResponseAll(response, profile).firstOrNull()
 
-        val rawSteps = route.legs?.flatMap { it.steps.orEmpty() }.orEmpty()
-        val steps = if (rawSteps.isNotEmpty()) {
-            rawSteps.mapIndexed { index, dto -> mapStepDto(index, dto, points) }
-        } else {
-            val first = points.first()
-            val last = points.last()
-            val (dist, bearing) = NavigationAssistCalculator.computeDistanceAndBearing(
-                first.latitude,
-                first.longitude,
-                last.latitude,
-                last.longitude
-            )
-            listOf(
-                NavStep(
-                    index = 0,
-                    type = "arrive",
-                    modifier = null,
-                    streetName = "",
-                    exitNumber = null,
-                    distanceMeters = dist.toDouble(),
-                    durationSeconds = route.duration,
-                    maneuverPoint = last,
-                    bearingAfter = bearing,
-                    iconType = ManeuverIconType.ARRIVE
+    fun fromOsrmResponseAll(
+        response: OsrmRouteResponseDto,
+        profile: TravelProfile,
+        maxRoutes: Int = 3
+    ): List<NavRoute> {
+        if (!response.code.equals("Ok", ignoreCase = true)) return emptyList()
+        val rawRoutes = response.routes.orEmpty()
+        if (rawRoutes.isEmpty()) return emptyList()
+
+        return rawRoutes.mapIndexedNotNull { idx, route ->
+            val rawCoords = route.geometry?.coordinates ?: return@mapIndexedNotNull null
+            val points = rawCoords.mapNotNull { pair ->
+                if (pair.size >= 2) NavPoint(latitude = pair[1], longitude = pair[0]) else null
+            }
+            if (points.size < 2) return@mapIndexedNotNull null
+
+            val rawSteps = route.legs?.flatMap { it.steps.orEmpty() }.orEmpty()
+            val steps = if (rawSteps.isNotEmpty()) {
+                rawSteps.mapIndexed { index, dto -> mapStepDto(index, dto, points, profile) }
+            } else {
+                val first = points.first()
+                val last = points.last()
+                val (dist, bearing) = NavigationAssistCalculator.computeDistanceAndBearing(
+                    first.latitude,
+                    first.longitude,
+                    last.latitude,
+                    last.longitude
                 )
+                listOf(
+                    NavStep(
+                        index = 0,
+                        type = "arrive",
+                        modifier = null,
+                        streetName = "",
+                        exitNumber = null,
+                        distanceMeters = dist.toDouble(),
+                        durationSeconds = route.duration,
+                        maneuverPoint = last,
+                        bearingAfter = bearing,
+                        iconType = ManeuverIconType.ARRIVE,
+                        lanes = emptyList(),
+                        estimatedSpeedLimitKmh = null
+                    )
+                )
+            }
+
+            NavRoute(
+                profile = profile,
+                points = points,
+                steps = steps,
+                totalDistanceMeters = route.distance.coerceAtLeast(computePolylineLength(points)),
+                totalDurationSeconds = route.duration.coerceAtLeast(1.0),
+                isOfflineDirectFallback = false,
+                routeIndex = idx
             )
         }
-
-        return NavRoute(
-            profile = profile,
-            points = points,
-            steps = steps,
-            totalDistanceMeters = route.distance.coerceAtLeast(computePolylineLength(points)),
-            totalDurationSeconds = route.duration.coerceAtLeast(1.0),
-            isOfflineDirectFallback = false
-        )
+            .sortedBy { it.totalDurationSeconds }
+            .take(maxRoutes.coerceAtLeast(1))
+            .mapIndexed { sortedIdx, r -> r.copy(routeIndex = sortedIdx) }
     }
 
     fun buildDirectFallbackRoute(
@@ -151,36 +197,54 @@ object InAppNavigationEngine {
         toLat: Double,
         toLon: Double,
         profile: TravelProfile
+    ): NavRoute = buildDirectFallbackRoute(
+        points = listOf(NavPoint(fromLat, fromLon), NavPoint(toLat, toLon)),
+        profile = profile
+    )
+
+    fun buildDirectFallbackRoute(
+        points: List<NavPoint>,
+        profile: TravelProfile
     ): NavRoute {
-        val (distMeters, bearing) = NavigationAssistCalculator.computeDistanceAndBearing(
-            startLat = fromLat,
-            startLon = fromLon,
-            endLat = toLat,
-            endLon = toLon
-        )
-        val durationSec = (distMeters / profile.fallbackSpeedMps).toDouble().coerceAtLeast(1.0)
-        val start = NavPoint(fromLat, fromLon)
-        val end = NavPoint(toLat, toLon)
+        val safePoints = if (points.size >= 2) {
+            points
+        } else {
+            val single = points.firstOrNull() ?: NavPoint(0.0, 0.0)
+            listOf(single, single)
+        }
+        val totalDist = computePolylineLength(safePoints)
+        val durationSec = (totalDist / profile.fallbackSpeedMps).coerceAtLeast(1.0)
+        val steps = (1 until safePoints.size).map { idx ->
+            val a = safePoints[idx - 1]
+            val b = safePoints[idx]
+            val (segDist, segBearing) = NavigationAssistCalculator.computeDistanceAndBearing(
+                startLat = a.latitude,
+                startLon = a.longitude,
+                endLat = b.latitude,
+                endLon = b.longitude
+            )
+            val isLast = idx == safePoints.lastIndex
+            NavStep(
+                index = idx - 1,
+                type = if (isLast) "arrive" else "continue",
+                modifier = "straight",
+                streetName = "",
+                exitNumber = null,
+                distanceMeters = segDist.toDouble(),
+                durationSeconds = (segDist / profile.fallbackSpeedMps).toDouble().coerceAtLeast(1.0),
+                maneuverPoint = b,
+                bearingAfter = segBearing,
+                iconType = if (isLast) ManeuverIconType.ARRIVE else ManeuverIconType.STRAIGHT
+            )
+        }
         return NavRoute(
             profile = profile,
-            points = listOf(start, end),
-            steps = listOf(
-                NavStep(
-                    index = 0,
-                    type = "arrive",
-                    modifier = "straight",
-                    streetName = "",
-                    exitNumber = null,
-                    distanceMeters = distMeters.toDouble(),
-                    durationSeconds = durationSec,
-                    maneuverPoint = end,
-                    bearingAfter = bearing,
-                    iconType = ManeuverIconType.ARRIVE
-                )
-            ),
-            totalDistanceMeters = distMeters.toDouble(),
+            points = safePoints,
+            steps = steps,
+            totalDistanceMeters = totalDist,
             totalDurationSeconds = durationSec,
-            isOfflineDirectFallback = true
+            isOfflineDirectFallback = true,
+            routeIndex = 0
         )
     }
 
@@ -292,6 +356,11 @@ object InAppNavigationEngine {
             !hasArrived &&
             projection.perpDistanceMeters > OFF_ROUTE_THRESHOLD_METERS
 
+        val currentStep = steps[currentStepIdx]
+        val progressFraction = (projection.traveledMeters / totalGeomMeters)
+            .toFloat()
+            .coerceIn(0f, 1f)
+
         return NavProgressState(
             upcomingStep = upcomingStep,
             followingStep = followingStep,
@@ -304,12 +373,19 @@ object InAppNavigationEngine {
             hasArrived = hasArrived,
             snappedUserPoint = projection.snappedPoint,
             remainingRoutePoints = remainingPolyline,
-            activeBearingDegrees = if (remainingGeomMeters > 8.0) pathBearing else segBearing
+            activeBearingDegrees = if (remainingGeomMeters > 8.0) pathBearing else segBearing,
+            progressFraction = if (hasArrived) 1f else progressFraction,
+            estimatedSpeedLimitKmh = currentStep.estimatedSpeedLimitKmh
+                ?: upcomingStep.estimatedSpeedLimitKmh
         )
     }
 
     private fun STEP_ADVANCE_TOLERS(route: NavRoute): Double =
-        if (route.profile == TravelProfile.WALKING) 8.0 else STEP_ADVANCE_TOLERANCE_METERS
+        when (route.profile) {
+            TravelProfile.WALKING -> 8.0
+            TravelProfile.CYCLING -> 10.0
+            TravelProfile.DRIVING -> STEP_ADVANCE_TOLERANCE_METERS
+        }
 
     fun resolveManeuverIconType(type: String?, modifier: String?): ManeuverIconType {
         val normType = type?.lowercase(Locale.US).orEmpty()
@@ -385,7 +461,8 @@ object InAppNavigationEngine {
     private fun mapStepDto(
         index: Int,
         dto: OsrmStepDto,
-        routePoints: List<NavPoint>
+        routePoints: List<NavPoint>,
+        profile: TravelProfile
     ): NavStep {
         val loc = dto.maneuver?.location
         val maneuverPoint = if (loc != null && loc.size >= 2) {
@@ -395,6 +472,29 @@ object InAppNavigationEngine {
         }
         val type = dto.maneuver?.type.orEmpty()
         val modifier = dto.maneuver?.modifier
+        val lanes = dto.intersections
+            ?.lastOrNull { !it.lanes.isNullOrEmpty() }
+            ?.lanes
+            ?.mapNotNull { laneDto ->
+                val rawInd = laneDto.indications?.firstOrNull()?.lowercase(Locale.US) ?: return@mapNotNull null
+                val dir = when {
+                    rawInd.contains("uturn") -> LaneDirection.UTURN
+                    rawInd.contains("slight left") -> LaneDirection.SLIGHT_LEFT
+                    rawInd.contains("left") -> LaneDirection.LEFT
+                    rawInd.contains("slight right") -> LaneDirection.SLIGHT_RIGHT
+                    rawInd.contains("right") -> LaneDirection.RIGHT
+                    else -> LaneDirection.STRAIGHT
+                }
+                NavLaneHint(direction = dir, valid = laneDto.valid)
+            }
+            .orEmpty()
+
+        val speedLimit = estimateSpeedLimitKmh(
+            distanceMeters = dto.distance,
+            durationSeconds = dto.duration,
+            profile = profile
+        )
+
         return NavStep(
             index = index,
             type = type,
@@ -405,8 +505,28 @@ object InAppNavigationEngine {
             durationSeconds = dto.duration.coerceAtLeast(0.0),
             maneuverPoint = maneuverPoint,
             bearingAfter = (dto.maneuver?.bearingAfter ?: 0.0).toFloat(),
-            iconType = resolveManeuverIconType(type, modifier)
+            iconType = resolveManeuverIconType(type, modifier),
+            lanes = lanes,
+            estimatedSpeedLimitKmh = speedLimit
         )
+    }
+
+    fun estimateSpeedLimitKmh(
+        distanceMeters: Double,
+        durationSeconds: Double,
+        profile: TravelProfile
+    ): Int? {
+        if (profile != TravelProfile.DRIVING) return null
+        if (distanceMeters < 60.0 || durationSeconds < 4.0) return null
+        val avgKmh = (distanceMeters / durationSeconds) * 3.6
+        return when {
+            avgKmh >= 92.0 -> 120
+            avgKmh >= 76.0 -> 100
+            avgKmh >= 58.0 -> 80
+            avgKmh >= 44.0 -> 60
+            avgKmh >= 28.0 -> 50
+            else -> 30
+        }
     }
 
     private fun computeStepOffsets(

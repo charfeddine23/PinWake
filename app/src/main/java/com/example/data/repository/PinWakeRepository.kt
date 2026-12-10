@@ -1,32 +1,44 @@
 package com.example.data.repository
 
 import com.example.data.local.dao.GeoAlarmDao
+import com.example.data.local.dao.RoadAlertDao
 import com.example.data.local.dao.TripHistoryDao
 import com.example.data.local.entity.FavoriteCategory
 import com.example.data.local.entity.GeoAlarmEntity
+import com.example.data.local.entity.RoadAlertEntity
+import com.example.data.local.entity.RoadAlertType
 import com.example.data.local.entity.TripHistoryEntity
 import com.example.data.local.entity.TripOutcome
 import com.example.data.remote.NominatimApiService
 import com.example.data.remote.OsrmRoutingApiService
 import com.example.data.remote.dto.NominatimPlaceDto
 import com.example.util.InAppNavigationEngine
+import com.example.util.NavPoint
 import com.example.util.NavRoute
+import com.example.util.NavWaypoint
+import com.example.util.NavigationRouteCache
 import com.example.util.TravelProfile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.withContext
+import java.util.Locale
 
 class PinWakeRepository(
     private val geoAlarmDao: GeoAlarmDao,
     private val tripHistoryDao: TripHistoryDao,
     private val nominatimApi: NominatimApiService,
     val trackingStateManager: TrackingStateManager,
-    private val osrmApi: OsrmRoutingApiService = OsrmRoutingApiService.create()
+    private val osrmApi: OsrmRoutingApiService = OsrmRoutingApiService.create(),
+    private val roadAlertDao: RoadAlertDao? = null,
+    private val routeCache: NavigationRouteCache? = null
 ) {
     val allAlarms: Flow<List<GeoAlarmEntity>> = geoAlarmDao.observeAllAlarms()
     val activeAlarms: Flow<List<GeoAlarmEntity>> = geoAlarmDao.observeActiveAlarms()
     val favoriteAlarms: Flow<List<GeoAlarmEntity>> = geoAlarmDao.observeFavorites()
     val recentTrips: Flow<List<TripHistoryEntity>> = tripHistoryDao.observeRecentTrips()
+    val activeRoadAlerts: Flow<List<RoadAlertEntity>> =
+        roadAlertDao?.observeActiveAlerts() ?: flowOf(emptyList())
 
     suspend fun getAllAlarmsOnce(): List<GeoAlarmEntity> = geoAlarmDao.getAllAlarmsOnce()
 
@@ -393,6 +405,41 @@ class PinWakeRepository(
             }
         }
 
+    suspend fun searchNearbyPoi(
+        query: String,
+        centerLat: Double,
+        centerLon: Double,
+        languageCode: String
+    ): Result<List<NominatimPlaceDto>> = withContext(Dispatchers.IO) {
+        runCatching {
+            val deltaLat = 0.08
+            val deltaLon = 0.08
+            val viewbox = String.format(
+                Locale.US,
+                "%.5f,%.5f,%.5f,%.5f",
+                centerLon - deltaLon,
+                centerLat + deltaLat,
+                centerLon + deltaLon,
+                centerLat - deltaLat
+            )
+            nominatimApi.searchPlaces(
+                query = query.trim(),
+                acceptLanguage = languageCode,
+                limit = 10,
+                viewbox = viewbox,
+                bounded = 1
+            ).ifEmpty {
+                nominatimApi.searchPlaces(
+                    query = query.trim(),
+                    acceptLanguage = languageCode,
+                    limit = 8,
+                    viewbox = viewbox,
+                    bounded = 0
+                )
+            }
+        }
+    }
+
     suspend fun reverseGeocode(
         latitude: Double,
         longitude: Double,
@@ -407,33 +454,90 @@ class PinWakeRepository(
         }
     }
 
+    suspend fun getActiveRoadAlertsOnce(): List<RoadAlertEntity> = withContext(Dispatchers.IO) {
+        val dao = roadAlertDao ?: return@withContext emptyList()
+        val now = System.currentTimeMillis()
+        dao.pruneExpired(now)
+        dao.getActiveAlertsOnce(now)
+    }
+
+    suspend fun reportRoadAlert(
+        type: RoadAlertType,
+        latitude: Double,
+        longitude: Double,
+        note: String = ""
+    ): Long = withContext(Dispatchers.IO) {
+        val dao = roadAlertDao ?: return@withContext -1L
+        val now = System.currentTimeMillis()
+        dao.pruneExpired(now)
+        dao.insertAlert(
+            RoadAlertEntity(
+                type = type,
+                latitude = latitude,
+                longitude = longitude,
+                note = note.trim().take(120),
+                createdAt = now,
+                expiresAt = now + RoadAlertEntity.DEFAULT_TTL_MS
+            )
+        )
+    }
+
+    suspend fun dismissRoadAlert(id: Long) = withContext(Dispatchers.IO) {
+        roadAlertDao?.deleteAlertById(id)
+    }
+
     suspend fun fetchNavigationRoute(
         fromLat: Double,
         fromLon: Double,
         toLat: Double,
         toLon: Double,
         profile: TravelProfile
-    ): NavRoute = withContext(Dispatchers.IO) {
-        val coords = InAppNavigationEngine.formatCoordinatesParam(
-            fromLat = fromLat,
-            fromLon = fromLon,
-            toLat = toLat,
-            toLon = toLon
-        )
-        val osrmRoute = runCatching {
-            val response = osrmApi.getRoute(
-                profile = profile.osrmProfile,
-                coordinates = coords
-            )
-            InAppNavigationEngine.fromOsrmResponse(response, profile)
-        }.getOrNull()
-
-        osrmRoute ?: InAppNavigationEngine.buildDirectFallbackRoute(
+    ): NavRoute {
+        return fetchNavigationRoutes(
             fromLat = fromLat,
             fromLon = fromLon,
             toLat = toLat,
             toLon = toLon,
-            profile = profile
-        )
+            waypoints = emptyList(),
+            profile = profile,
+            alternatives = false
+        ).first()
+    }
+
+    suspend fun fetchNavigationRoutes(
+        fromLat: Double,
+        fromLon: Double,
+        toLat: Double,
+        toLon: Double,
+        waypoints: List<NavWaypoint> = emptyList(),
+        profile: TravelProfile,
+        alternatives: Boolean = true
+    ): List<NavRoute> = withContext(Dispatchers.IO) {
+        val allPoints = buildList {
+            add(NavPoint(fromLat, fromLon))
+            waypoints.forEach { wp -> add(NavPoint(wp.latitude, wp.longitude)) }
+            add(NavPoint(toLat, toLon))
+        }
+        val coords = InAppNavigationEngine.formatCoordinatesParam(allPoints)
+        val osrmRoutes = runCatching {
+            val response = osrmApi.getRoute(
+                profile = profile.osrmProfile,
+                coordinates = coords,
+                alternatives = alternatives && waypoints.isEmpty()
+            )
+            InAppNavigationEngine.fromOsrmResponseAll(response, profile)
+        }.getOrNull().orEmpty()
+
+        if (osrmRoutes.isNotEmpty()) {
+            routeCache?.save(allPoints, profile, osrmRoutes)
+            return@withContext osrmRoutes
+        }
+
+        val cached = routeCache?.load(allPoints, profile)
+        if (!cached.isNullOrEmpty()) {
+            return@withContext cached
+        }
+
+        listOf(InAppNavigationEngine.buildDirectFallbackRoute(allPoints, profile))
     }
 }

@@ -199,77 +199,301 @@
                     android:textStyle="bold"
                     tools:text="Then: Turn right onto Didouche Mourad" />
             </LinearLayout>
+
+            <!-- Lane Guidance Strip -->
+            <LinearLayout
+                android:id="@+id/layoutLaneGuidance"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/bg_pill_slate_inner"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="5dp"
+                android:visibility="gone"
+                tools:visibility="visible">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/nav_lane_guidance_label"
+                    android:textColor="@color/text_muted"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:id="@+id/layoutLaneIconsRow"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal" />
+            </LinearLayout>
+
+            <com.google.android.material.progressindicator.LinearProgressIndicator
+                android:id="@+id/progressNavRoute"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:max="100"
+                android:progress="0"
+                app:indicatorColor="@color/accent_amber"
+                app:trackColor="#26FFFFFF"
+                app:trackCornerRadius="4dp"
+                app:trackThickness="3.5dp" />
         </LinearLayout>
     </eightbitlab.com.blurview.BlurView>
 
-    <!-- Floating Live Speed Pill above Cobalt Wave HUD -->
+    <!-- Proximity Road Alert Warning Banner -->
     <eightbitlab.com.blurview.BlurView
-        android:id="@+id/pillNavSpeed"
+        android:id="@+id/cardNavAlertBanner"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="14dp"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/glass_card"
+        android:elevation="9dp"
+        android:visibility="gone"
+        app:layout_constraintEnd_toEndOf="@+id/cardManeuverHud"
+        app:layout_constraintStart_toStartOf="@+id/cardManeuverHud"
+        app:layout_constraintTop_toBottomOf="@+id/cardManeuverHud"
+        tools:visibility="visible">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="8dp">
+
+            <ImageView
+                android:id="@+id/ivNavAlertBannerIcon"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_warning_amber"
+                app:tint="@color/accent_amber" />
+
+            <TextView
+                android:id="@+id/tvNavAlertBannerText"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:textColor="@color/text_primary"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                tools:text="Police Check · 220 m ahead" />
+
+            <ImageButton
+                android:id="@+id/btnNavAlertDismiss"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:background="@drawable/bg_luxury_glass_pill"
+                android:contentDescription="@string/notif_action_dismiss"
+                android:minWidth="48dp"
+                android:minHeight="48dp"
+                android:padding="8dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_close"
+                app:tint="@color/text_secondary" />
+        </LinearLayout>
+    </eightbitlab.com.blurview.BlurView>
+
+    <!-- Floating Live Speed + Circular Speed Limit Sign above Cobalt Wave HUD -->
+    <LinearLayout
+        android:id="@+id/layoutNavSpeedGroup"
         android:layout_width="wrap_content"
-        android:layout_height="44dp"
+        android:layout_height="wrap_content"
         android:layout_marginStart="14dp"
         android:layout_marginBottom="12dp"
-        android:background="@drawable/glass_pill"
         android:elevation="9dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
         app:layout_constraintBottom_toTopOf="@+id/cardNavBottomHud"
         app:layout_constraintStart_toStartOf="parent">
 
-        <TextView
-            android:id="@+id/tvNavSpeed"
+        <eightbitlab.com.blurview.BlurView
+            android:id="@+id/pillNavSpeed"
             android:layout_width="wrap_content"
-            android:layout_height="match_parent"
-            android:gravity="center"
-            android:maxLines="1"
-            android:paddingHorizontal="14dp"
-            android:textAppearance="@style/TextAppearance.PinWake.Mono"
-            android:textColor="@color/accent_cyan_glow"
-            android:textSize="13sp"
-            android:textStyle="bold"
-            tools:text="42 km/h" />
-    </eightbitlab.com.blurview.BlurView>
+            android:layout_height="44dp"
+            android:background="@drawable/glass_pill"
+            android:elevation="9dp">
 
-    <!-- Floating Travel Mode Pill (Driving / Walking) -->
-    <eightbitlab.com.blurview.BlurView
-        android:id="@+id/btnToggleProfile"
+            <TextView
+                android:id="@+id/tvNavSpeed"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:maxLines="1"
+                android:paddingHorizontal="14dp"
+                android:textAppearance="@style/TextAppearance.PinWake.Mono"
+                android:textColor="@color/accent_cyan_glow"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                tools:text="42 km/h" />
+        </eightbitlab.com.blurview.BlurView>
+
+        <FrameLayout
+            android:id="@+id/cardSpeedLimit"
+            android:layout_width="46dp"
+            android:layout_height="46dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/bg_speed_limit_sign"
+            android:elevation="9dp"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <TextView
+                android:id="@+id/tvSpeedLimitValue"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:textAppearance="@style/TextAppearance.PinWake.Mono"
+                android:textColor="#181B2C"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                tools:text="80" />
+        </FrameLayout>
+    </LinearLayout>
+
+    <!-- Right Quick HUD Stack: Compass, Route Overview, Travel Profile, Waze Report FAB -->
+    <LinearLayout
+        android:id="@+id/layoutNavQuickTools"
         android:layout_width="wrap_content"
-        android:layout_height="48dp"
+        android:layout_height="wrap_content"
         android:layout_marginEnd="14dp"
         android:layout_marginBottom="10dp"
-        android:background="@drawable/glass_pill"
-        android:clickable="true"
-        android:contentDescription="@string/cd_nav_profile_toggle"
         android:elevation="9dp"
-        android:focusable="true"
+        android:gravity="end"
+        android:orientation="vertical"
         app:layout_constraintBottom_toTopOf="@+id/cardNavBottomHud"
         app:layout_constraintEnd_toEndOf="parent">
 
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="match_parent"
-            android:gravity="center"
-            android:minWidth="48dp"
-            android:orientation="horizontal"
-            android:paddingHorizontal="13dp">
+        <eightbitlab.com.blurview.BlurView
+            android:id="@+id/btnNavCompass"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/glass_circle"
+            android:clickable="true"
+            android:contentDescription="@string/cd_nav_compass"
+            android:elevation="8dp"
+            android:focusable="true">
 
             <ImageView
-                android:id="@+id/ivNavProfileIcon"
-                android:layout_width="18dp"
-                android:layout_height="18dp"
-                android:contentDescription="@null"
-                android:src="@drawable/ic_directions_car"
-                app:tint="@color/accent_cyan_glow" />
+                android:id="@+id/ivNavCompass"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:layout_gravity="center"
+                android:contentDescription="@string/cd_nav_compass"
+                android:src="@drawable/ic_compass"
+                app:tint="@color/text_primary" />
+        </eightbitlab.com.blurview.BlurView>
 
-            <TextView
-                android:id="@+id/tvNavProfileLabel"
+        <eightbitlab.com.blurview.BlurView
+            android:id="@+id/btnNavOverview"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/glass_pill"
+            android:clickable="true"
+            android:contentDescription="@string/cd_nav_overview"
+            android:elevation="8dp"
+            android:focusable="true">
+
+            <LinearLayout
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:text="@string/nav_profile_driving"
-                android:textColor="@color/text_primary"
-                android:textSize="11sp"
-                android:textStyle="bold" />
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:minWidth="48dp"
+                android:orientation="horizontal"
+                android:paddingHorizontal="12dp">
+
+                <ImageView
+                    android:id="@+id/ivNavOverviewIcon"
+                    android:layout_width="17dp"
+                    android:layout_height="17dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_overview_route"
+                    app:tint="@color/accent_cyan_glow" />
+
+                <TextView
+                    android:id="@+id/tvNavOverviewLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="5dp"
+                    android:text="@string/nav_overview_route"
+                    android:textColor="@color/text_primary"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </eightbitlab.com.blurview.BlurView>
+
+        <eightbitlab.com.blurview.BlurView
+            android:id="@+id/btnToggleProfile"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/glass_pill"
+            android:clickable="true"
+            android:contentDescription="@string/cd_nav_profile_toggle_all"
+            android:elevation="8dp"
+            android:focusable="true">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:minWidth="48dp"
+                android:orientation="horizontal"
+                android:paddingHorizontal="12dp">
+
+                <ImageView
+                    android:id="@+id/ivNavProfileIcon"
+                    android:layout_width="17dp"
+                    android:layout_height="17dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_directions_car"
+                    app:tint="@color/accent_cyan_glow" />
+
+                <TextView
+                    android:id="@+id/tvNavProfileLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:text="@string/nav_profile_driving"
+                    android:textColor="@color/text_primary"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </eightbitlab.com.blurview.BlurView>
+
+        <LinearLayout
+            android:id="@+id/btnNavReportAlert"
+            android:layout_width="52dp"
+            android:layout_height="52dp"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_circle_amber_report"
+            android:clickable="true"
+            android:contentDescription="@string/cd_nav_report_alert"
+            android:elevation="9dp"
+            android:focusable="true"
+            android:gravity="center">
+
+            <ImageView
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:contentDescription="@string/cd_nav_report_alert"
+                android:src="@drawable/ic_warning_amber"
+                app:tint="@color/text_on_accent" />
         </LinearLayout>
-    </eightbitlab.com.blurview.BlurView>
+    </LinearLayout>
 
     <!-- Signature Sweeping Cobalt-Blue Curved Wave Bottom HUD (Image 1 Inspiration) -->
     <eightbitlab.com.blurview.BlurView
@@ -502,6 +726,25 @@
                             android:visibility="gone"
                             tools:visibility="visible" />
                     </LinearLayout>
+                </eightbitlab.com.blurview.BlurView>
+
+                <eightbitlab.com.blurview.BlurView
+                    android:id="@+id/btnNavShareEta"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_marginEnd="8dp"
+                    android:background="@drawable/bg_circle_glass_outline"
+                    android:clickable="true"
+                    android:contentDescription="@string/cd_nav_share_eta"
+                    android:focusable="true">
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="@string/cd_nav_share_eta"
+                        android:src="@drawable/ic_share"
+                        app:tint="@color/white" />
                 </eightbitlab.com.blurview.BlurView>
 
                 <eightbitlab.com.blurview.BlurView

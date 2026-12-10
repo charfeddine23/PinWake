@@ -37,7 +37,19 @@ data class OsrmStepDto(
     val name: String? = null,
     val mode: String? = null,
     val geometry: OsrmGeometryDto? = null,
-    val maneuver: OsrmManeuverDto? = null
+    val maneuver: OsrmManeuverDto? = null,
+    val intersections: List<OsrmIntersectionDto>? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class OsrmIntersectionDto(
+    val lanes: List<OsrmLaneDto>? = null
+)
+
+@JsonClass(generateAdapter = true)
+data class OsrmLaneDto(
+    val indications: List<String>? = null,
+    val valid: Boolean = false
 )
 
 @JsonClass(generateAdapter = true)

@@ -21,11 +21,13 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.speech.RecognizerIntent
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.animation.OvershootInterpolator
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
@@ -48,6 +50,9 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.example.data.local.entity.FavoriteCategory
 import com.example.data.local.entity.GeoAlarmEntity
+import com.example.data.local.entity.RoadAlertEntity
+import com.example.data.local.entity.RoadAlertType
+import com.example.data.remote.dto.NominatimPlaceDto
 import com.example.databinding.ActivityMainBinding
 import com.example.databinding.DialogInstallUpdateBinding
 import com.example.databinding.DialogQuickAssignPinBinding
@@ -69,6 +74,9 @@ import com.example.util.GpsEnforcementHelper
 import com.example.util.LanguageManager
 import com.example.util.MapLinkParser
 import com.example.util.MapStyleHelper
+import com.example.util.NavPoint
+import com.example.util.NavRoute
+import com.example.util.NavWaypoint
 import com.example.util.NavigationAssistCalculator
 import com.example.util.NavigationAssistHelper
 import com.example.util.OpenFreeMapStyle
@@ -78,9 +86,11 @@ import com.example.util.PreAlertPreferences
 import com.example.util.SafeMapLocationEngine
 import com.example.util.ThemeManager
 import com.example.util.TransitionHelper
+import com.example.util.TravelProfile
 import com.example.util.setupLiquidGlass
 import com.example.util.updateLiquidGlassState
 import eightbitlab.com.blurview.BlurView
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
@@ -93,6 +103,7 @@ import org.maplibre.android.location.modes.RenderMode
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.Style
 import org.maplibre.geojson.FeatureCollection
+import org.maplibre.geojson.Point
 import java.io.File
 import java.util.Locale
 import kotlin.math.hypot
@@ -138,6 +149,55 @@ class MainActivity : AppCompatActivity() {
     private var isGpsDialogShowing = false
     private var providersReceiverRegistered = false
     private var pendingRingtoneCallback: ((uri: String?, title: String) -> Unit)? = null
+
+    private val repository by lazy { (application as PinWakeApplication).container.repository }
+    private var selectedPreviewProfile: TravelProfile = TravelProfile.DRIVING
+    private var previewRoutes: List<NavRoute> = emptyList()
+    private var selectedPreviewRouteIndex: Int = 0
+    private var previewWaypoint: NavWaypoint? = null
+    private var previewRouteFetchJob: Job? = null
+    private var previewRouteRequestKey: String? = null
+    private var lastFittedRouteKey: String? = null
+    private var hasUserPannedHeroMap: Boolean = false
+    private var isHeroGestureDragging: Boolean = false
+    private var heroPoiCategoryKey: String? = null
+    private var heroPoiMarkers: List<NominatimPlaceDto> = emptyList()
+    private var heroPoiSearchJob: Job? = null
+    private var lastHeroAlertsKey: String? = null
+
+    private val voiceSearchLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode != RESULT_OK) return@registerForActivityResult
+        val spoken = result.data
+            ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+            ?.firstOrNull()
+            ?.trim()
+            .orEmpty()
+        if (spoken.isNotBlank()) {
+            val pickerIntent = Intent(this, MapPickerActivity::class.java).apply {
+                putExtra(MapPickerActivity.EXTRA_DEFAULT_CATEGORY, FavoriteCategory.NONE.name)
+                putExtra(MapPickerActivity.EXTRA_SHARED_SEARCH_QUERY, spoken.take(120))
+            }
+            TransitionHelper.startActivitySmooth(this, pickerIntent)
+        }
+    }
+
+    private val stopoverPickerLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode != RESULT_OK || result.data == null) return@registerForActivityResult
+        val data = result.data ?: return@registerForActivityResult
+        val lat = data.getDoubleExtra(MapPickerActivity.EXTRA_RESULT_STOP_LAT, Double.NaN)
+        val lon = data.getDoubleExtra(MapPickerActivity.EXTRA_RESULT_STOP_LON, Double.NaN)
+        val label = data.getStringExtra(MapPickerActivity.EXTRA_RESULT_STOP_LABEL).orEmpty().trim()
+        if (!lat.isNaN() && !lon.isNaN()) {
+            previewWaypoint = NavWaypoint(lat, lon, label)
+            previewRouteRequestKey = null
+            lastFittedRouteKey = null
+            renderNavigationAssist(viewModel.uiState.value)
+        }
+    }
 
     private val ringtonePickerLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -386,6 +446,16 @@ class MainActivity : AppCompatActivity() {
             glassBackgroundRes = R.drawable.glass_pill,
             fallbackBackgroundRes = R.drawable.glass_pill_fallback
         )
+        binding.btnSearchThisArea.setupLiquidGlass(
+            blurTarget = binding.blurTargetMain,
+            glassBackgroundRes = R.drawable.glass_pill,
+            fallbackBackgroundRes = R.drawable.glass_pill_fallback
+        )
+        binding.btnHeroRecenterMap.setupLiquidGlass(
+            blurTarget = binding.blurTargetMain,
+            glassBackgroundRes = R.drawable.glass_pill,
+            fallbackBackgroundRes = R.drawable.glass_pill_fallback
+        )
         binding.btnMyLocationFullMap.setupLiquidGlass(
             blurTarget = binding.blurTargetMain,
             glassBackgroundRes = R.drawable.bg_circle_indigo_fab,
@@ -406,6 +476,7 @@ class MainActivity : AppCompatActivity() {
             glassBackgroundRes = R.drawable.glass_sheet,
             fallbackBackgroundRes = R.drawable.glass_sheet_fallback
         )
+        renderHeroPoiFilterChips()
         renderFullMapQuickDockStates(viewModel.uiState.value)
         renderBrandUpdateIndicator(viewModel.updateState.value)
     }
@@ -448,6 +519,8 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         isResumedForNavAssist = false
+        previewRouteFetchJob?.cancel()
+        heroPoiSearchJob?.cancel()
         stopOnDemandNavAssistUpdates()
         cancelPendingMapHold()
         stopBrandArrowPulse()
@@ -616,11 +689,28 @@ class MainActivity : AppCompatActivity() {
         val barBottom = binding.topFloatingBar.bottom.toFloat()
             .coerceAtLeast(sysTopInset + 68f * density)
         val minRadarTop = barBottom + 10f * density
-        val halfRadarY = (sheetTop - pillH - gap).coerceAtLeast(minRadarTop)
-        binding.pillLiveRadar.translationY =
-            minRadarTop + (halfRadarY - minRadarTop) * collapseFactor
-
         val hasRoomAboveSheet = heroAlpha < 0.35f && sheetTop >= minRadarTop + pillH * 0.4f
+        val fullMapQuickAlpha = ((0.42f - collapseFactor) / 0.42f).coerceIn(0f, 1f)
+        val dockInteractive = fullMapQuickAlpha > 0.02f
+
+        binding.scrollHeroPoiFilters.translationY = minRadarTop
+        binding.scrollHeroPoiFilters.alpha = fullMapQuickAlpha
+        val poiVis = if (dockInteractive) View.VISIBLE else View.INVISIBLE
+        if (binding.scrollHeroPoiFilters.visibility != poiVis) {
+            binding.scrollHeroPoiFilters.visibility = poiVis
+        }
+
+        val showActionPills = dockInteractive && hasUserPannedHeroMap
+        binding.layoutHeroMapActionPills.translationY = minRadarTop + 46f * density
+        binding.layoutHeroMapActionPills.alpha = if (showActionPills) fullMapQuickAlpha else 0f
+        binding.layoutHeroMapActionPills.visibility = if (showActionPills) View.VISIBLE else View.GONE
+
+        val radarOffsetY = if (showActionPills) 92f * density else 46f * density
+        val radarFullY = minRadarTop + radarOffsetY
+        val halfRadarY = (sheetTop - pillH - gap).coerceAtLeast(radarFullY)
+        binding.pillLiveRadar.translationY =
+            radarFullY + (halfRadarY - radarFullY) * collapseFactor
+
         val showRadarPill = isHeroRadarActive && hasRoomAboveSheet
         binding.pillLiveRadar.alpha = if (showRadarPill) (1f - heroAlpha).coerceIn(0f, 1f) else 0f
         val pillVis = if (showRadarPill) View.VISIBLE else View.INVISIBLE
@@ -629,13 +719,15 @@ class MainActivity : AppCompatActivity() {
         }
 
         // Dynamic staggered slide-in for the Full Map quick dock (My Location -> Work -> Home)
-        val fullMapQuickAlpha = ((0.42f - collapseFactor) / 0.42f).coerceIn(0f, 1f)
-        val dockInteractive = fullMapQuickAlpha > 0.02f
         val dockVis = if (dockInteractive) View.VISIBLE else View.INVISIBLE
         if (binding.stackQuickFavMapButtons.visibility != dockVis) {
             binding.stackQuickFavMapButtons.visibility = dockVis
         }
-        binding.stackQuickFavMapButtons.alpha = if (dockInteractive) 1f else 0f
+        binding.stackQuickFavMapButtons.alpha = when {
+            !dockInteractive -> 0f
+            isHeroGestureDragging -> 0.25f
+            else -> 1f
+        }
 
         val tHome = ((fullMapQuickAlpha - 0.00f) / 0.72f).coerceIn(0f, 1f)
         val tWork = ((fullMapQuickAlpha - 0.14f) / 0.72f).coerceIn(0f, 1f)
@@ -671,6 +763,8 @@ class MainActivity : AppCompatActivity() {
             setHeroMapGesturesEnabled(true)
         } else {
             focusedPlaceLockId = null
+            hasUserPannedHeroMap = false
+            isHeroGestureDragging = false
             cancelPendingMapHold()
             binding.btnMapHeroTap.visibility = View.VISIBLE
             setHeroMapGesturesEnabled(false)
@@ -718,11 +812,52 @@ class MainActivity : AppCompatActivity() {
                 map = map,
                 allowGestures = sheetBehavior.state == BottomSheetBehavior.STATE_COLLAPSED
             )
+            map.addOnCameraMoveStartedListener { reason ->
+                if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE &&
+                    sheetBehavior.state == BottomSheetBehavior.STATE_COLLAPSED
+                ) {
+                    hasUserPannedHeroMap = true
+                    isHeroGestureDragging = true
+                    binding.stackQuickFavMapButtons.animate().alpha(0.25f).setDuration(120L).start()
+                    renderFullMapActionPillsVisibility()
+                }
+            }
+            map.addOnCameraIdleListener {
+                if (isHeroGestureDragging) {
+                    isHeroGestureDragging = false
+                    if (sheetBehavior.state == BottomSheetBehavior.STATE_COLLAPSED) {
+                        binding.stackQuickFavMapButtons.animate().alpha(1f).setDuration(180L).start()
+                    }
+                }
+            }
             map.addOnMapClickListener { point ->
                 if (sheetBehavior.state != BottomSheetBehavior.STATE_COLLAPSED) {
                     return@addOnMapClickListener false
                 }
                 val screenPt = map.projection.toScreenLocation(point)
+                val alertFeatures = map.queryRenderedFeatures(screenPt, HERO_ROAD_ALERTS_SYMBOL_ID)
+                val alertId = alertFeatures.firstOrNull()?.getNumberProperty("alertId")?.toLong()
+                if (alertId != null && alertId > 0L) {
+                    confirmDismissRoadAlert(alertId)
+                    return@addOnMapClickListener true
+                }
+                val poiFeatures = map.queryRenderedFeatures(
+                    screenPt,
+                    HERO_POI_SYMBOL_ID,
+                    "$HERO_POI_SYMBOL_ID-labels"
+                )
+                val poiIdx = poiFeatures.firstOrNull()?.getNumberProperty("poiIndex")?.toInt()
+                val clickedPoi = poiIdx?.let { heroPoiMarkers.getOrNull(it) }
+                if (clickedPoi != null) {
+                    val intent = Intent(this, MapPickerActivity::class.java).apply {
+                        putExtra(MapPickerActivity.EXTRA_DEFAULT_CATEGORY, FavoriteCategory.NONE.name)
+                        putExtra(MapPickerActivity.EXTRA_SHARED_LAT, clickedPoi.latitudeDouble())
+                        putExtra(MapPickerActivity.EXTRA_SHARED_LON, clickedPoi.longitudeDouble())
+                        putExtra(MapPickerActivity.EXTRA_SHARED_LABEL, clickedPoi.shortTitle())
+                    }
+                    TransitionHelper.startActivitySmooth(this, intent)
+                    return@addOnMapClickListener true
+                }
                 val features = map.queryRenderedFeatures(
                     screenPt,
                     HERO_SAVED_PLACES_SYMBOL_ID,
@@ -854,9 +989,29 @@ class MainActivity : AppCompatActivity() {
                     isDark = isDark
                 )
             }
+
+            val alertsKey = state.roadAlerts.joinToString("|") { "${it.id}:${it.type}:${it.expiresAt}" }
+            if (forceRefresh || alertsKey != lastHeroAlertsKey) {
+                lastHeroAlertsKey = alertsKey
+                MapStyleHelper.ensureRoadAlertsLayer(
+                    context = this,
+                    style = style,
+                    sourceId = HERO_ROAD_ALERTS_SOURCE_ID,
+                    symbolLayerId = HERO_ROAD_ALERTS_SYMBOL_ID,
+                    alerts = state.roadAlerts,
+                    isDark = isDark
+                )
+            }
+
+            if (forceRefresh) {
+                renderHeroPoiMarkersOnMap(style, isDark)
+            }
         }
 
         val isFullMap = sheetBehavior.state == BottomSheetBehavior.STATE_COLLAPSED
+        if (isFullMap && hasUserPannedHeroMap && !forceRefresh) {
+            return
+        }
         val lockedPlace = if (isFullMap && focusedPlaceLockId != null) {
             state.alarms.firstOrNull { it.id == focusedPlaceLockId }
         } else {
@@ -970,7 +1125,36 @@ class MainActivity : AppCompatActivity() {
         }
         binding.cardPinNewAlarm.setOnClickListener { openMapPicker() }
         binding.btnWhereTo.setOnClickListener { openMapPicker() }
+        binding.btnWhereToMic.setOnClickListener { launchVoiceSearch() }
         binding.btnPrimaryAmberCta.setOnClickListener { openMapPicker() }
+        binding.btnPreviewCar.setOnClickListener { selectPreviewProfile(TravelProfile.DRIVING) }
+        binding.btnPreviewBike.setOnClickListener { selectPreviewProfile(TravelProfile.CYCLING) }
+        binding.btnPreviewWalk.setOnClickListener { selectPreviewProfile(TravelProfile.WALKING) }
+        binding.btnPreviewAddStop.setOnClickListener { launchStopoverPicker() }
+        binding.btnPreviewClearStop.setOnClickListener {
+            previewWaypoint = null
+            previewRouteRequestKey = null
+            lastFittedRouteKey = null
+            renderNavigationAssist(viewModel.uiState.value)
+        }
+        binding.btnSearchThisArea.setOnClickListener {
+            val map = heroMap ?: return@setOnClickListener
+            val target = map.cameraPosition.target ?: return@setOnClickListener
+            val activeKey = heroPoiCategoryKey ?: "fuel"
+            searchHeroPoiAt(activeKey, target.latitude, target.longitude)
+        }
+        binding.btnHeroRecenterMap.setOnClickListener {
+            hasUserPannedHeroMap = false
+            focusedPlaceLockId = null
+            lastHeroCameraKey = null
+            renderFullMapActionPillsVisibility()
+            if (hasFineOrCoarseLocation()) {
+                centerHeroOnCurrentLocation(silentIfUnavailable = false)
+            } else {
+                updateHeroMapViewport(viewModel.uiState.value, forceRefresh = true, animate = true)
+            }
+        }
+        setupHeroPoiFilterChips()
         setupMapHeroPullGesture()
         attachMapOneSecondHoldDetector()
 
@@ -981,6 +1165,7 @@ class MainActivity : AppCompatActivity() {
             binding.btnCarouselViewAll,
             binding.cardCarouselAlarms,
             binding.btnWhereTo,
+            binding.btnWhereToMic,
             binding.cardPinNewAlarm,
             binding.cardFavHome,
             binding.cardFavWork,
@@ -991,12 +1176,22 @@ class MainActivity : AppCompatActivity() {
             binding.btnSettings,
             binding.pillBrandHeader,
             binding.btnWhereToNavigate,
-            binding.btnClearQuickNav
+            binding.btnClearQuickNav,
+            binding.btnPreviewCar,
+            binding.btnPreviewBike,
+            binding.btnPreviewWalk,
+            binding.btnPreviewAddStop,
+            binding.btnSearchThisArea,
+            binding.btnHeroRecenterMap
         ).forEach { attachLuxuryPressFeedback(it) }
 
         binding.btnClearQuickNav.setOnClickListener {
             selectedQuickNavCategory = null
             focusedPlaceLockId = null
+            previewWaypoint = null
+            previewRoutes = emptyList()
+            previewRouteRequestKey = null
+            lastFittedRouteKey = null
             val currentState = viewModel.uiState.value
             renderFullMapQuickDockStates(currentState)
             renderNavigationAssist(currentState)
@@ -1024,6 +1219,8 @@ class MainActivity : AppCompatActivity() {
         binding.btnMyLocationFullMap.setOnClickListener {
             selectedQuickNavCategory = null
             focusedPlaceLockId = null
+            hasUserPannedHeroMap = false
+            renderFullMapActionPillsVisibility()
             val currentState = viewModel.uiState.value
             renderFullMapQuickDockStates(currentState)
             renderNavigationAssist(currentState)
@@ -1715,24 +1912,15 @@ class MainActivity : AppCompatActivity() {
 
         if (targetAlarm == null) {
             if (wasNavMode != willBeNavMode) {
-                TransitionHelper.animateLayoutChange(binding.btnWhereTo, 200L)
+                TransitionHelper.animateLayoutChange(binding.heroVioletHeader, 200L)
             }
             selectedQuickNavCategory = null
+            previewRouteFetchJob?.cancel()
+            previewRoutes = emptyList()
+            previewRouteRequestKey = null
+            lastFittedRouteKey = null
             stopOnDemandNavAssistUpdates()
-            heroMap?.style?.let { style ->
-                MapStyleHelper.ensureNavigationRouteLineLayer(
-                    style = style,
-                    sourceId = HERO_NAV_ROUTE_SOURCE_ID,
-                    lineLayerId = HERO_NAV_ROUTE_LINE_ID,
-                    fromLat = null,
-                    fromLon = null,
-                    toLat = null,
-                    toLon = null,
-                    visible = false,
-                    belowLayerId = HERO_SAVED_PLACES_HALO_ID,
-                    isDark = OpenFreeMapStyles.getSavedStyle(this).isDark
-                )
-            }
+            clearHeroPreviewRouteLayers()
 
             binding.ivWhereToLeading.setImageResource(R.drawable.ic_search)
             ImageViewCompat.setImageTintList(
@@ -1742,8 +1930,12 @@ class MainActivity : AppCompatActivity() {
             binding.ivWhereToLeading.contentDescription = getString(R.string.where_to_hint)
             binding.tvWhereToTitle.setText(R.string.where_to_hint)
             binding.tvWhereToSubtitle.setText(R.string.where_to_sub)
+            binding.btnWhereToMic.visibility = View.VISIBLE
             binding.chipWhereToMap.visibility = View.VISIBLE
             binding.layoutWhereToNavActions.visibility = View.GONE
+            binding.layoutRoutePreviewBar.visibility = View.GONE
+            binding.progressRoutePreview.visibility = View.GONE
+            binding.scrollAltRoutes.visibility = View.GONE
             binding.btnWhereTo.setOnClickListener { openMapPicker() }
             binding.ivPrimaryAmberCtaIcon.setImageResource(R.drawable.ic_pin_wake)
             binding.tvPrimaryAmberCta.setText(R.string.cta_pin_wake_location)
@@ -1753,7 +1945,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         if (wasNavMode != willBeNavMode) {
-            TransitionHelper.animateLayoutChange(binding.btnWhereTo, 200L)
+            TransitionHelper.animateLayoutChange(binding.heroVioletHeader, 200L)
         }
 
         val isHome = targetAlarm.favoriteCategory == FavoriteCategory.HOME
@@ -1772,6 +1964,13 @@ class MainActivity : AppCompatActivity() {
         binding.ivWhereToLeading.contentDescription = targetAlarm.title
         binding.tvWhereToTitle.text = targetAlarm.title
 
+        binding.btnWhereToMic.visibility = View.GONE
+        binding.chipWhereToMap.visibility = View.GONE
+        binding.layoutWhereToNavActions.visibility = View.VISIBLE
+        binding.layoutRoutePreviewBar.visibility = View.VISIBLE
+        renderPreviewProfilePills()
+        renderPreviewStopoverPill()
+
         val telemetry = state.telemetry
         val canUseServiceTelemetry = state.activeCount > 0 &&
             telemetry.isTracking &&
@@ -1781,7 +1980,7 @@ class MainActivity : AppCompatActivity() {
 
         val fromLat: Double?
         val fromLon: Double?
-        val subtitleText: String
+        var subtitleText: String
 
         if (canUseServiceTelemetry) {
             fromLat = telemetry.lastLatitude
@@ -1836,10 +2035,20 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        binding.tvWhereToSubtitle.text = subtitleText
-        binding.chipWhereToMap.visibility = View.GONE
-        binding.layoutWhereToNavActions.visibility = View.VISIBLE
+        val activeRoute = previewRoutes.getOrNull(selectedPreviewRouteIndex)
+        if (activeRoute != null && !activeRoute.isOfflineDirectFallback) {
+            val routeEta = NavigationAssistCalculator.formatEtaCompact(
+                context = this,
+                etaSeconds = activeRoute.totalDurationSeconds.toLong(),
+                isLiveSpeed = false
+            )
+            val routeDist = DistanceFormatter.formatCompactDistance(activeRoute.totalDistanceMeters.toFloat())
+            subtitleText = "$routeDist · $routeEta"
+        }
 
+        binding.tvWhereToSubtitle.text = subtitleText
+
+        val waypoints = listOfNotNull(previewWaypoint)
         val launchTargetNav = {
             NavigationAssistHelper.launchTurnByTurnNavigation(
                 context = this,
@@ -1847,7 +2056,10 @@ class MainActivity : AppCompatActivity() {
                 longitude = targetAlarm.longitude,
                 label = targetAlarm.title,
                 alarmId = targetAlarm.id,
-                radiusMeters = targetAlarm.radiusMeters
+                radiusMeters = targetAlarm.radiusMeters,
+                profile = selectedPreviewProfile,
+                selectedRouteIndex = selectedPreviewRouteIndex,
+                waypoints = waypoints
             )
         }
         binding.btnWhereTo.setOnClickListener { launchTargetNav() }
@@ -1857,22 +2069,445 @@ class MainActivity : AppCompatActivity() {
         binding.btnPrimaryAmberCta.contentDescription = getString(R.string.cta_start_navigation)
         binding.btnPrimaryAmberCta.setOnClickListener { launchTargetNav() }
 
-        heroMap?.style?.let { style ->
-            MapStyleHelper.ensureNavigationRouteLineLayer(
-                style = style,
-                sourceId = HERO_NAV_ROUTE_SOURCE_ID,
-                lineLayerId = HERO_NAV_ROUTE_LINE_ID,
-                fromLat = fromLat,
-                fromLon = fromLon,
-                toLat = targetAlarm.latitude,
-                toLon = targetAlarm.longitude,
-                visible = true,
-                belowLayerId = HERO_SAVED_PLACES_HALO_ID,
-                isDark = OpenFreeMapStyles.getSavedStyle(this).isDark
-            )
+        if (fromLat != null && fromLon != null) {
+            val latBucket = (fromLat * 2000.0).toInt()
+            val lonBucket = (fromLon * 2000.0).toInt()
+            val key = "$latBucket,$lonBucket->${targetAlarm.latitude},${targetAlarm.longitude}:" +
+                "${selectedPreviewProfile.name}:${previewWaypoint?.latitude},${previewWaypoint?.longitude}"
+            if (key != previewRouteRequestKey) {
+                previewRouteRequestKey = key
+                fetchPreviewRoutes(
+                    fromLat = fromLat,
+                    fromLon = fromLon,
+                    toLat = targetAlarm.latitude,
+                    toLon = targetAlarm.longitude,
+                    waypoints = waypoints
+                )
+            } else {
+                renderPreviewRoutesOnHeroMap(fromLat, fromLon, targetAlarm)
+            }
+        } else {
+            renderPreviewRoutesOnHeroMap(null, null, targetAlarm)
         }
 
         syncOnDemandNavAssistListener(state, hasTargetSelected = true)
+    }
+
+    private fun selectPreviewProfile(profile: TravelProfile) {
+        if (selectedPreviewProfile == profile) return
+        selectedPreviewProfile = profile
+        selectedPreviewRouteIndex = 0
+        previewRouteRequestKey = null
+        lastFittedRouteKey = null
+        renderNavigationAssist(viewModel.uiState.value)
+    }
+
+    private fun launchStopoverPicker() {
+        val intent = Intent(this, MapPickerActivity::class.java).apply {
+            putExtra(MapPickerActivity.EXTRA_PICK_STOP_MODE, true)
+        }
+        stopoverPickerLauncher.launch(intent)
+    }
+
+    private fun fetchPreviewRoutes(
+        fromLat: Double,
+        fromLon: Double,
+        toLat: Double,
+        toLon: Double,
+        waypoints: List<NavWaypoint>
+    ) {
+        previewRouteFetchJob?.cancel()
+        binding.progressRoutePreview.visibility = View.VISIBLE
+        previewRouteFetchJob = lifecycleScope.launch {
+            val routes = repository.fetchNavigationRoutes(
+                fromLat = fromLat,
+                fromLon = fromLon,
+                toLat = toLat,
+                toLon = toLon,
+                waypoints = waypoints,
+                profile = selectedPreviewProfile,
+                alternatives = waypoints.isEmpty()
+            )
+            if (isDestroyed || isFinishing) return@launch
+            binding.progressRoutePreview.visibility = View.GONE
+            previewRoutes = routes
+            selectedPreviewRouteIndex = selectedPreviewRouteIndex.coerceIn(0, (routes.size - 1).coerceAtLeast(0))
+            renderAlternativeRouteChips()
+            val targetAlarm = when (selectedQuickNavCategory) {
+                FavoriteCategory.HOME -> viewModel.uiState.value.homeFavorite
+                FavoriteCategory.WORK -> viewModel.uiState.value.workFavorite
+                else -> null
+            } ?: return@launch
+            val activeRoute = routes.getOrNull(selectedPreviewRouteIndex)
+            if (activeRoute != null && !activeRoute.isOfflineDirectFallback) {
+                val routeEta = NavigationAssistCalculator.formatEtaCompact(
+                    context = this@MainActivity,
+                    etaSeconds = activeRoute.totalDurationSeconds.toLong(),
+                    isLiveSpeed = false
+                )
+                val routeDist = DistanceFormatter.formatCompactDistance(activeRoute.totalDistanceMeters.toFloat())
+                binding.tvWhereToSubtitle.text = "$routeDist · $routeEta"
+            }
+            renderPreviewRoutesOnHeroMap(fromLat, fromLon, targetAlarm, fitBounds = true)
+        }
+    }
+
+    private fun renderPreviewProfilePills() {
+        val activeColor = ContextCompat.getColor(this, R.color.accent_cyan_glow)
+        val inactiveColor = ContextCompat.getColor(this, R.color.text_secondary)
+        val specs = listOf(
+            Triple(binding.btnPreviewCar, binding.ivPreviewCar to binding.tvPreviewCar, TravelProfile.DRIVING),
+            Triple(binding.btnPreviewBike, binding.ivPreviewBike to binding.tvPreviewBike, TravelProfile.CYCLING),
+            Triple(binding.btnPreviewWalk, binding.ivPreviewWalk to binding.tvPreviewWalk, TravelProfile.WALKING)
+        )
+        specs.forEach { (container, views, profile) ->
+            val selected = profile == selectedPreviewProfile
+            container.setBackgroundResource(
+                if (selected) R.drawable.bg_luxury_glass_pill_cyan else R.drawable.bg_luxury_glass_pill
+            )
+            val tint = if (selected) activeColor else inactiveColor
+            views.first.setColorFilter(tint)
+            views.second.setTextColor(tint)
+        }
+    }
+
+    private fun renderPreviewStopoverPill() {
+        val wp = previewWaypoint
+        if (wp == null) {
+            binding.tvPreviewStopLabel.setText(R.string.route_preview_add_stop)
+            binding.btnPreviewClearStop.visibility = View.GONE
+        } else {
+            val shortLabel = wp.label.ifBlank {
+                String.format(Locale.US, "%.3f,%.3f", wp.latitude, wp.longitude)
+            }
+            binding.tvPreviewStopLabel.text = getString(R.string.nav_stop_waypoint_chip, shortLabel)
+            binding.btnPreviewClearStop.visibility = View.VISIBLE
+        }
+    }
+
+    private fun renderAlternativeRouteChips() {
+        val routes = previewRoutes
+        val row = binding.layoutAltRoutesRow
+        row.removeAllViews()
+        if (routes.size <= 1) {
+            binding.scrollAltRoutes.visibility = View.GONE
+            return
+        }
+        binding.scrollAltRoutes.visibility = View.VISIBLE
+        val density = resources.displayMetrics.density
+        val padH = (12f * density).toInt()
+        val padV = (6f * density).toInt()
+        val gapEnd = (6f * density).toInt()
+        val activeColor = ContextCompat.getColor(this, R.color.accent_cyan_glow)
+        val inactiveColor = ContextCompat.getColor(this, R.color.text_secondary)
+
+        routes.forEachIndexed { idx, route ->
+            val etaStr = NavigationAssistCalculator.formatEtaCompact(
+                context = this,
+                etaSeconds = route.totalDurationSeconds.toLong(),
+                isLiveSpeed = false
+            )
+            val isSelected = idx == selectedPreviewRouteIndex
+            val chip = TextView(this).apply {
+                text = getString(R.string.route_alt_label, idx + 1, etaStr)
+                textSize = 10.5f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(if (isSelected) activeColor else inactiveColor)
+                setBackgroundResource(
+                    if (isSelected) R.drawable.bg_luxury_glass_pill_cyan else R.drawable.bg_luxury_glass_pill
+                )
+                setPadding(padH, padV, padH, padV)
+                minHeight = (32f * density).toInt()
+                gravity = android.view.Gravity.CENTER
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    marginEnd = gapEnd
+                }
+                setOnClickListener {
+                    selectedPreviewRouteIndex = idx
+                    renderAlternativeRouteChips()
+                    val targetAlarm = when (selectedQuickNavCategory) {
+                        FavoriteCategory.HOME -> viewModel.uiState.value.homeFavorite
+                        FavoriteCategory.WORK -> viewModel.uiState.value.workFavorite
+                        else -> null
+                    } ?: return@setOnClickListener
+                    val distStr = DistanceFormatter.formatCompactDistance(route.totalDistanceMeters.toFloat())
+                    binding.tvWhereToSubtitle.text = "$distStr · $etaStr"
+                    renderPreviewRoutesOnHeroMap(null, null, targetAlarm, fitBounds = true)
+                }
+            }
+            row.addView(chip)
+        }
+    }
+
+    private fun clearHeroPreviewRouteLayers() {
+        val style = heroMap?.style ?: return
+        if (!style.isFullyLoaded) return
+        val isDark = OpenFreeMapStyles.getSavedStyle(this).isDark
+        MapStyleHelper.ensureAlternativeRoutesLayer(
+            style = style,
+            sourceId = HERO_ALT_ROUTES_SOURCE_ID,
+            lineLayerId = HERO_ALT_ROUTES_LINE_ID,
+            alternativePolylines = emptyList(),
+            belowLayerId = HERO_SAVED_PLACES_HALO_ID,
+            isDark = isDark
+        )
+        MapStyleHelper.ensureNavigationPolylineLayers(
+            style = style,
+            sourceId = HERO_NAV_ROUTE_SOURCE_ID,
+            casingLayerId = HERO_NAV_ROUTE_CASING_ID,
+            lineLayerId = HERO_NAV_ROUTE_LINE_ID,
+            points = emptyList(),
+            isDashed = false,
+            visible = false,
+            belowLayerId = HERO_SAVED_PLACES_HALO_ID,
+            isDark = isDark
+        )
+        MapStyleHelper.ensureWaypointMarkersLayer(
+            context = this,
+            style = style,
+            sourceId = HERO_WAYPOINTS_SOURCE_ID,
+            symbolLayerId = HERO_WAYPOINTS_SYMBOL_ID,
+            waypoints = emptyList(),
+            isDark = isDark
+        )
+    }
+
+    private fun renderPreviewRoutesOnHeroMap(
+        fromLat: Double?,
+        fromLon: Double?,
+        targetAlarm: GeoAlarmEntity,
+        fitBounds: Boolean = false
+    ) {
+        val map = heroMap ?: return
+        val style = map.style ?: return
+        if (!style.isFullyLoaded) return
+        val isDark = OpenFreeMapStyles.getSavedStyle(this).isDark
+
+        val selectedRoute = previewRoutes.getOrNull(selectedPreviewRouteIndex)
+        val altLines = previewRoutes.mapIndexedNotNull { idx, r ->
+            if (idx == selectedPreviewRouteIndex) null
+            else r.points.map { Point.fromLngLat(it.longitude, it.latitude) }
+        }
+        MapStyleHelper.ensureAlternativeRoutesLayer(
+            style = style,
+            sourceId = HERO_ALT_ROUTES_SOURCE_ID,
+            lineLayerId = HERO_ALT_ROUTES_LINE_ID,
+            alternativePolylines = altLines,
+            belowLayerId = HERO_SAVED_PLACES_HALO_ID,
+            isDark = isDark
+        )
+
+        val activePoints = when {
+            selectedRoute != null && selectedRoute.points.size >= 2 ->
+                selectedRoute.points.map { Point.fromLngLat(it.longitude, it.latitude) }
+            fromLat != null && fromLon != null -> listOf(
+                Point.fromLngLat(fromLon, fromLat),
+                Point.fromLngLat(targetAlarm.longitude, targetAlarm.latitude)
+            )
+            else -> emptyList()
+        }
+        val isDashed = selectedRoute?.isOfflineDirectFallback ?: true
+        MapStyleHelper.ensureNavigationPolylineLayers(
+            style = style,
+            sourceId = HERO_NAV_ROUTE_SOURCE_ID,
+            casingLayerId = HERO_NAV_ROUTE_CASING_ID,
+            lineLayerId = HERO_NAV_ROUTE_LINE_ID,
+            points = activePoints,
+            isDashed = isDashed,
+            visible = activePoints.size >= 2,
+            belowLayerId = HERO_SAVED_PLACES_HALO_ID,
+            isDark = isDark
+        )
+
+        val waypoints = listOfNotNull(previewWaypoint)
+        MapStyleHelper.ensureWaypointMarkersLayer(
+            context = this,
+            style = style,
+            sourceId = HERO_WAYPOINTS_SOURCE_ID,
+            symbolLayerId = HERO_WAYPOINTS_SYMBOL_ID,
+            waypoints = waypoints,
+            isDark = isDark
+        )
+
+        val routePoints = selectedRoute?.points.orEmpty()
+        val fitKey = "${targetAlarm.id}:${selectedPreviewProfile.name}:$selectedPreviewRouteIndex:" +
+            "${previewWaypoint?.latitude}:${previewWaypoint?.longitude}:${routePoints.size}"
+        if (fitBounds && routePoints.size >= 2 && fitKey != lastFittedRouteKey && !hasUserPannedHeroMap) {
+            lastFittedRouteKey = fitKey
+            val density = resources.displayMetrics.density
+            val topPad = (binding.heroVioletHeader.bottom.takeIf { it > 0 } ?: (220f * density).toInt()) +
+                (28f * density).toInt()
+            val bottomPad = (sheetBehavior.peekHeight + (48f * density).toInt())
+            MapStyleHelper.fitCameraToPoints(
+                map = map,
+                points = routePoints,
+                paddingLeft = (56f * density).toInt(),
+                paddingTop = topPad,
+                paddingRight = (56f * density).toInt(),
+                paddingBottom = bottomPad,
+                animate = true
+            )
+        }
+    }
+
+    private fun launchVoiceSearch() {
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_PROMPT, getString(R.string.voice_search_prompt))
+        }
+        runCatching { voiceSearchLauncher.launch(intent) }
+            .onFailure {
+                Toast.makeText(this, R.string.voice_search_unavailable, Toast.LENGTH_SHORT).show()
+            }
+    }
+
+    private fun renderFullMapActionPillsVisibility() {
+        val isFullMap = sheetBehavior.state == BottomSheetBehavior.STATE_COLLAPSED
+        val show = isFullMap && hasUserPannedHeroMap
+        binding.layoutHeroMapActionPills.visibility = if (show) View.VISIBLE else View.GONE
+        binding.layoutHeroMapActionPills.alpha = if (show) 1f else 0f
+    }
+
+    private fun setupHeroPoiFilterChips() {
+        val specs = listOf(
+            Triple(binding.btnHeroPoiFuel, "fuel", R.string.poi_query_fuel to R.string.poi_fuel),
+            Triple(binding.btnHeroPoiRestaurant, "restaurant", R.string.poi_query_restaurant to R.string.poi_restaurant),
+            Triple(binding.btnHeroPoiMosque, "mosque", R.string.poi_query_mosque to R.string.poi_mosque),
+            Triple(binding.btnHeroPoiParking, "parking", R.string.poi_query_parking to R.string.poi_parking),
+            Triple(binding.btnHeroPoiHospital, "hospital", R.string.poi_query_hospital to R.string.poi_hospital)
+        )
+        specs.forEach { (view, key, resPair) ->
+            view.setOnClickListener {
+                if (heroPoiCategoryKey == key && heroPoiMarkers.isNotEmpty()) {
+                    heroPoiCategoryKey = null
+                    heroPoiMarkers = emptyList()
+                    renderHeroPoiFilterChips()
+                    heroMap?.style?.let { style ->
+                        renderHeroPoiMarkersOnMap(style, OpenFreeMapStyles.getSavedStyle(this).isDark)
+                    }
+                    return@setOnClickListener
+                }
+                val center = heroMap?.cameraPosition?.target
+                    ?: GpsEnforcementHelper.getBestLocation(this)?.let { LatLng(it.latitude, it.longitude) }
+                    ?: LatLng(36.77274, 3.05884)
+                searchHeroPoiAt(key, center.latitude, center.longitude, resPair.first, resPair.second)
+            }
+        }
+    }
+
+    private fun searchHeroPoiAt(
+        categoryKey: String,
+        lat: Double,
+        lon: Double,
+        queryRes: Int = when (categoryKey) {
+            "fuel" -> R.string.poi_query_fuel
+            "restaurant" -> R.string.poi_query_restaurant
+            "mosque" -> R.string.poi_query_mosque
+            "parking" -> R.string.poi_query_parking
+            else -> R.string.poi_query_hospital
+        },
+        nameRes: Int = when (categoryKey) {
+            "fuel" -> R.string.poi_fuel
+            "restaurant" -> R.string.poi_restaurant
+            "mosque" -> R.string.poi_mosque
+            "parking" -> R.string.poi_parking
+            else -> R.string.poi_hospital
+        }
+    ) {
+        val query = getString(queryRes)
+        val displayName = getString(nameRes)
+        heroPoiCategoryKey = categoryKey
+        renderHeroPoiFilterChips()
+        Toast.makeText(this, getString(R.string.poi_searching_toast, displayName), Toast.LENGTH_SHORT).show()
+        heroPoiSearchJob?.cancel()
+        heroPoiSearchJob = lifecycleScope.launch {
+            val result = repository.searchNearbyPoi(
+                query = query,
+                centerLat = lat,
+                centerLon = lon,
+                languageCode = LanguageManager.getCurrentLanguageCode(this@MainActivity)
+            )
+            if (isDestroyed || isFinishing) return@launch
+            result.onSuccess { places ->
+                heroPoiMarkers = places
+                hasUserPannedHeroMap = false
+                renderFullMapActionPillsVisibility()
+                heroMap?.let { map ->
+                    map.style?.let { style ->
+                        renderHeroPoiMarkersOnMap(style, OpenFreeMapStyles.getSavedStyle(this@MainActivity).isDark)
+                    }
+                    if (places.isNotEmpty()) {
+                        MapStyleHelper.fitCameraToPoints(
+                            map = map,
+                            points = places.map { NavPoint(it.latitudeDouble(), it.longitudeDouble()) },
+                            animate = true
+                        )
+                    } else {
+                        Toast.makeText(
+                            this@MainActivity,
+                            getString(R.string.poi_empty_toast, displayName),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            }.onFailure {
+                Toast.makeText(this@MainActivity, R.string.map_search_failed, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun renderHeroPoiFilterChips() {
+        val activeColor = ContextCompat.getColor(this, R.color.accent_cyan_glow)
+        val defaultColor = ContextCompat.getColor(this, R.color.text_primary)
+        val chips = listOf(
+            Triple(binding.btnHeroPoiFuel, binding.tvHeroPoiFuel, "fuel"),
+            Triple(binding.btnHeroPoiRestaurant, binding.tvHeroPoiRestaurant, "restaurant"),
+            Triple(binding.btnHeroPoiMosque, binding.tvHeroPoiMosque, "mosque"),
+            Triple(binding.btnHeroPoiParking, binding.tvHeroPoiParking, "parking"),
+            Triple(binding.btnHeroPoiHospital, binding.tvHeroPoiHospital, "hospital")
+        )
+        chips.forEach { (chip, label, key) ->
+            val selected = key == heroPoiCategoryKey
+            chip.setBackgroundResource(
+                if (selected) R.drawable.bg_luxury_glass_pill_cyan else R.drawable.glass_pill_fallback
+            )
+            label.setTextColor(if (selected) activeColor else defaultColor)
+        }
+    }
+
+    private fun renderHeroPoiMarkersOnMap(style: Style, isDark: Boolean) {
+        val key = heroPoiCategoryKey.orEmpty()
+        val iconRes = when (key) {
+            "fuel" -> R.drawable.ic_local_gas_station
+            "restaurant" -> R.drawable.ic_restaurant
+            "mosque" -> R.drawable.ic_mosque
+            "parking" -> R.drawable.ic_local_parking
+            "hospital" -> R.drawable.ic_local_hospital
+            else -> R.drawable.ic_pin_wake
+        }
+        MapStyleHelper.ensurePoiMarkersLayer(
+            context = this,
+            style = style,
+            sourceId = HERO_POI_SOURCE_ID,
+            symbolLayerId = HERO_POI_SYMBOL_ID,
+            pois = heroPoiMarkers,
+            iconRes = iconRes,
+            categoryKey = key,
+            isDark = isDark
+        )
+    }
+
+    private fun confirmDismissRoadAlert(alertId: Long) {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.report_dismiss_prompt)
+            .setPositiveButton(R.string.report_dismiss_yes) { _, _ ->
+                viewModel.dismissRoadAlert(alertId)
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     @SuppressLint("MissingPermission")
@@ -2458,6 +3093,15 @@ class MainActivity : AppCompatActivity() {
         private const val HERO_SAVED_PLACES_HALO_ID = "pinwake-hero-saved-places-halo"
         private const val HERO_SAVED_PLACES_SYMBOL_ID = "pinwake-hero-saved-places-symbol"
         private const val HERO_NAV_ROUTE_SOURCE_ID = "pinwake-hero-nav-route-source"
+        private const val HERO_NAV_ROUTE_CASING_ID = "pinwake-hero-nav-route-casing"
         private const val HERO_NAV_ROUTE_LINE_ID = "pinwake-hero-nav-route-line"
+        private const val HERO_ALT_ROUTES_SOURCE_ID = "pinwake-hero-alt-routes-source"
+        private const val HERO_ALT_ROUTES_LINE_ID = "pinwake-hero-alt-routes-line"
+        private const val HERO_WAYPOINTS_SOURCE_ID = "pinwake-hero-waypoints-source"
+        private const val HERO_WAYPOINTS_SYMBOL_ID = "pinwake-hero-waypoints-symbol"
+        private const val HERO_ROAD_ALERTS_SOURCE_ID = "pinwake-hero-alerts-source"
+        private const val HERO_ROAD_ALERTS_SYMBOL_ID = "pinwake-hero-alerts-symbol"
+        private const val HERO_POI_SOURCE_ID = "pinwake-hero-poi-source"
+        private const val HERO_POI_SYMBOL_ID = "pinwake-hero-poi-symbol"
     }
 }

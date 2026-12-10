@@ -1492,4 +1492,260 @@ class ExampleRobolectricTest {
         labDialog.dismiss()
         settingsController.pause().stop().destroy()
     }
+
+    @Test
+    fun `inAppNavigationEngine parses cycling profile up to 3 alternatives lanes speed limits and multi-stop coordinates`() {
+        val multiCoords = com.example.util.InAppNavigationEngine.formatCoordinatesParam(
+            listOf(
+                com.example.util.NavPoint(36.7500, 3.0500),
+                com.example.util.NavPoint(36.7600, 3.0550),
+                com.example.util.NavPoint(36.7700, 3.0600)
+            )
+        )
+        assertEquals("3.050000,36.750000;3.055000,36.760000;3.060000,36.770000", multiCoords)
+        assertEquals("cycling", com.example.util.TravelProfile.CYCLING.osrmProfile)
+
+        val stepWithLanes = com.example.data.remote.dto.OsrmStepDto(
+            distance = 1200.0,
+            duration = 60.0, // 72 km/h -> 80 km/h speed limit
+            name = "Rocade Sud",
+            maneuver = com.example.data.remote.dto.OsrmManeuverDto(
+                type = "turn",
+                modifier = "left",
+                bearingAfter = 270.0,
+                location = listOf(3.0500, 36.7500)
+            ),
+            intersections = listOf(
+                com.example.data.remote.dto.OsrmIntersectionDto(
+                    lanes = listOf(
+                        com.example.data.remote.dto.OsrmLaneDto(indications = listOf("left"), valid = true),
+                        com.example.data.remote.dto.OsrmLaneDto(indications = listOf("straight"), valid = false)
+                    )
+                )
+            )
+        )
+        val arriveStep = com.example.data.remote.dto.OsrmStepDto(
+            distance = 100.0,
+            duration = 10.0,
+            name = "",
+            maneuver = com.example.data.remote.dto.OsrmManeuverDto(
+                type = "arrive",
+                bearingAfter = 270.0,
+                location = listOf(3.0600, 36.7700)
+            )
+        )
+        val routeCoords = listOf(listOf(3.0500, 36.7500), listOf(3.0550, 36.7600), listOf(3.0600, 36.7700))
+        val dto = com.example.data.remote.dto.OsrmRouteResponseDto(
+            code = "Ok",
+            routes = listOf(
+                com.example.data.remote.dto.OsrmRouteDto(
+                    distance = 2500.0,
+                    duration = 240.0,
+                    geometry = com.example.data.remote.dto.OsrmGeometryDto("LineString", routeCoords),
+                    legs = listOf(com.example.data.remote.dto.OsrmLegDto(steps = listOf(stepWithLanes, arriveStep)))
+                ),
+                com.example.data.remote.dto.OsrmRouteDto(
+                    distance = 2100.0,
+                    duration = 150.0, // fastest -> sorted index 0
+                    geometry = com.example.data.remote.dto.OsrmGeometryDto("LineString", routeCoords),
+                    legs = listOf(com.example.data.remote.dto.OsrmLegDto(steps = listOf(stepWithLanes, arriveStep)))
+                ),
+                com.example.data.remote.dto.OsrmRouteDto(
+                    distance = 3100.0,
+                    duration = 300.0,
+                    geometry = com.example.data.remote.dto.OsrmGeometryDto("LineString", routeCoords),
+                    legs = listOf(com.example.data.remote.dto.OsrmLegDto(steps = listOf(arriveStep)))
+                ),
+                com.example.data.remote.dto.OsrmRouteDto(
+                    distance = 4000.0,
+                    duration = 420.0,
+                    geometry = com.example.data.remote.dto.OsrmGeometryDto("LineString", routeCoords),
+                    legs = listOf(com.example.data.remote.dto.OsrmLegDto(steps = listOf(arriveStep)))
+                )
+            )
+        )
+
+        val routes = com.example.util.InAppNavigationEngine.fromOsrmResponseAll(
+            dto,
+            com.example.util.TravelProfile.DRIVING
+        )
+        assertEquals(3, routes.size)
+        assertEquals(0, routes[0].routeIndex)
+        assertEquals(150.0, routes[0].totalDurationSeconds, 0.1)
+        assertEquals(2, routes[0].steps[0].lanes.size)
+        assertEquals(com.example.util.LaneDirection.LEFT, routes[0].steps[0].lanes[0].direction)
+        assertTrue(routes[0].steps[0].lanes[0].valid)
+        assertEquals(80, routes[0].steps[0].estimatedSpeedLimitKmh)
+
+        val progressMid = com.example.util.InAppNavigationEngine.computeProgress(
+            route = routes[0],
+            currentLat = 36.7600,
+            currentLon = 3.0550,
+            currentSpeedMps = 10f,
+            geofenceRadiusMeters = 100
+        )
+        assertTrue(progressMid.progressFraction in 0.3f..0.7f)
+        assertEquals(80, progressMid.estimatedSpeedLimitKmh)
+    }
+
+    @Test
+    fun `navigationRouteCache saves and loads real routes while ignoring direct fallbacks`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val cache = com.example.util.NavigationRouteCache(context)
+        val pts = listOf(
+            com.example.util.NavPoint(36.750, 3.050),
+            com.example.util.NavPoint(36.770, 3.070)
+        )
+        val fallback = com.example.util.InAppNavigationEngine.buildDirectFallbackRoute(
+            pts,
+            com.example.util.TravelProfile.CYCLING
+        )
+        cache.save(pts, com.example.util.TravelProfile.CYCLING, listOf(fallback))
+        assertEquals(null, cache.load(pts, com.example.util.TravelProfile.CYCLING))
+
+        val cachedReal = fallback.copy(isOfflineDirectFallback = false)
+        cache.save(pts, com.example.util.TravelProfile.CYCLING, listOf(cachedReal))
+        val restored = cache.load(pts, com.example.util.TravelProfile.CYCLING)
+        assertTrue(restored != null && restored.size == 1)
+        assertFalse(restored!!.first().isOfflineDirectFallback)
+        assertEquals(com.example.util.TravelProfile.CYCLING, restored.first().profile)
+    }
+
+    @Test
+    fun `roadAlerts dao and migration_2_3 persist prune and dismiss alerts`() = kotlinx.coroutines.runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = androidx.room.Room.inMemoryDatabaseBuilder(
+            context,
+            com.example.data.local.AppDatabase::class.java
+        ).allowMainThreadQueries().build()
+
+        try {
+            val now = System.currentTimeMillis()
+            val validId = db.roadAlertDao().insertAlert(
+                com.example.data.local.entity.RoadAlertEntity(
+                    type = com.example.data.local.entity.RoadAlertType.POLICE,
+                    latitude = 36.75,
+                    longitude = 3.05,
+                    note = "Radar",
+                    createdAt = now,
+                    expiresAt = now + 60_000L
+                )
+            )
+            db.roadAlertDao().insertAlert(
+                com.example.data.local.entity.RoadAlertEntity(
+                    type = com.example.data.local.entity.RoadAlertType.TRAFFIC,
+                    latitude = 36.76,
+                    longitude = 3.06,
+                    createdAt = now - 20_000L,
+                    expiresAt = now - 1_000L
+                )
+            )
+            val active = db.roadAlertDao().getActiveAlertsOnce(now)
+            assertEquals(1, active.size)
+            assertEquals(validId, active.first().id)
+
+            db.roadAlertDao().pruneExpired(now)
+            db.roadAlertDao().deleteAlertById(validId)
+            assertTrue(db.roadAlertDao().getActiveAlertsOnce(now).isEmpty())
+
+            // Verify MIGRATION_2_3 SQL executes cleanly on a bare SQLite database
+            val openHelper = androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory().create(
+                androidx.sqlite.db.SupportSQLiteOpenHelper.Configuration.builder(context)
+                    .name(null)
+                    .callback(object : androidx.sqlite.db.SupportSQLiteOpenHelper.Callback(2) {
+                        override fun onCreate(sqDb: androidx.sqlite.db.SupportSQLiteDatabase) {
+                            sqDb.execSQL("CREATE TABLE IF NOT EXISTS geo_alarms (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL)")
+                        }
+                        override fun onUpgrade(sqDb: androidx.sqlite.db.SupportSQLiteDatabase, oldV: Int, newV: Int) {}
+                    }).build()
+            )
+            val rawDb = openHelper.writableDatabase
+            com.example.data.local.AppDatabase.MIGRATION_2_3.migrate(rawDb)
+            val cursor = rawDb.query("SELECT name FROM sqlite_master WHERE type='table' AND name='road_alerts'")
+            assertTrue(cursor.moveToFirst())
+            cursor.close()
+            rawDb.close()
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun `shareLiveEta and autoDayNightMapStyle work properly`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val shareText = com.example.util.ShareTripHelper.buildLiveEtaShareText(
+            context = context,
+            destinationTitle = "Airport",
+            destLatitude = 36.6910,
+            destLongitude = 3.2154,
+            remainingDistanceMeters = 4200f,
+            etaText = "12 min",
+            arrivalClockText = "14:25"
+        )
+        assertTrue(shareText.contains("Airport"))
+        assertTrue(shareText.contains("12 min"))
+        assertTrue(shareText.contains("14:25"))
+        assertTrue(shareText.contains("https://maps.google.com/?q=36.691000,3.215400"))
+
+        assertEquals(
+            com.example.util.OpenFreeMapStyle.GOOGLE_LIGHT,
+            com.example.util.OpenFreeMapStyles.resolveStyleForHour(11)
+        )
+        assertEquals(
+            com.example.util.OpenFreeMapStyle.GOOGLE_DARK,
+            com.example.util.OpenFreeMapStyles.resolveStyleForHour(22)
+        )
+        com.example.util.OpenFreeMapStyles.setAutoDayNightEnabled(context, true)
+        assertTrue(com.example.util.OpenFreeMapStyles.isAutoDayNightEnabled(context))
+        com.example.util.OpenFreeMapStyles.setAutoDayNightEnabled(context, false)
+    }
+
+    @Test
+    fun `waze and google maps upgrade views resolve cleanly across main picker and nav layouts`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val androidNs = "http://schemas.android.com/apk/res/android"
+
+        fun collectIds(layoutRes: Int): Set<Int> {
+            val ids = mutableSetOf<Int>()
+            val parser = context.resources.getLayout(layoutRes)
+            var eventType = parser.eventType
+            while (eventType != org.xmlpull.v1.XmlPullParser.END_DOCUMENT) {
+                if (eventType == org.xmlpull.v1.XmlPullParser.START_TAG) {
+                    val idRes = parser.getAttributeResourceValue(androidNs, "id", 0)
+                    if (idRes != 0) ids.add(idRes)
+                }
+                eventType = parser.next()
+            }
+            parser.close()
+            return ids
+        }
+
+        val mainIds = collectIds(R.layout.activity_main)
+        assertTrue(mainIds.contains(R.id.btnWhereToMic))
+        assertTrue(mainIds.contains(R.id.layoutRoutePreviewBar))
+        assertTrue(mainIds.contains(R.id.btnPreviewCar))
+        assertTrue(mainIds.contains(R.id.btnPreviewBike))
+        assertTrue(mainIds.contains(R.id.btnPreviewWalk))
+        assertTrue(mainIds.contains(R.id.btnPreviewAddStop))
+        assertTrue(mainIds.contains(R.id.layoutAltRoutesRow))
+        assertTrue(mainIds.contains(R.id.scrollHeroPoiFilters))
+        assertTrue(mainIds.contains(R.id.btnSearchThisArea))
+        assertTrue(mainIds.contains(R.id.btnHeroRecenterMap))
+
+        val pickerIds = collectIds(R.layout.activity_map_picker)
+        assertTrue(pickerIds.contains(R.id.btnSearchMic))
+        assertTrue(pickerIds.contains(R.id.scrollPoiFilters))
+
+        val navIds = collectIds(R.layout.activity_in_app_navigation)
+        assertTrue(navIds.contains(R.id.layoutLaneGuidance))
+        assertTrue(navIds.contains(R.id.progressNavRoute))
+        assertTrue(navIds.contains(R.id.cardNavAlertBanner))
+        assertTrue(navIds.contains(R.id.cardSpeedLimit))
+        assertTrue(navIds.contains(R.id.btnNavCompass))
+        assertTrue(navIds.contains(R.id.btnNavOverview))
+        assertTrue(navIds.contains(R.id.btnNavReportAlert))
+        assertTrue(navIds.contains(R.id.btnNavShareEta))
+        assertTrue(navIds.contains(R.id.btnNavWakeAlarmToggle))
+    }
 }
+

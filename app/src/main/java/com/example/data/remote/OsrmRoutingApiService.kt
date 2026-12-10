@@ -23,7 +23,8 @@ interface OsrmRoutingApiService {
         @Query("overview") overview: String = "full",
         @Query("geometries") geometries: String = "geojson",
         @Query("steps") steps: Boolean = true,
-        @Query("annotations") annotations: Boolean = false
+        @Query("annotations") annotations: Boolean = false,
+        @Query("alternatives") alternatives: Boolean = false
     ): OsrmRouteResponseDto
 
     companion object {
