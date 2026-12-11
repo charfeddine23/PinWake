@@ -33,7 +33,8 @@ data class PermissionStatus(
 
 object PermissionHelper {
 
-    private var promptedBgReadinessThisSession = false
+    private var promptedBgLocationThisSession = false
+    private var promptedBatteryOptThisSession = false
 
     fun hasTrackingLocation(context: Context): Boolean {
         val fine = ContextCompat.checkSelfPermission(
@@ -45,6 +46,18 @@ object PermissionHelper {
             Manifest.permission.ACCESS_COARSE_LOCATION
         ) == PackageManager.PERMISSION_GRANTED
         return fine || coarse
+    }
+
+    fun hasBackgroundLocation(context: Context): Boolean {
+        if (!hasTrackingLocation(context)) return false
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.ACCESS_BACKGROUND_LOCATION
+            ) == PackageManager.PERMISSION_GRANTED
+        } else {
+            true
+        }
     }
 
     fun checkStatus(context: Context): PermissionStatus {
@@ -106,16 +119,28 @@ object PermissionHelper {
             return
         }
         val status = checkStatus(activity)
-        if (!status.hasFineLocation ||
-            (status.hasBackgroundLocation && status.isBatteryUnrestricted) ||
-            promptedBgReadinessThisSession
-        ) {
+        if (!status.hasFineLocation || (status.hasBackgroundLocation && status.isBatteryUnrestricted)) {
             onComplete?.invoke()
             return
         }
-        promptedBgReadinessThisSession = true
 
-        val messageRes = if (!status.hasBackgroundLocation) {
+        val needsBgLocationPrompt = !status.hasBackgroundLocation && !promptedBgLocationThisSession
+        val needsBatteryPrompt = !needsBgLocationPrompt &&
+            !status.isBatteryUnrestricted &&
+            !promptedBatteryOptThisSession
+
+        if (!needsBgLocationPrompt && !needsBatteryPrompt) {
+            onComplete?.invoke()
+            return
+        }
+
+        if (needsBgLocationPrompt) {
+            promptedBgLocationThisSession = true
+        } else {
+            promptedBatteryOptThisSession = true
+        }
+
+        val messageRes = if (needsBgLocationPrompt) {
             R.string.bg_readiness_dialog_message_location
         } else {
             R.string.bg_readiness_dialog_message_battery
@@ -125,7 +150,7 @@ object PermissionHelper {
             .setTitle(R.string.bg_readiness_dialog_title)
             .setMessage(messageRes)
             .setPositiveButton(R.string.perm_open_settings) { _, _ ->
-                val targetIntent = if (!status.hasBackgroundLocation) {
+                val targetIntent = if (needsBgLocationPrompt) {
                     buildAppSettingsIntent(activity)
                 } else {
                     buildBatteryOptimizationIntent(activity)

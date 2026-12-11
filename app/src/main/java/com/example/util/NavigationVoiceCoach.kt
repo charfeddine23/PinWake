@@ -7,7 +7,9 @@ import android.media.AudioManager
 import android.os.Build
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import com.example.R
 import java.util.Locale
+import kotlin.math.roundToInt
 
 class NavigationVoiceCoach(context: Context) {
 
@@ -98,19 +100,41 @@ class NavigationVoiceCoach(context: Context) {
             else -> 0
         }
 
+        val phrase = formatPhraseWithDistance(
+            spokenInstruction = spokenInstruction,
+            distanceToTurnMeters = distanceToTurnMeters,
+            band = band
+        )
+
         if (step.index != lastStepIndex) {
             lastStepIndex = step.index
             lastDistanceBand = band
-            if (band > 0 || distanceToTurnMeters > 320f) {
-                speak(spokenInstruction, TextToSpeech.QUEUE_FLUSH)
-            }
+            speak(phrase, TextToSpeech.QUEUE_FLUSH)
             return
         }
 
         if (band > lastDistanceBand && band >= 2) {
             lastDistanceBand = band
-            speak(spokenInstruction, TextToSpeech.QUEUE_FLUSH)
+            speak(phrase, TextToSpeech.QUEUE_FLUSH)
         }
+    }
+
+    private fun formatPhraseWithDistance(
+        spokenInstruction: String,
+        distanceToTurnMeters: Float,
+        band: Int
+    ): String {
+        if (band >= 3 || distanceToTurnMeters <= 35f) {
+            return spokenInstruction
+        }
+        val safeMeters = distanceToTurnMeters.coerceAtLeast(36f)
+        val roundedMeters = if (safeMeters >= 1000f) {
+            ((safeMeters / 100f).roundToInt() * 100f)
+        } else {
+            ((safeMeters / 50f).roundToInt() * 50f).coerceAtLeast(50f)
+        }
+        val distText = DistanceFormatter.formatCompactDistance(appContext, roundedMeters)
+        return appContext.getString(R.string.nav_voice_in_distance_format, distText, spokenInstruction)
     }
 
     fun resetForNewRoute() {

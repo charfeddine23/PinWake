@@ -43,9 +43,20 @@ class NavigationRouteCache(context: Context) {
             val json = listAdapter.toJson(bundle)
             val editor = prefs.edit()
             val allEntries = prefs.all
-            val routeKeys = allEntries.keys.filter { it != KEY_LAST_KEY && it != key }
-            if (routeKeys.size >= MAX_CACHED_ROUTES) {
-                routeKeys.take(routeKeys.size - MAX_CACHED_ROUTES + 1).forEach { oldKey ->
+            val otherEntries = allEntries.entries
+                .filter { it.key != KEY_LAST_KEY && it.key != key }
+            if (otherEntries.size >= MAX_CACHED_ROUTES) {
+                val sortedByOldest = otherEntries
+                    .map { entry ->
+                        val rawJson = entry.value as? String
+                        val savedAt = rawJson?.let {
+                            runCatching { listAdapter.fromJson(it)?.savedAtMs }.getOrNull()
+                        } ?: 0L
+                        entry.key to savedAt
+                    }
+                    .sortedBy { it.second }
+                val evictCount = otherEntries.size - MAX_CACHED_ROUTES + 1
+                sortedByOldest.take(evictCount).forEach { (oldKey, _) ->
                     editor.remove(oldKey)
                 }
             }

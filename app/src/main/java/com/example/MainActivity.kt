@@ -129,6 +129,7 @@ class MainActivity : AppCompatActivity() {
     private var sysTopInset: Int = 0
     private var sysBottomInset: Int = 0
     private var computedHalfSlideOffset: Float = 0.65f
+    private var currentSlideOffset: Float = 1f
     private var lastSheetState: Int = BottomSheetBehavior.STATE_HALF_EXPANDED
     private var activeSingleFixListener: LocationListener? = null
     private var singleFixTimeoutRunnable: Runnable? = null
@@ -377,7 +378,8 @@ class MainActivity : AppCompatActivity() {
             }
 
             override fun onSlide(bottomSheet: View, slideOffset: Float) {
-                updateChromeForSlideOffset(slideOffset)
+                currentSlideOffset = slideOffset.coerceIn(0f, 1f)
+                updateChromeForSlideOffset(currentSlideOffset)
             }
         })
 
@@ -388,12 +390,14 @@ class MainActivity : AppCompatActivity() {
             updateBottomSheetGeometry()
         }
         binding.cardRoutePreviewContainer.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-            val currentSlide = when (sheetBehavior.state) {
-                BottomSheetBehavior.STATE_COLLAPSED -> 0f
-                else -> 1f
-            }
-            updateChromeForSlideOffset(currentSlide)
+            updateChromeForSlideOffset(resolveStableSlideOffset())
         }
+    }
+
+    private fun resolveStableSlideOffset(): Float = when (sheetBehavior.state) {
+        BottomSheetBehavior.STATE_COLLAPSED -> 0f
+        BottomSheetBehavior.STATE_DRAGGING, BottomSheetBehavior.STATE_SETTLING -> currentSlideOffset
+        else -> 1f
     }
 
     override fun onStart() {
@@ -660,11 +664,7 @@ class MainActivity : AppCompatActivity() {
             binding.cardRoutePreviewContainer.layoutParams = previewParams
         }
 
-        val currentSlide = when (sheetBehavior.state) {
-            BottomSheetBehavior.STATE_COLLAPSED -> 0f
-            else -> 1f
-        }
-        updateChromeForSlideOffset(currentSlide)
+        updateChromeForSlideOffset(resolveStableSlideOffset())
     }
 
     private fun updateChromeForSlideOffset(slideOffset: Float) {
@@ -795,6 +795,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun syncModeForSheetState(state: Int, animateCamera: Boolean) {
         val isFullMap = state == BottomSheetBehavior.STATE_COLLAPSED
+        currentSlideOffset = if (isFullMap) 0f else 1f
         if (isFullMap) {
             binding.scrollDashboard.scrollTo(0, 0)
             binding.btnMapHeroTap.visibility = View.GONE
@@ -1091,7 +1092,7 @@ class MainActivity : AppCompatActivity() {
                     map = map,
                     lat = targetAlarm.latitude,
                     lon = targetAlarm.longitude,
-                    zoom = if (lockedPlace != null) 16.0 else if (modeTag == "full") 14.5 else 14.5,
+                    zoom = if (lockedPlace != null) 16.0 else 14.5,
                     animate = animate
                 )
             }
@@ -1249,10 +1250,7 @@ class MainActivity : AppCompatActivity() {
         binding.btnClearQuickNav.setOnClickListener {
             selectedQuickNavCategory = null
             focusedPlaceLockId = null
-            previewWaypoint = null
-            previewRoutes = emptyList()
-            previewRouteRequestKey = null
-            lastFittedRouteKey = null
+            clearRoutePreviewSelectionState()
             val currentState = viewModel.uiState.value
             renderFullMapQuickDockStates(currentState)
             renderNavigationAssist(currentState)
@@ -1722,12 +1720,7 @@ class MainActivity : AppCompatActivity() {
             startTelemetryDotPulse()
             binding.tvHeroRadarText.text = getString(R.string.hero_live_radar)
             binding.tvHeroRadarText.setTextColor(ContextCompat.getColor(this, R.color.accent_emerald))
-            val currentSlide = when (sheetBehavior.state) {
-                BottomSheetBehavior.STATE_COLLAPSED -> 0f
-                BottomSheetBehavior.STATE_EXPANDED -> 1f
-                else -> computedHalfSlideOffset
-            }
-            updateChromeForSlideOffset(currentSlide)
+            updateChromeForSlideOffset(resolveStableSlideOffset())
         } else {
             stopTelemetryDotPulse()
             binding.pillLiveRadar.alpha = 0f
@@ -1868,12 +1861,17 @@ class MainActivity : AppCompatActivity() {
             card.setOnClickListener {
                 val nextActive = !favorite.isActive
                 if (category == FavoriteCategory.HOME || category == FavoriteCategory.WORK) {
+                    val prevCategory = selectedQuickNavCategory
                     if (nextActive) {
+                        if (prevCategory != category) {
+                            clearRoutePreviewSelectionState()
+                        }
                         selectedQuickNavCategory = category
                         focusedPlaceLockId = favorite.id
                     } else if (selectedQuickNavCategory == category) {
                         selectedQuickNavCategory = null
                         focusedPlaceLockId = null
+                        clearRoutePreviewSelectionState()
                     }
                     val currentState = viewModel.uiState.value
                     renderFullMapQuickDockStates(currentState)
@@ -1959,7 +1957,11 @@ class MainActivity : AppCompatActivity() {
                     selectedQuickNavCategory = null
                     focusedPlaceLockId = null
                     lastHeroCameraKey = null
+                    clearRoutePreviewSelectionState()
                 } else {
+                    if (selectedQuickNavCategory != category) {
+                        clearRoutePreviewSelectionState()
+                    }
                     selectedQuickNavCategory = category
                     focusedPlaceLockId = favorite.id
                     lastHeroCameraKey =
@@ -2914,7 +2916,8 @@ class MainActivity : AppCompatActivity() {
                 openMapPicker(
                     alarmId = target.id,
                     latOverride = if (hasOverride) target.latitude else null,
-                    lonOverride = if (hasOverride) target.longitude else null
+                    lonOverride = if (hasOverride) target.longitude else null,
+                    draftAlarm = target
                 )
             },
             onSave = { updated ->
@@ -3087,13 +3090,25 @@ class MainActivity : AppCompatActivity() {
             val releaseUrl = viewModel.updateState.value.availableUpdate?.releasePageUrl
                 ?.takeIf { ApkUpdateManager.isTrustedGitHubHttpsUrl(it) }
                 ?: GitHubReleaseApiService.REPO_RELEASES_URL
+            pendingInstallApk = apkFile
             MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.update_btn_install)
                 .setMessage(R.string.update_install_perm_msg)
-                .setPositiveButton(R.string.update_btn_github) { _, _ ->
+                .setPositiveButton(R.string.update_btn_allow_install) { _, _ ->
+                    runCatching {
+                        installPermissionLauncher.launch(apkUpdateManager.buildInstallPermissionIntent())
+                    }.onFailure {
+                        pendingInstallApk = null
+                        runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(releaseUrl))) }
+                    }
+                }
+                .setNeutralButton(R.string.update_btn_github) { _, _ ->
+                    pendingInstallApk = null
                     runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(releaseUrl))) }
                 }
-                .setNegativeButton(android.R.string.cancel, null)
+                .setNegativeButton(android.R.string.cancel) { _, _ ->
+                    pendingInstallApk = null
+                }
                 .show()
             return
         }
@@ -3184,11 +3199,20 @@ class MainActivity : AppCompatActivity() {
         TransitionHelper.startActivitySmooth(this, pickerIntent)
     }
 
+    private fun clearRoutePreviewSelectionState() {
+        previewWaypoint = null
+        selectedPreviewRouteIndex = 0
+        previewRoutes = emptyList()
+        previewRouteRequestKey = null
+        lastFittedRouteKey = null
+    }
+
     private fun openMapPicker(
         alarmId: Long = -1L,
         defaultCategory: FavoriteCategory = FavoriteCategory.NONE,
         latOverride: Double? = null,
-        lonOverride: Double? = null
+        lonOverride: Double? = null,
+        draftAlarm: GeoAlarmEntity? = null
     ) {
         val intent = Intent(this, MapPickerActivity::class.java).apply {
             if (alarmId > 0L) putExtra(MapPickerActivity.EXTRA_ALARM_ID, alarmId)
@@ -3196,6 +3220,15 @@ class MainActivity : AppCompatActivity() {
             if (latOverride != null && lonOverride != null) {
                 putExtra(MapPickerActivity.EXTRA_SHARED_LAT, latOverride)
                 putExtra(MapPickerActivity.EXTRA_SHARED_LON, lonOverride)
+            }
+            if (draftAlarm != null) {
+                putExtra(MapPickerActivity.EXTRA_OVERRIDE_TITLE, draftAlarm.title)
+                putExtra(MapPickerActivity.EXTRA_OVERRIDE_RADIUS, draftAlarm.radiusMeters)
+                putExtra(MapPickerActivity.EXTRA_OVERRIDE_CATEGORY, draftAlarm.favoriteCategory.name)
+                putExtra(MapPickerActivity.EXTRA_OVERRIDE_VIBRATE, draftAlarm.vibrateEnabled)
+                putExtra(MapPickerActivity.EXTRA_HAS_OVERRIDE_RINGTONE, true)
+                putExtra(MapPickerActivity.EXTRA_OVERRIDE_RINGTONE_URI, draftAlarm.ringtoneUri)
+                putExtra(MapPickerActivity.EXTRA_OVERRIDE_RINGTONE_TITLE, draftAlarm.ringtoneTitle)
             }
         }
         TransitionHelper.startActivitySmooth(this, intent)

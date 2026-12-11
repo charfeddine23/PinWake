@@ -579,4 +579,11 @@
     <string name="dialog_disarm_all_title">Stop All Active Alarms?</string>
     <string name="dialog_disarm_all_message">This will disarm every active wake alarm and pause background arrival tracking.</string>
     <string name="action_disarm_all">Stop All</string>
+
+    <!-- Boot Restore, Voice Guidance & Install Prompt -->
+    <string name="boot_bg_location_needed_title">Resume Pin Wake Tracking</string>
+    <string name="boot_bg_location_needed_body">Allow background location (\"Allow all the time\") so your %1$d armed alarm(s) resume automatically.</string>
+    <string name="nav_voice_in_distance_format">In %1$s, %2$s</string>
+    <string name="nav_stop_numbered">Stop %1$s</string>
+    <string name="update_btn_allow_install">Allow Install</string>
 </resources>

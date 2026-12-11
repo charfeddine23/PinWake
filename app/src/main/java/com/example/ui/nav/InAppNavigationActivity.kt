@@ -90,6 +90,7 @@ class InAppNavigationActivity : AppCompatActivity() {
 
     private var navMap: MapLibreMap? = null
     private var loadedMapStyle: OpenFreeMapStyle? = null
+    private var loaded3dBuildings: Boolean = false
     private var locationListener: LocationListener? = null
     private var routeFetchJob: Job? = null
 
@@ -108,6 +109,8 @@ class InAppNavigationActivity : AppCompatActivity() {
     private var currentRoute: NavRoute? = null
     private var lastProgressState: NavProgressState? = null
     private var latestUserLocation: Location? = null
+    private var lastAcceptedLocation: Location? = null
+    private var activeRouteRequestOrigin: NavPoint? = null
     private var isFetchingRoute = false
     private var lastRouteFetchMs = 0L
     private var isCameraFollowing = true
@@ -188,7 +191,7 @@ class InAppNavigationActivity : AppCompatActivity() {
             getString(R.string.map_unknown_address, destLat, destLon)
         }
         binding.tvNavDestTitle.text = if (waypoints.isNotEmpty()) {
-            val stopLabel = waypoints.first().label.ifBlank { getString(R.string.nav_stop_waypoint_chip, "1") }
+            val stopLabel = waypoints.first().label.ifBlank { getString(R.string.nav_stop_numbered, "1") }
             getString(R.string.nav_via_stop_format, stopLabel, resolvedDest)
         } else {
             getString(R.string.nav_hud_via_format, resolvedDest)
@@ -528,7 +531,7 @@ class InAppNavigationActivity : AppCompatActivity() {
                 if (destLabel.isBlank()) {
                     destLabel = alarm.title
                     binding.tvNavDestTitle.text = if (waypoints.isNotEmpty()) {
-                        val stopLabel = waypoints.first().label.ifBlank { getString(R.string.nav_stop_waypoint_chip, "1") }
+                        val stopLabel = waypoints.first().label.ifBlank { getString(R.string.nav_stop_numbered, "1") }
                         getString(R.string.nav_via_stop_format, stopLabel, destLabel)
                     } else {
                         getString(R.string.nav_hud_via_format, destLabel)
@@ -683,20 +686,26 @@ class InAppNavigationActivity : AppCompatActivity() {
                 .tilt(if (enable3d) 48.0 else 36.0)
                 .build()
 
-            loadedMapStyle = styleOption
-            binding.navTopLiquidBlur.setUseDarkGlass(styleOption.isDark)
-            ThemeManager.applySystemBarIcons(this, !styleOption.isDark)
+            applyNavMapStyle(styleOption, enable3d)
+        }
+    }
 
-            map.setStyle(Style.Builder().fromUri(styleOption.styleUrl)) { style ->
-                if (isDestroyed || isFinishing) return@setStyle
-                MapStyleHelper.applyGoogleNavigationStyling(
-                    style = style,
-                    mode = styleOption,
-                    enable3dBuildings = enable3d
-                )
-                enableLocationPuck(style)
-                updateMapOverlays(lastProgressState)
-            }
+    private fun applyNavMapStyle(styleOption: OpenFreeMapStyle, enable3d: Boolean) {
+        val map = navMap ?: return
+        loadedMapStyle = styleOption
+        loaded3dBuildings = enable3d
+        binding.navTopLiquidBlur.setUseDarkGlass(styleOption.isDark)
+        ThemeManager.applySystemBarIcons(this, !styleOption.isDark)
+
+        map.setStyle(Style.Builder().fromUri(styleOption.styleUrl)) { style ->
+            if (isDestroyed || isFinishing) return@setStyle
+            MapStyleHelper.applyGoogleNavigationStyling(
+                style = style,
+                mode = styleOption,
+                enable3dBuildings = enable3d
+            )
+            enableLocationPuck(style)
+            updateMapOverlays(lastProgressState)
         }
     }
 
@@ -773,13 +782,50 @@ class InAppNavigationActivity : AppCompatActivity() {
         locationListener = null
     }
 
+    private fun shouldAcceptLocationFix(candidate: Location): Boolean {
+        val prev = lastAcceptedLocation ?: return true
+        if (candidate.hasAccuracy() && candidate.accuracy > 120f &&
+            (!prev.hasAccuracy() || prev.accuracy <= 60f)
+        ) {
+            return false
+        }
+        val prevIsGps = prev.provider == LocationManager.GPS_PROVIDER
+        val candIsNetwork = candidate.provider == LocationManager.NETWORK_PROVIDER
+        if (prevIsGps && candIsNetwork) {
+            val ageMs = candidate.time - prev.time
+            val prevAcc = if (prev.hasAccuracy()) prev.accuracy else 25f
+            val candAcc = if (candidate.hasAccuracy()) candidate.accuracy else 999f
+            if (ageMs < 8_000L && candAcc > prevAcc) {
+                return false
+            }
+        }
+        return true
+    }
+
     private fun onNewLocation(location: Location) {
         if (isDestroyed || isFinishing) return
+        if (!shouldAcceptLocationFix(location)) return
+        lastAcceptedLocation = location
         latestUserLocation = location
 
         val route = currentRoute
         if (route == null) {
-            requestRoute(location.latitude, location.longitude, force = true)
+            if (!isFetchingRoute) {
+                requestRoute(location.latitude, location.longitude, force = true)
+            } else {
+                val origin = activeRouteRequestOrigin
+                if (origin != null) {
+                    val movedMeters = NavigationAssistCalculator.computeDistanceAndBearing(
+                        origin.latitude,
+                        origin.longitude,
+                        location.latitude,
+                        location.longitude
+                    ).first
+                    if (movedMeters > 120f) {
+                        requestRoute(location.latitude, location.longitude, force = true)
+                    }
+                }
+            }
             return
         }
 
@@ -825,6 +871,7 @@ class InAppNavigationActivity : AppCompatActivity() {
 
         routeFetchJob?.cancel()
         isFetchingRoute = true
+        activeRouteRequestOrigin = NavPoint(fromLat, fromLon)
         lastRouteFetchMs = now
         binding.progressRouteFetch.visibility = View.VISIBLE
 
@@ -1382,9 +1429,26 @@ class InAppNavigationActivity : AppCompatActivity() {
         super.onResume()
         binding.navMapView.onResume()
         val savedStyle = OpenFreeMapStyles.getSavedStyle(this)
+        val saved3d = OpenFreeMapStyles.is3dBuildingsEnabled(this)
         ThemeManager.applySystemBarIcons(this, !savedStyle.isDark)
         binding.navTopLiquidBlur.setUseDarkGlass(savedStyle.isDark)
         setupLiquidGlassUi()
+        val map = navMap
+        val currentStyle = map?.style
+        if (map != null && currentStyle != null && currentStyle.isFullyLoaded) {
+            when {
+                loadedMapStyle != savedStyle -> applyNavMapStyle(savedStyle, saved3d)
+                loaded3dBuildings != saved3d -> {
+                    loaded3dBuildings = saved3d
+                    MapStyleHelper.applyGoogleNavigationStyling(
+                        style = currentStyle,
+                        mode = savedStyle,
+                        enable3dBuildings = saved3d
+                    )
+                    updateMapOverlays(lastProgressState)
+                }
+            }
+        }
         startLiveLocationUpdates()
         if (!GpsEnforcementHelper.isGpsProviderEnabled(this)) {
             GpsEnforcementHelper.showEnableGpsDialog(

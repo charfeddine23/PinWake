@@ -438,11 +438,9 @@ class SettingsActivity : AppCompatActivity() {
             viewModel.checkForUpdates(manual = true)
         }
         binding.btnDownloadUpdate.setOnClickListener {
-            if (!apkUpdateManager.canRequestPackageInstalls()) {
-                val releaseUrl = viewModel.updateState.value.availableUpdate?.releasePageUrl
-                    ?.takeIf { ApkUpdateManager.isTrustedGitHubHttpsUrl(it) }
-                    ?: GitHubReleaseApiService.REPO_RELEASES_URL
-                runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(releaseUrl))) }
+            val readyFile = viewModel.updateState.value.downloadedApkFile?.takeIf { it.exists() }
+            if (readyFile != null) {
+                installDownloadedApk(readyFile)
             } else {
                 viewModel.startInAppDownload { apkFile ->
                     installDownloadedApk(apkFile)
@@ -1045,13 +1043,25 @@ class SettingsActivity : AppCompatActivity() {
             val releaseUrl = viewModel.updateState.value.availableUpdate?.releasePageUrl
                 ?.takeIf { ApkUpdateManager.isTrustedGitHubHttpsUrl(it) }
                 ?: GitHubReleaseApiService.REPO_RELEASES_URL
+            pendingInstallApk = apkFile
             MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.update_btn_install)
                 .setMessage(R.string.update_install_perm_msg)
-                .setPositiveButton(R.string.update_btn_github) { _, _ ->
+                .setPositiveButton(R.string.update_btn_allow_install) { _, _ ->
+                    runCatching {
+                        installPermissionLauncher.launch(apkUpdateManager.buildInstallPermissionIntent())
+                    }.onFailure {
+                        pendingInstallApk = null
+                        runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(releaseUrl))) }
+                    }
+                }
+                .setNeutralButton(R.string.update_btn_github) { _, _ ->
+                    pendingInstallApk = null
                     runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(releaseUrl))) }
                 }
-                .setNegativeButton(android.R.string.cancel, null)
+                .setNegativeButton(android.R.string.cancel) { _, _ ->
+                    pendingInstallApk = null
+                }
                 .show()
             return
         }

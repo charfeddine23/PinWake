@@ -324,10 +324,8 @@ class AlarmRingingActivity : AppCompatActivity() {
 
     private fun handleDismiss() {
         stopAudioAndVibration()
-        if (com.example.util.PermissionHelper.hasTrackingLocation(this)) {
-            PinWakeService.dismissAlarm(this, alarmId)
-        } else {
-            PinWakeService.dismissAlarm(this, alarmId)
+        PinWakeService.dismissAlarm(this, alarmId)
+        if (!com.example.util.PermissionHelper.hasTrackingLocation(this)) {
             val id = alarmId
             if (id > 0L) {
                 val repo = (application as com.example.PinWakeApplication).container.repository

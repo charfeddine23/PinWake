@@ -98,6 +98,7 @@ class MapPickerActivity : AppCompatActivity() {
 
     private var userEditedTitle = false
     private var isProgrammaticTitleUpdate = false
+    private var isProgrammaticSearchUpdate = false
     private var isSyncing3dSwitch = false
     private var isSyncingAutoDayNightSwitch = false
     private var isSyncingVibrateSwitch = false
@@ -167,8 +168,17 @@ class MapPickerActivity : AppCompatActivity() {
             if (granted) {
                 viewModel.saveAndActivateAlarm(pendingSave.first, pendingSave.second, activateNow = true) {
                     PinWakeService.startOrSync(this)
-                    PermissionHelper.promptMandatoryBackgroundReadinessIfNeeded(this) {
-                        if (!isDestroyed && !isFinishing) TransitionHelper.finishSmooth(this)
+                    if (!GpsEnforcementHelper.isGpsProviderEnabled(this)) {
+                        GpsEnforcementHelper.showEnableGpsDialog(
+                            context = this,
+                            mandatoryForActiveTracking = true,
+                            onOpenSettings = { TransitionHelper.finishSmooth(this) },
+                            onDismissed = { TransitionHelper.finishSmooth(this) }
+                        )
+                    } else {
+                        PermissionHelper.promptMandatoryBackgroundReadinessIfNeeded(this) {
+                            if (!isDestroyed && !isFinishing) TransitionHelper.finishSmooth(this)
+                        }
                     }
                 }
             } else {
@@ -250,6 +260,24 @@ class MapPickerActivity : AppCompatActivity() {
             binding.tvStep1RadiusChip.visibility = View.GONE
         }
 
+        val overrideTitle = intent.getStringExtra(EXTRA_OVERRIDE_TITLE)?.takeIf { it.isNotBlank() }
+        val overrideRadius = if (intent.hasExtra(EXTRA_OVERRIDE_RADIUS)) {
+            intent.getIntExtra(EXTRA_OVERRIDE_RADIUS, -1).takeIf { it in 5..5000 }
+        } else {
+            null
+        }
+        val overrideCategory = intent.getStringExtra(EXTRA_OVERRIDE_CATEGORY)?.let { raw ->
+            runCatching { FavoriteCategory.valueOf(raw) }.getOrNull()
+        }
+        val overrideVibrate = if (intent.hasExtra(EXTRA_OVERRIDE_VIBRATE)) {
+            intent.getBooleanExtra(EXTRA_OVERRIDE_VIBRATE, true)
+        } else {
+            null
+        }
+        val hasRingtoneOverride = intent.getBooleanExtra(EXTRA_HAS_OVERRIDE_RINGTONE, false)
+        val overrideRingtoneUri = intent.getStringExtra(EXTRA_OVERRIDE_RINGTONE_URI)
+        val overrideRingtoneTitle = intent.getStringExtra(EXTRA_OVERRIDE_RINGTONE_TITLE)
+
         val lang = LanguageManager.getCurrentLanguageCode(this)
         viewModel.initialize(alarmId, defaultCategory, lang) { existing ->
             if (isDestroyed || isFinishing) return@initialize
@@ -261,16 +289,28 @@ class MapPickerActivity : AppCompatActivity() {
                     val targetLat = if (hasSharedCoords) sharedLat else existing.latitude
                     val targetLon = if (hasSharedCoords) sharedLon else existing.longitude
                     lockedGeocodeCoord = if (hasSharedCoords) null else (existing.latitude to existing.longitude)
-                    setTitleProgrammatically(existing.title)
-                    val snappedRadius = SmartRadiusPickerController.clampAndSnap(existing.radiusMeters)
-                    if (snappedRadius != existing.radiusMeters) {
-                        viewModel.updateRadius(snappedRadius)
-                    }
+
+                    val effectiveTitle = overrideTitle ?: existing.title
+                    val effectiveCategory = overrideCategory ?: existing.favoriteCategory
+                    val rawRadius = overrideRadius ?: existing.radiusMeters
+                    val snappedRadius = SmartRadiusPickerController.clampAndSnap(rawRadius)
+
+                    viewModel.applyDraftOverrides(
+                        title = effectiveTitle,
+                        radiusMeters = snappedRadius,
+                        category = effectiveCategory,
+                        vibrateEnabled = overrideVibrate,
+                        hasRingtoneOverride = hasRingtoneOverride,
+                        ringtoneUri = overrideRingtoneUri,
+                        ringtoneTitle = overrideRingtoneTitle
+                    )
+
+                    setTitleProgrammatically(effectiveTitle)
                     radiusController.setRadius(snappedRadius, notify = false)
                     binding.tvStep1RadiusChip.text =
                         DistanceFormatter.formatRadiusSliderValue(this, snappedRadius)
                     binding.btnSaveAlarm.setText(R.string.map_update_alarm)
-                    selectCategoryChip(existing.favoriteCategory)
+                    selectCategoryChip(effectiveCategory)
                     moveCameraTo(
                         lat = targetLat,
                         lon = targetLon,
@@ -593,11 +633,19 @@ class MapPickerActivity : AppCompatActivity() {
             .start()
     }
 
+    private fun setSearchTextProgrammatically(text: String) {
+        isProgrammaticSearchUpdate = true
+        binding.etSearchPlace.setText(text)
+        binding.etSearchPlace.setSelection(text.length)
+        isProgrammaticSearchUpdate = false
+    }
+
     private fun setupSearch() {
         searchAdapter = SearchResultAdapter { place ->
             hideKeyboard()
+            viewModel.clearSearchResults()
             viewModel.selectSearchResult(place)
-            binding.etSearchPlace.setText(place.shortTitle())
+            setSearchTextProgrammatically(place.shortTitle())
             binding.cardSearchResults.visibility = View.GONE
             binding.cardPickerNavAssist.visibility = View.VISIBLE
             if (!userEditedTitle || binding.etAlarmTitle.text.isNullOrBlank()) {
@@ -621,6 +669,7 @@ class MapPickerActivity : AppCompatActivity() {
         binding.etSearchPlace.doAfterTextChanged { editable ->
             val query = editable?.toString() ?: ""
             binding.btnClearSearch.visibility = if (query.isEmpty()) View.GONE else View.VISIBLE
+            if (isProgrammaticSearchUpdate) return@doAfterTextChanged
             viewModel.onSearchQueryChanged(
                 query,
                 LanguageManager.getCurrentLanguageCode(this)
@@ -637,7 +686,7 @@ class MapPickerActivity : AppCompatActivity() {
         }
 
         binding.btnClearSearch.setOnClickListener {
-            binding.etSearchPlace.setText("")
+            setSearchTextProgrammatically("")
             viewModel.clearSearchResults()
             binding.cardSearchResults.visibility = View.GONE
             binding.cardPickerNavAssist.visibility = View.VISIBLE
@@ -1666,6 +1715,13 @@ class MapPickerActivity : AppCompatActivity() {
         const val EXTRA_RESULT_STOP_LAT = "extra_result_stop_lat"
         const val EXTRA_RESULT_STOP_LON = "extra_result_stop_lon"
         const val EXTRA_RESULT_STOP_LABEL = "extra_result_stop_label"
+        const val EXTRA_OVERRIDE_TITLE = "extra_override_title"
+        const val EXTRA_OVERRIDE_RADIUS = "extra_override_radius"
+        const val EXTRA_OVERRIDE_CATEGORY = "extra_override_category"
+        const val EXTRA_OVERRIDE_VIBRATE = "extra_override_vibrate"
+        const val EXTRA_HAS_OVERRIDE_RINGTONE = "extra_has_override_ringtone"
+        const val EXTRA_OVERRIDE_RINGTONE_URI = "extra_override_ringtone_uri"
+        const val EXTRA_OVERRIDE_RINGTONE_TITLE = "extra_override_ringtone_title"
 
         private const val DEFAULT_LAT = 36.77274
         private const val DEFAULT_LON = 3.05884

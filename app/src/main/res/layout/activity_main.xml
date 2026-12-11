@@ -630,7 +630,7 @@
         <eightbitlab.com.blurview.BlurView
             android:id="@+id/pillBrandHeader"
             android:layout_width="wrap_content"
-            android:layout_height="44dp"
+            android:layout_height="48dp"
             android:background="@drawable/glass_pill"
             android:clickable="false"
             android:elevation="6dp"
@@ -1068,8 +1068,9 @@
                     <FrameLayout
                         android:id="@+id/layoutSheetHandle"
                         android:layout_width="match_parent"
-                        android:layout_height="18dp"
-                        android:layout_marginTop="-4dp"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="-16dp"
+                        android:layout_marginBottom="-14dp"
                         android:clickable="true"
                         android:contentDescription="@string/cd_drag_sheet"
                         android:focusable="true">

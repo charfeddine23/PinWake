@@ -355,7 +355,7 @@ class PinWakeRepository(
     suspend fun importBackupAlarms(imported: List<GeoAlarmEntity>): Int {
         if (imported.isEmpty()) return 0
         val existingList = geoAlarmDao.getAllAlarmsOnce().toMutableList()
-        val toUpdate = mutableListOf<GeoAlarmEntity>()
+        val toUpdateById = linkedMapOf<Long, GeoAlarmEntity>()
         val toInsert = mutableListOf<GeoAlarmEntity>()
         val now = System.currentTimeMillis()
 
@@ -371,56 +371,66 @@ class PinWakeRepository(
                 item.favoriteCategory == FavoriteCategory.WORK ||
                 item.favoriteCategory == FavoriteCategory.STATION
 
-            val matchByCategory = if (isCanonical && item.isFavorite) {
-                existingList.firstOrNull { it.isFavorite && it.favoriteCategory == item.favoriteCategory }
-            } else {
-                null
-            }
-            val matchByLocation = matchByCategory ?: existingList.firstOrNull { existing ->
-                kotlin.math.abs(existing.latitude - item.latitude) < 0.0001 &&
-                    kotlin.math.abs(existing.longitude - item.longitude) < 0.0001 &&
-                    existing.title.equals(cleanTitle, ignoreCase = true)
+            fun matchesExisting(candidate: GeoAlarmEntity): Boolean {
+                if (isCanonical && item.isFavorite &&
+                    candidate.isFavorite &&
+                    candidate.favoriteCategory == item.favoriteCategory
+                ) {
+                    return true
+                }
+                return kotlin.math.abs(candidate.latitude - item.latitude) < 0.0001 &&
+                    kotlin.math.abs(candidate.longitude - item.longitude) < 0.0001 &&
+                    candidate.title.equals(cleanTitle, ignoreCase = true)
             }
 
-            if (matchByLocation != null) {
-                val updated = matchByLocation.copy(
-                    title = cleanTitle,
-                    address = cleanAddress,
-                    latitude = item.latitude,
-                    longitude = item.longitude,
-                    radiusMeters = item.radiusMeters.coerceIn(5, 5000),
-                    isActive = item.isActive,
-                    isFavorite = item.isFavorite || matchByLocation.isFavorite,
-                    favoriteCategory = if (item.favoriteCategory != FavoriteCategory.NONE) {
-                        item.favoriteCategory
-                    } else {
-                        matchByLocation.favoriteCategory
-                    },
-                    vibrateEnabled = item.vibrateEnabled,
-                    ringtoneUri = item.ringtoneUri ?: matchByLocation.ringtoneUri,
-                    ringtoneTitle = item.ringtoneTitle ?: matchByLocation.ringtoneTitle,
-                    lastDistanceMeters = null,
-                    snoozedUntilMs = 0L,
-                    updatedAt = now
-                )
-                toUpdate.add(updated)
-                val idx = existingList.indexOfFirst { it.id == matchByLocation.id }
-                if (idx >= 0) existingList[idx] = updated
+            fun mergeFields(base: GeoAlarmEntity, keepId: Long): GeoAlarmEntity = base.copy(
+                id = keepId,
+                title = cleanTitle,
+                address = cleanAddress,
+                latitude = item.latitude,
+                longitude = item.longitude,
+                radiusMeters = item.radiusMeters.coerceIn(5, 5000),
+                isActive = item.isActive,
+                isFavorite = item.isFavorite || base.isFavorite,
+                favoriteCategory = if (item.favoriteCategory != FavoriteCategory.NONE) {
+                    item.favoriteCategory
+                } else {
+                    base.favoriteCategory
+                },
+                vibrateEnabled = item.vibrateEnabled,
+                ringtoneUri = item.ringtoneUri ?: base.ringtoneUri,
+                ringtoneTitle = item.ringtoneTitle ?: base.ringtoneTitle,
+                lastDistanceMeters = null,
+                snoozedUntilMs = 0L,
+                updatedAt = now
+            )
+
+            val existingIdx = existingList.indexOfFirst { it.id > 0L && matchesExisting(it) }
+            if (existingIdx >= 0) {
+                val existingMatch = existingList[existingIdx]
+                val updated = mergeFields(existingMatch, existingMatch.id)
+                toUpdateById[existingMatch.id] = updated
+                existingList[existingIdx] = updated
             } else {
-                val toInsertItem = item.copy(
-                    id = 0L,
-                    title = cleanTitle,
-                    address = cleanAddress,
-                    radiusMeters = item.radiusMeters.coerceIn(5, 5000),
-                    lastDistanceMeters = null,
-                    snoozedUntilMs = 0L,
-                    updatedAt = now
-                )
-                toInsert.add(toInsertItem)
-                existingList.add(toInsertItem)
+                val pendingInsertIdx = toInsert.indexOfFirst { matchesExisting(it) }
+                if (pendingInsertIdx >= 0) {
+                    toInsert[pendingInsertIdx] = mergeFields(toInsert[pendingInsertIdx], 0L)
+                } else {
+                    val toInsertItem = item.copy(
+                        id = 0L,
+                        title = cleanTitle,
+                        address = cleanAddress,
+                        radiusMeters = item.radiusMeters.coerceIn(5, 5000),
+                        lastDistanceMeters = null,
+                        snoozedUntilMs = 0L,
+                        updatedAt = now
+                    )
+                    toInsert.add(toInsertItem)
+                }
             }
         }
 
+        val toUpdate = toUpdateById.values.toList()
         if (toUpdate.isNotEmpty() || toInsert.isNotEmpty()) {
             geoAlarmDao.applyBatchImport(toUpdate, toInsert)
         }

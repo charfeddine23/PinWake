@@ -73,6 +73,7 @@ class PinWakeService : Service() {
     private var alarmTriggerWakeLock: PowerManager.WakeLock? = null
     private var fallbackAudioDelayJob: Job? = null
     private var fallbackMediaPlayer: MediaPlayer? = null
+    private var awaitingRingingFallbackCleanup = false
     private var providersReceiverRegistered = false
     private val triggeredUpdatedAt = mutableMapOf<Long, Long>()
     private val preAlertUpdatedAt = mutableMapOf<Long, Long>()
@@ -205,6 +206,13 @@ class PinWakeService : Service() {
             }
             ACTION_SILENCE_FALLBACK_AUDIO -> {
                 stopFallbackAlarmAudio()
+                serviceScope.launch {
+                    if (repository.getActiveAlarmsOnce().isEmpty()) {
+                        stopTrackingAndSelf()
+                    } else {
+                        observeActiveAlarms()
+                    }
+                }
                 return START_STICKY
             }
             else -> {
@@ -311,7 +319,12 @@ class PinWakeService : Service() {
 
                     currentActiveAlarms = active
                     if (active.isEmpty()) {
-                        stopTrackingAndSelf()
+                        if (hasActiveOrPendingFallbackAudio()) {
+                            awaitingRingingFallbackCleanup = true
+                            pauseTrackingForFallbackAudio()
+                        } else {
+                            stopTrackingAndSelf()
+                        }
                         return@collect
                     }
 
@@ -463,8 +476,14 @@ class PinWakeService : Service() {
             }
 
             val remaining = repository.getActiveAlarmsOnce()
+            currentActiveAlarms = remaining
             if (remaining.isEmpty()) {
-                stopTrackingAndSelf()
+                if (hasActiveOrPendingFallbackAudio()) {
+                    awaitingRingingFallbackCleanup = true
+                    pauseTrackingForFallbackAudio()
+                } else {
+                    stopTrackingAndSelf()
+                }
                 return@withLock
             }
 
@@ -826,10 +845,19 @@ class PinWakeService : Service() {
         // If full-screen activity launch was deferred by the OS (e.g. unlocked background),
         // play fallback audio directly from the service until AlarmRingingActivity takes over or dismissed.
         fallbackAudioDelayJob?.cancel()
+        isFallbackPendingOrPlaying = true
         fallbackAudioDelayJob = serviceScope.launch {
             delay(700L)
             if (!AlarmRingingActivity.isRingingUiActive) {
                 startFallbackAlarmAudio(alarm.ringtoneUri)
+            } else {
+                isFallbackPendingOrPlaying = isFallbackAudioPlaying
+                if (awaitingRingingFallbackCleanup &&
+                    repository.getActiveAlarmsOnce().isEmpty() &&
+                    !isFallbackAudioPlaying
+                ) {
+                    stopTrackingAndSelf()
+                }
             }
         }
     }
@@ -873,10 +901,27 @@ class PinWakeService : Service() {
         }
     }
 
+    private fun hasActiveOrPendingFallbackAudio(): Boolean =
+        isFallbackPendingOrPlaying ||
+            isFallbackAudioPlaying ||
+            fallbackMediaPlayer != null ||
+            fallbackAudioDelayJob?.isActive == true
+
+    private fun pauseTrackingForFallbackAudio() {
+        cancelWatchdogRestart()
+        locationManager.removeUpdates(locationListener)
+        notificationManager.cancel(NOTIFICATION_GPS_WATCHDOG_ID)
+        releaseTrackingWakeLock()
+        currentTier = PollingTier.STANDBY
+        currentBatterySaver = false
+        repository.trackingStateManager.resetToStandby()
+    }
+
     private fun stopFallbackAlarmAudio() {
         fallbackAudioDelayJob?.cancel()
         fallbackAudioDelayJob = null
         isFallbackAudioPlaying = false
+        isFallbackPendingOrPlaying = false
         runCatching {
             fallbackMediaPlayer?.let {
                 if (it.isPlaying) it.stop()
@@ -1039,6 +1084,8 @@ class PinWakeService : Service() {
     }
 
     private fun stopTrackingAndSelf() {
+        awaitingRingingFallbackCleanup = false
+        isFallbackPendingOrPlaying = false
         isExplicitlyStopping = true
         cancelWatchdogRestart()
         locationManager.removeUpdates(locationListener)
@@ -1084,6 +1131,9 @@ class PinWakeService : Service() {
     companion object {
         @Volatile
         var isFallbackAudioPlaying: Boolean = false
+
+        @Volatile
+        var isFallbackPendingOrPlaying: Boolean = false
 
         const val NOTIFICATION_TRACKING_ID = 4001
         const val NOTIFICATION_ALARM_ID = 4002
@@ -1166,7 +1216,11 @@ class PinWakeService : Service() {
                 nm?.cancel(alarmNotificationIdFor(alarmId))
                 nm?.cancel(preAlertNotificationIdFor(alarmId))
             }
-            if (!com.example.util.PermissionHelper.hasTrackingLocation(context)) return
+            if (!com.example.util.PermissionHelper.hasTrackingLocation(context)) {
+                stopFallbackAudioIfNeeded(context)
+                stopTracking(context)
+                return
+            }
             val intent = Intent(context, PinWakeService::class.java).apply {
                 action = ACTION_DISMISS_ALARM
                 putExtra(EXTRA_ALARM_ID, alarmId)
@@ -1175,7 +1229,7 @@ class PinWakeService : Service() {
         }
 
         fun stopFallbackAudioIfNeeded(context: Context) {
-            if (!isFallbackAudioPlaying) return
+            if (!isFallbackAudioPlaying && !isFallbackPendingOrPlaying) return
             val intent = Intent(context, PinWakeService::class.java).apply {
                 action = ACTION_SILENCE_FALLBACK_AUDIO
             }

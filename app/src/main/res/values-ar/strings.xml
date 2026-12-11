@@ -579,4 +579,11 @@
     <string name="dialog_disarm_all_title">إيقاف كل المنبهات النشطة؟</string>
     <string name="dialog_disarm_all_message">سيؤدي هذا إلى إيقاف جميع منبهات المواقع النشطة وإيقاف التتبع في الخلفية.</string>
     <string name="action_disarm_all">إيقاف الكل</string>
+
+    <!-- استعادة الإقلاع والتوجيه الصوتي وتثبيت التحديثات -->
+    <string name="boot_bg_location_needed_title">استئناف مراقبة المنبهات</string>
+    <string name="boot_bg_location_needed_body">اسمح بالوصول إلى الموقع في الخلفية ("السماح طوال الوقت") لاستئناف منبّهاتك النشطة (%1$d) تلقائياً.</string>
+    <string name="nav_voice_in_distance_format">بعد %1$s، %2$s</string>
+    <string name="nav_stop_numbered">محطة %1$s</string>
+    <string name="update_btn_allow_install">السماح بالتثبيت</string>
 </resources>

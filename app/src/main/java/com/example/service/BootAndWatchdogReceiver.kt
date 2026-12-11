@@ -1,9 +1,14 @@
 package com.example.service
 
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import androidx.core.app.NotificationCompat
 import com.example.PinWakeApplication
+import com.example.R
+import com.example.ui.settings.SettingsActivity
 import com.example.util.PermissionHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -31,7 +36,11 @@ class BootAndWatchdogReceiver : BroadcastReceiver() {
                 if (PermissionHelper.hasTrackingLocation(context)) {
                     val active = repo.getActiveAlarmsOnce()
                     if (active.isNotEmpty()) {
-                        PinWakeService.startOrSync(context)
+                        if (PermissionHelper.hasBackgroundLocation(context)) {
+                            PinWakeService.startOrSync(context)
+                        } else {
+                            postBackgroundLocationReminder(context, active.size)
+                        }
                     }
                 }
             } finally {
@@ -40,7 +49,30 @@ class BootAndWatchdogReceiver : BroadcastReceiver() {
         }
     }
 
+    private fun postBackgroundLocationReminder(context: Context, activeCount: Int) {
+        val nm = context.getSystemService(NotificationManager::class.java) ?: return
+        val settingsIntent = Intent(context, SettingsActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val contentPending = PendingIntent.getActivity(
+            context,
+            NOTIFICATION_BG_LOCATION_ID,
+            settingsIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val notification = NotificationCompat.Builder(context, PinWakeApplication.CHANNEL_PRE_ALERT)
+            .setSmallIcon(R.drawable.ic_pin_wake)
+            .setContentTitle(context.getString(R.string.boot_bg_location_needed_title))
+            .setContentText(context.getString(R.string.boot_bg_location_needed_body, activeCount))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .setContentIntent(contentPending)
+            .build()
+        runCatching { nm.notify(NOTIFICATION_BG_LOCATION_ID, notification) }
+    }
+
     companion object {
         const val ACTION_WATCHDOG_RESTART = "com.example.service.ACTION_WATCHDOG_RESTART"
+        private const val NOTIFICATION_BG_LOCATION_ID = 4099
     }
 }

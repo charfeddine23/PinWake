@@ -235,6 +235,26 @@ class MapPickerViewModel(
         )
     }
 
+    fun applyDraftOverrides(
+        title: String?,
+        radiusMeters: Int?,
+        category: FavoriteCategory?,
+        vibrateEnabled: Boolean?,
+        hasRingtoneOverride: Boolean,
+        ringtoneUri: String?,
+        ringtoneTitle: String?
+    ) {
+        val current = _uiState.value
+        _uiState.value = current.copy(
+            suggestedTitle = title?.takeIf { it.isNotBlank() } ?: current.suggestedTitle,
+            radiusMeters = radiusMeters?.coerceIn(5, 5000) ?: current.radiusMeters,
+            selectedCategory = category ?: current.selectedCategory,
+            vibrateEnabled = vibrateEnabled ?: current.vibrateEnabled,
+            ringtoneUri = if (hasRingtoneOverride) ringtoneUri else current.ringtoneUri,
+            ringtoneTitle = if (hasRingtoneOverride) ringtoneTitle else current.ringtoneTitle
+        )
+    }
+
     fun saveAndActivateAlarm(
         title: String,
         fallbackAddress: String,

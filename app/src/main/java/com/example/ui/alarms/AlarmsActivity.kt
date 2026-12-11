@@ -429,7 +429,8 @@ class AlarmsActivity : AppCompatActivity() {
                 openMapPicker(
                     alarmId = target.id,
                     latOverride = target.latitude.takeIf { it != alarm.latitude },
-                    lonOverride = target.longitude.takeIf { it != alarm.longitude }
+                    lonOverride = target.longitude.takeIf { it != alarm.longitude },
+                    draftAlarm = target
                 )
             },
             onSave = { updated ->
@@ -513,13 +514,23 @@ class AlarmsActivity : AppCompatActivity() {
     private fun openMapPicker(
         alarmId: Long = -1L,
         latOverride: Double? = null,
-        lonOverride: Double? = null
+        lonOverride: Double? = null,
+        draftAlarm: GeoAlarmEntity? = null
     ) {
         val intent = Intent(this, MapPickerActivity::class.java).apply {
             if (alarmId > 0L) putExtra(MapPickerActivity.EXTRA_ALARM_ID, alarmId)
             if (latOverride != null && lonOverride != null) {
                 putExtra(MapPickerActivity.EXTRA_SHARED_LAT, latOverride)
                 putExtra(MapPickerActivity.EXTRA_SHARED_LON, lonOverride)
+            }
+            if (draftAlarm != null) {
+                putExtra(MapPickerActivity.EXTRA_OVERRIDE_TITLE, draftAlarm.title)
+                putExtra(MapPickerActivity.EXTRA_OVERRIDE_RADIUS, draftAlarm.radiusMeters)
+                putExtra(MapPickerActivity.EXTRA_OVERRIDE_CATEGORY, draftAlarm.favoriteCategory.name)
+                putExtra(MapPickerActivity.EXTRA_OVERRIDE_VIBRATE, draftAlarm.vibrateEnabled)
+                putExtra(MapPickerActivity.EXTRA_HAS_OVERRIDE_RINGTONE, true)
+                putExtra(MapPickerActivity.EXTRA_OVERRIDE_RINGTONE_URI, draftAlarm.ringtoneUri)
+                putExtra(MapPickerActivity.EXTRA_OVERRIDE_RINGTONE_TITLE, draftAlarm.ringtoneTitle)
             }
             putExtra(MapPickerActivity.EXTRA_DEFAULT_CATEGORY, FavoriteCategory.NONE.name)
         }

@@ -97,13 +97,32 @@ class QuickEditAlarmSheet(
             }
         }
 
+        fun currentSelectedCategory(): FavoriteCategory = when (binding.chipGroupQuickEditCategory.checkedChipId) {
+            R.id.chipEditHome -> FavoriteCategory.HOME
+            R.id.chipEditWork -> FavoriteCategory.WORK
+            R.id.chipEditStation -> FavoriteCategory.STATION
+            R.id.chipEditCustom -> FavoriteCategory.CUSTOM
+            else -> FavoriteCategory.NONE
+        }
+
         binding.btnQuickEditMoveMap.setOnClickListener {
+            val enteredTitle = binding.etQuickEditName.text?.toString()?.trim()
+                ?.takeIf { it.isNotBlank() }
+                ?: alarm.title
+            val selectedCategory = currentSelectedCategory()
             dialog.dismiss()
             onMoveOnMap(
                 alarm.copy(
+                    title = enteredTitle,
+                    address = workingAddress.ifBlank { enteredTitle },
                     latitude = workingLat,
                     longitude = workingLon,
-                    radiusMeters = radiusController.radiusMeters
+                    radiusMeters = radiusController.radiusMeters,
+                    favoriteCategory = selectedCategory,
+                    isFavorite = selectedCategory != FavoriteCategory.NONE,
+                    vibrateEnabled = binding.switchQuickEditVibrate.isChecked,
+                    ringtoneUri = workingRingtoneUri,
+                    ringtoneTitle = workingRingtoneTitle
                 )
             )
         }
@@ -114,13 +133,7 @@ class QuickEditAlarmSheet(
                 binding.etQuickEditName.error = context.getString(R.string.map_error_empty_title)
                 return@setOnClickListener
             }
-            val selectedCategory = when (binding.chipGroupQuickEditCategory.checkedChipId) {
-                R.id.chipEditHome -> FavoriteCategory.HOME
-                R.id.chipEditWork -> FavoriteCategory.WORK
-                R.id.chipEditStation -> FavoriteCategory.STATION
-                R.id.chipEditCustom -> FavoriteCategory.CUSTOM
-                else -> FavoriteCategory.NONE
-            }
+            val selectedCategory = currentSelectedCategory()
             val updated = alarm.copy(
                 title = enteredTitle,
                 address = workingAddress.ifBlank { enteredTitle },
