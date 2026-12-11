@@ -10,8 +10,7 @@
     android:background="@drawable/bg_bottom_nav_dock"
     android:clipChildren="false"
     android:clipToPadding="false"
-    android:elevation="14dp"
-    android:layoutDirection="ltr">
+    android:elevation="14dp">
 
     <LinearLayout
         android:layout_width="match_parent"

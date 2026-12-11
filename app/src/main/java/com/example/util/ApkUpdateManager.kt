@@ -96,6 +96,7 @@ class ApkUpdateManager(
                 }
 
                 val cachedApk = findExistingDownloadedApk(info)
+                    ?.takeIf { verifyApkSignatureMatchesCurrentApp(it) }
                 if (cachedApk != null) {
                     _updateState.value = UpdateUiState(
                         isChecking = false,
@@ -109,8 +110,6 @@ class ApkUpdateManager(
                         isChecking = false,
                         availableUpdate = info
                     )
-                    // Automatically download in background without interrupting the user
-                    startInAppDownload(onReadyToInstall = null)
                 }
 
                 if (manual) {

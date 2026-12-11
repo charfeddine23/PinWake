@@ -251,19 +251,82 @@ class AlarmsActivity : AppCompatActivity() {
 
         val swipeCallback = object : ItemTouchHelper.SimpleCallback(
             0,
-            ItemTouchHelper.LEFT or ItemTouchHelper.RIGHT
+            ItemTouchHelper.START or ItemTouchHelper.END
         ) {
+            private val deleteBgPaint = android.graphics.Paint().apply {
+                color = ContextCompat.getColor(this@AlarmsActivity, R.color.accent_rose)
+            }
+            private val toggleBgPaint = android.graphics.Paint().apply {
+                color = ContextCompat.getColor(this@AlarmsActivity, R.color.accent_emerald)
+            }
+            private val deleteIcon = ContextCompat.getDrawable(this@AlarmsActivity, R.drawable.ic_delete)?.mutate()?.apply {
+                setTint(android.graphics.Color.WHITE)
+            }
+            private val toggleIcon = ContextCompat.getDrawable(this@AlarmsActivity, R.drawable.ic_alarm_bell)?.mutate()?.apply {
+                setTint(android.graphics.Color.WHITE)
+            }
+
             override fun onMove(
                 recyclerView: RecyclerView,
                 viewHolder: RecyclerView.ViewHolder,
                 target: RecyclerView.ViewHolder
             ): Boolean = false
 
+            override fun onChildDraw(
+                c: android.graphics.Canvas,
+                recyclerView: RecyclerView,
+                viewHolder: RecyclerView.ViewHolder,
+                dX: Float,
+                dY: Float,
+                actionState: Int,
+                isCurrentlyActive: Boolean
+            ) {
+                val itemView = viewHolder.itemView
+                if (kotlin.math.abs(dX) > 4f) {
+                    val isRtl = androidx.core.view.ViewCompat.getLayoutDirection(itemView) ==
+                        androidx.core.view.ViewCompat.LAYOUT_DIRECTION_RTL
+                    val isDeleteSwipe = if (isRtl) dX > 0f else dX < 0f
+                    val paint = if (isDeleteSwipe) deleteBgPaint else toggleBgPaint
+                    val icon = if (isDeleteSwipe) deleteIcon else toggleIcon
+                    val corner = 20f * resources.displayMetrics.density
+                    val rect = if (dX > 0f) {
+                        android.graphics.RectF(
+                            itemView.left.toFloat(),
+                            itemView.top.toFloat(),
+                            itemView.left + dX,
+                            itemView.bottom.toFloat()
+                        )
+                    } else {
+                        android.graphics.RectF(
+                            itemView.right + dX,
+                            itemView.top.toFloat(),
+                            itemView.right.toFloat(),
+                            itemView.bottom.toFloat()
+                        )
+                    }
+                    c.drawRoundRect(rect, corner, corner, paint)
+                    icon?.let { drawable ->
+                        val size = (24f * resources.displayMetrics.density).toInt()
+                        val margin = (20f * resources.displayMetrics.density).toInt()
+                        val cy = (itemView.top + itemView.bottom) / 2
+                        val top = cy - size / 2
+                        val bottom = cy + size / 2
+                        if (dX > 0f) {
+                            drawable.setBounds(itemView.left + margin, top, itemView.left + margin + size, bottom)
+                        } else {
+                            drawable.setBounds(itemView.right - margin - size, top, itemView.right - margin, bottom)
+                        }
+                        drawable.draw(c)
+                    }
+                }
+                super.onChildDraw(c, recyclerView, viewHolder, dX, dY, actionState, isCurrentlyActive)
+            }
+
             override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {
                 val pos = viewHolder.bindingAdapterPosition
                 if (pos == RecyclerView.NO_POSITION) return
                 val alarm = alarmAdapter.currentList.getOrNull(pos) ?: return
-                if (direction == ItemTouchHelper.LEFT) {
+                if (direction == ItemTouchHelper.START) {
                     deleteAlarmWithUndo(alarm)
                 } else {
                     alarmAdapter.notifyItemChanged(pos)
@@ -363,7 +426,11 @@ class AlarmsActivity : AppCompatActivity() {
                 viewModel.reverseGeocodeCoordinate(lat, lon, lang, onResult)
             },
             onMoveOnMap = { target ->
-                openMapPicker(alarmId = target.id)
+                openMapPicker(
+                    alarmId = target.id,
+                    latOverride = target.latitude.takeIf { it != alarm.latitude },
+                    lonOverride = target.longitude.takeIf { it != alarm.longitude }
+                )
             },
             onSave = { updated ->
                 viewModel.updateAlarmInline(updated) { hasActive ->
@@ -443,9 +510,17 @@ class AlarmsActivity : AppCompatActivity() {
         }.show()
     }
 
-    private fun openMapPicker(alarmId: Long = -1L) {
+    private fun openMapPicker(
+        alarmId: Long = -1L,
+        latOverride: Double? = null,
+        lonOverride: Double? = null
+    ) {
         val intent = Intent(this, MapPickerActivity::class.java).apply {
             if (alarmId > 0L) putExtra(MapPickerActivity.EXTRA_ALARM_ID, alarmId)
+            if (latOverride != null && lonOverride != null) {
+                putExtra(MapPickerActivity.EXTRA_SHARED_LAT, latOverride)
+                putExtra(MapPickerActivity.EXTRA_SHARED_LON, lonOverride)
+            }
             putExtra(MapPickerActivity.EXTRA_DEFAULT_CATEGORY, FavoriteCategory.NONE.name)
         }
         TransitionHelper.startActivitySmooth(this, intent)

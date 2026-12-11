@@ -215,15 +215,7 @@ class InAppNavigationActivity : AppCompatActivity() {
         latestUserLocation?.let { loc ->
             requestRoute(loc.latitude, loc.longitude, force = true)
         } ?: run {
-            val fallbackRoute = InAppNavigationEngine.buildDirectFallbackRoute(
-                points = buildList {
-                    add(NavPoint(destLat, destLon))
-                    waypoints.forEach { add(NavPoint(it.latitude, it.longitude)) }
-                    add(NavPoint(destLat, destLon))
-                },
-                profile = travelProfile
-            )
-            currentRoute = fallbackRoute
+            currentRoute = null
             renderWaitingGpsState()
         }
     }
@@ -500,10 +492,25 @@ class InAppNavigationActivity : AppCompatActivity() {
     private fun observeRoadAlerts() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                repository.activeRoadAlerts.collect { alerts ->
-                    activeRoadAlerts = alerts
-                    updateMapOverlays(lastProgressState)
-                    evaluateProximityAlertBanner()
+                launch {
+                    repository.activeRoadAlerts.collect { alerts ->
+                        val now = System.currentTimeMillis()
+                        activeRoadAlerts = alerts.filter { it.expiresAt > now }
+                        updateMapOverlays(lastProgressState)
+                        evaluateProximityAlertBanner()
+                    }
+                }
+                launch {
+                    while (true) {
+                        kotlinx.coroutines.delay(30_000L)
+                        val now = System.currentTimeMillis()
+                        val filtered = activeRoadAlerts.filter { it.expiresAt > now }
+                        if (filtered.size != activeRoadAlerts.size) {
+                            activeRoadAlerts = filtered
+                            updateMapOverlays(lastProgressState)
+                            evaluateProximityAlertBanner()
+                        }
+                    }
                 }
             }
         }
@@ -520,7 +527,12 @@ class InAppNavigationActivity : AppCompatActivity() {
                 radiusMeters = alarm.radiusMeters.coerceIn(5, 5000)
                 if (destLabel.isBlank()) {
                     destLabel = alarm.title
-                    binding.tvNavDestTitle.text = getString(R.string.nav_hud_via_format, destLabel)
+                    binding.tvNavDestTitle.text = if (waypoints.isNotEmpty()) {
+                        val stopLabel = waypoints.first().label.ifBlank { getString(R.string.nav_stop_waypoint_chip, "1") }
+                        getString(R.string.nav_via_stop_format, stopLabel, destLabel)
+                    } else {
+                        getString(R.string.nav_hud_via_format, destLabel)
+                    }
                 }
                 updateMapOverlays(lastProgressState)
             }
@@ -783,7 +795,7 @@ class InAppNavigationActivity : AppCompatActivity() {
         renderProgress(route, progress, speedMps)
         updateMapOverlays(progress)
 
-        if (isCameraFollowing) {
+        if (isCameraFollowing && !isOverviewMode) {
             val camBearing = if (location.hasBearing() && (speedMps ?: 0f) >= 0.8f) {
                 location.bearing
             } else {
@@ -873,7 +885,7 @@ class InAppNavigationActivity : AppCompatActivity() {
         binding.tvManeuverDistance.text = if (progress.hasArrived) {
             getString(R.string.nav_arrived_status)
         } else {
-            DistanceFormatter.formatCompactDistance(progress.distanceToNextTurnMeters)
+            DistanceFormatter.formatCompactDistance(this, progress.distanceToNextTurnMeters)
         }
         binding.tvManeuverInstruction.text = instruction
 
@@ -914,7 +926,7 @@ class InAppNavigationActivity : AppCompatActivity() {
             etaSeconds = progress.remainingDurationSeconds,
             isLiveSpeed = progress.isLiveSpeedEta
         )
-        binding.tvNavRemainingDist.text = "(${DistanceFormatter.formatCompactDistance(progress.remainingDistanceMeters)})"
+        binding.tvNavRemainingDist.text = "(${DistanceFormatter.formatCompactDistance(this, progress.remainingDistanceMeters)})"
 
         val arrivalMs = System.currentTimeMillis() + progress.remainingDurationSeconds * 1000L
         val clock = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(arrivalMs))
@@ -1092,23 +1104,9 @@ class InAppNavigationActivity : AppCompatActivity() {
     }
 
     private fun renderSpeedLimitBadge(limitKmh: Int?, currentKmh: Int) {
-        if (limitKmh == null || travelProfile != TravelProfile.DRIVING) {
-            binding.cardSpeedLimit.visibility = View.GONE
-            binding.tvNavSpeed.setTextColor(ContextCompat.getColor(this, R.color.accent_cyan_glow))
-            return
-        }
-        binding.cardSpeedLimit.visibility = View.VISIBLE
-        binding.tvSpeedLimitValue.text = limitKmh.toString()
-        val isOver = currentKmh > limitKmh + 5
-        binding.cardSpeedLimit.setBackgroundResource(
-            if (isOver) R.drawable.bg_speed_limit_sign_alert else R.drawable.bg_speed_limit_sign
-        )
-        binding.tvNavSpeed.setTextColor(
-            ContextCompat.getColor(
-                this,
-                if (isOver) R.color.accent_rose else R.color.accent_cyan_glow
-            )
-        )
+        // Hide unverified inferred speed limit badge; real signage comes from road-limit feeds.
+        binding.cardSpeedLimit.visibility = View.GONE
+        binding.tvNavSpeed.setTextColor(ContextCompat.getColor(this, R.color.accent_cyan_glow))
     }
 
     private fun evaluateProximityAlertBanner() {
@@ -1131,7 +1129,7 @@ class InAppNavigationActivity : AppCompatActivity() {
         val (alert, distMeters) = match
         val (typeLabelRes, iconRes, tintColorRes) = alertVisualSpec(alert.type)
         val typeLabel = getString(typeLabelRes)
-        val distStr = DistanceFormatter.formatCompactDistance(distMeters)
+        val distStr = DistanceFormatter.formatCompactDistance(this, distMeters)
 
         binding.ivNavAlertBannerIcon.setImageResource(iconRes)
         binding.ivNavAlertBannerIcon.setColorFilter(ContextCompat.getColor(this, tintColorRes))

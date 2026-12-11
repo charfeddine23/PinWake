@@ -47,6 +47,9 @@ class PinWakeApplication : Application() {
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
             .build()
 
+        // Silent notification channel: AlarmRingingActivity plays the selected alarm tone with smooth crescendo
+        // (with PinWakeService audio fallback if the OS suppresses full-screen UI launch), and AlarmVibrationHelper
+        // handles vibration strictly according to each alarm's vibrateEnabled flag.
         val alarmChannel = NotificationChannel(
             CHANNEL_ALARM,
             getString(R.string.notif_channel_alarm_name),
@@ -54,10 +57,9 @@ class PinWakeApplication : Application() {
         ).apply {
             description = getString(R.string.notif_channel_alarm_desc)
             lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
-            enableVibration(true)
-            vibrationPattern = AlarmVibrationHelper.ARRIVAL_TIMINGS
+            enableVibration(false)
             setBypassDnd(true)
-            setSound(alarmSound, alarmAttributes)
+            setSound(null, null)
         }
 
         val gpsWatchdogChannel = NotificationChannel(
@@ -90,7 +92,7 @@ class PinWakeApplication : Application() {
 
     companion object {
         const val CHANNEL_TRACKING = "pin_wake_tracking_channel"
-        const val CHANNEL_ALARM = "pin_wake_alarm_channel_v3"
+        const val CHANNEL_ALARM = "pin_wake_alarm_channel_v4"
         const val CHANNEL_GPS_WATCHDOG = "pin_wake_gps_watchdog_channel"
         const val CHANNEL_PRE_ALERT = "pin_wake_pre_alert_channel_v2"
     }

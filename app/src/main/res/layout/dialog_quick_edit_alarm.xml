@@ -5,8 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="@drawable/bg_liquid_glass_sheet"
-    android:fillViewport="true"
-    android:layoutDirection="ltr">
+    android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -42,7 +41,7 @@
             <TextView
                 android:id="@+id/btnQuickEditMoveMap"
                 android:layout_width="wrap_content"
-                android:layout_height="38dp"
+                android:layout_height="48dp"
                 android:background="@drawable/bg_badge_cyan"
                 android:clickable="true"
                 android:focusable="true"

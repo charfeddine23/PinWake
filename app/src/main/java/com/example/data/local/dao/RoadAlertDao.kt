@@ -10,8 +10,8 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface RoadAlertDao {
 
-    @Query("SELECT * FROM road_alerts WHERE expiresAt > :nowMs ORDER BY createdAt DESC LIMIT 60")
-    fun observeActiveAlerts(nowMs: Long = System.currentTimeMillis()): Flow<List<RoadAlertEntity>>
+    @Query("SELECT * FROM road_alerts ORDER BY createdAt DESC LIMIT 60")
+    fun observeActiveAlerts(): Flow<List<RoadAlertEntity>>
 
     @Query("SELECT * FROM road_alerts WHERE expiresAt > :nowMs ORDER BY createdAt DESC LIMIT 60")
     suspend fun getActiveAlertsOnce(nowMs: Long = System.currentTimeMillis()): List<RoadAlertEntity>

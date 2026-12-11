@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface TripHistoryDao {
 
-    @Query("SELECT * FROM trip_history ORDER BY triggeredAt DESC LIMIT 20")
+    @Query("SELECT * FROM trip_history ORDER BY triggeredAt DESC LIMIT 50")
     fun observeRecentTrips(): Flow<List<TripHistoryEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)

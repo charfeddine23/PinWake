@@ -438,8 +438,15 @@ class SettingsActivity : AppCompatActivity() {
             viewModel.checkForUpdates(manual = true)
         }
         binding.btnDownloadUpdate.setOnClickListener {
-            viewModel.startInAppDownload { apkFile ->
-                installDownloadedApk(apkFile)
+            if (!apkUpdateManager.canRequestPackageInstalls()) {
+                val releaseUrl = viewModel.updateState.value.availableUpdate?.releasePageUrl
+                    ?.takeIf { ApkUpdateManager.isTrustedGitHubHttpsUrl(it) }
+                    ?: GitHubReleaseApiService.REPO_RELEASES_URL
+                runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(releaseUrl))) }
+            } else {
+                viewModel.startInAppDownload { apkFile ->
+                    installDownloadedApk(apkFile)
+                }
             }
         }
         binding.btnOpenGithubRelease.setOnClickListener {
@@ -451,8 +458,15 @@ class SettingsActivity : AppCompatActivity() {
 
         // Trip History Data
         binding.btnSettingsClearHistory.setOnClickListener {
-            viewModel.clearHistory()
-            Toast.makeText(this, R.string.settings_history_cleared_toast, Toast.LENGTH_SHORT).show()
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.dialog_clear_history_title)
+                .setMessage(R.string.dialog_clear_history_message)
+                .setPositiveButton(R.string.action_confirm_clear) { _, _ ->
+                    viewModel.clearHistory()
+                    Toast.makeText(this, R.string.settings_history_cleared_toast, Toast.LENGTH_SHORT).show()
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
         }
 
         // Local JSON Backup & Restore
@@ -1028,12 +1042,14 @@ class SettingsActivity : AppCompatActivity() {
             return
         }
         if (!apkUpdateManager.canRequestPackageInstalls()) {
-            pendingInstallApk = apkFile
+            val releaseUrl = viewModel.updateState.value.availableUpdate?.releasePageUrl
+                ?.takeIf { ApkUpdateManager.isTrustedGitHubHttpsUrl(it) }
+                ?: GitHubReleaseApiService.REPO_RELEASES_URL
             MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.update_btn_install)
                 .setMessage(R.string.update_install_perm_msg)
-                .setPositiveButton(R.string.perm_open_settings) { _, _ ->
-                    installPermissionLauncher.launch(apkUpdateManager.buildInstallPermissionIntent())
+                .setPositiveButton(R.string.update_btn_github) { _, _ ->
+                    runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(releaseUrl))) }
                 }
                 .setNegativeButton(android.R.string.cancel, null)
                 .show()

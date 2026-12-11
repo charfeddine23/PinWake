@@ -1,19 +1,35 @@
 package com.example.util
 
 import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
+import android.os.Build
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import java.util.Locale
 
 class NavigationVoiceCoach(context: Context) {
 
     private val appContext = context.applicationContext
+    private val audioManager = appContext.getSystemService(AudioManager::class.java)
     private var tts: TextToSpeech? = null
     private var isReady = false
+    private var lastAppliedLocaleTag: String? = null
+    private var focusRequest: AudioFocusRequest? = null
+
+    private val audioFocusListener = AudioManager.OnAudioFocusChangeListener { change ->
+        if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
+            runCatching { tts?.stop() }
+        }
+    }
+
     var isMuted: Boolean = false
         set(value) {
             field = value
             if (value) {
                 runCatching { tts?.stop() }
+                abandonAudioFocus()
             }
         }
 
@@ -23,17 +39,33 @@ class NavigationVoiceCoach(context: Context) {
 
     init {
         runCatching {
-            tts = TextToSpeech(appContext) { status ->
+            val engine = TextToSpeech(appContext) { status ->
                 if (status == TextToSpeech.SUCCESS) {
-                    applyLocale()
+                    applyLocaleIfNeeded()
                     isReady = true
                 }
             }
+            engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                override fun onStart(utteranceId: String?) {}
+                override fun onDone(utteranceId: String?) {
+                    abandonAudioFocus()
+                }
+                @Deprecated("Deprecated in Java")
+                override fun onError(utteranceId: String?) {
+                    abandonAudioFocus()
+                }
+                override fun onError(utteranceId: String?, errorCode: Int) {
+                    abandonAudioFocus()
+                }
+            })
+            tts = engine
         }
     }
 
-    private fun applyLocale() {
+    private fun applyLocaleIfNeeded() {
         val lang = LanguageManager.getCurrentLanguageCode(appContext)
+        if (lang == lastAppliedLocaleTag) return
+        lastAppliedLocaleTag = lang
         val locale = if (lang == "ar") Locale("ar") else Locale.US
         runCatching {
             val res = tts?.setLanguage(locale)
@@ -54,7 +86,7 @@ class NavigationVoiceCoach(context: Context) {
         if (hasArrived) {
             if (!announcedArrival) {
                 announcedArrival = true
-                speak(spokenInstruction)
+                speak(spokenInstruction, TextToSpeech.QUEUE_FLUSH)
             }
             return
         }
@@ -70,14 +102,14 @@ class NavigationVoiceCoach(context: Context) {
             lastStepIndex = step.index
             lastDistanceBand = band
             if (band > 0 || distanceToTurnMeters > 320f) {
-                speak(spokenInstruction)
+                speak(spokenInstruction, TextToSpeech.QUEUE_FLUSH)
             }
             return
         }
 
         if (band > lastDistanceBand && band >= 2) {
             lastDistanceBand = band
-            speak(spokenInstruction)
+            speak(spokenInstruction, TextToSpeech.QUEUE_FLUSH)
         }
     }
 
@@ -94,13 +126,52 @@ class NavigationVoiceCoach(context: Context) {
         val now = System.currentTimeMillis()
         if (now - lastAlertSpokenMs < minCooldownMs) return
         lastAlertSpokenMs = now
-        speak(text)
+        speak(text, TextToSpeech.QUEUE_ADD)
     }
 
-    private fun speak(text: String) {
-        applyLocale()
+    private fun speak(text: String, queueMode: Int) {
+        applyLocaleIfNeeded()
+        requestAudioFocus()
         runCatching {
-            tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "pinwake_nav_${System.currentTimeMillis()}")
+            tts?.speak(text, queueMode, null, "pinwake_nav_${System.currentTimeMillis()}")
+        }
+    }
+
+    private fun requestAudioFocus() {
+        val am = audioManager ?: return
+        runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val req = focusRequest ?: AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+                    .setAudioAttributes(
+                        AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                            .build()
+                    )
+                    .setOnAudioFocusChangeListener(audioFocusListener)
+                    .build()
+                    .also { focusRequest = it }
+                am.requestAudioFocus(req)
+            } else {
+                @Suppress("DEPRECATION")
+                am.requestAudioFocus(
+                    audioFocusListener,
+                    AudioManager.STREAM_MUSIC,
+                    AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK
+                )
+            }
+        }
+    }
+
+    private fun abandonAudioFocus() {
+        val am = audioManager ?: return
+        runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                focusRequest?.let { am.abandonAudioFocusRequest(it) }
+            } else {
+                @Suppress("DEPRECATION")
+                am.abandonAudioFocus(audioFocusListener)
+            }
         }
     }
 
@@ -109,6 +180,7 @@ class NavigationVoiceCoach(context: Context) {
             tts?.stop()
             tts?.shutdown()
         }
+        abandonAudioFocus()
         tts = null
         isReady = false
     }

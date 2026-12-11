@@ -21,6 +21,7 @@ import com.example.util.TravelProfile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.util.Locale
 
@@ -38,7 +39,10 @@ class PinWakeRepository(
     val favoriteAlarms: Flow<List<GeoAlarmEntity>> = geoAlarmDao.observeFavorites()
     val recentTrips: Flow<List<TripHistoryEntity>> = tripHistoryDao.observeRecentTrips()
     val activeRoadAlerts: Flow<List<RoadAlertEntity>> =
-        roadAlertDao?.observeActiveAlerts() ?: flowOf(emptyList())
+        (roadAlertDao?.observeActiveAlerts() ?: flowOf(emptyList())).map { alerts ->
+            val now = System.currentTimeMillis()
+            alerts.filter { it.expiresAt > now }
+        }
 
     suspend fun getAllAlarmsOnce(): List<GeoAlarmEntity> = geoAlarmDao.getAllAlarmsOnce()
 
@@ -55,11 +59,43 @@ class PinWakeRepository(
             .ifBlank { alarm.title.trim() }
         val sanitizedAddress = NominatimPlaceDto.stripUnsupportedGlyphs(alarm.address)
             .ifBlank { sanitizedTitle }
-        val cleanAlarm = alarm.copy(title = sanitizedTitle, address = sanitizedAddress)
+        val isCanonicalSlot = alarm.isFavorite && (
+            alarm.favoriteCategory == FavoriteCategory.HOME ||
+                alarm.favoriteCategory == FavoriteCategory.WORK ||
+                alarm.favoriteCategory == FavoriteCategory.STATION
+            )
+        if (isCanonicalSlot) {
+            val conflicting = geoAlarmDao.getFavoriteByCategory(alarm.favoriteCategory)
+            if (conflicting != null && conflicting.id != alarm.id) {
+                geoAlarmDao.updateAlarm(
+                    conflicting.copy(
+                        favoriteCategory = FavoriteCategory.CUSTOM,
+                        updatedAt = now
+                    )
+                )
+            }
+        }
+        val cleanAlarm = alarm.copy(
+            title = sanitizedTitle,
+            address = sanitizedAddress,
+            radiusMeters = alarm.radiusMeters.coerceIn(5, 5000)
+        )
         return if (cleanAlarm.id == 0L) {
             geoAlarmDao.insertAlarm(cleanAlarm.copy(createdAt = now, updatedAt = now))
         } else {
-            geoAlarmDao.updateAlarm(cleanAlarm.copy(updatedAt = now))
+            val previous = geoAlarmDao.getAlarmById(cleanAlarm.id)
+            val geometryChanged = previous != null && (
+                kotlin.math.abs(previous.latitude - cleanAlarm.latitude) > 1e-6 ||
+                    kotlin.math.abs(previous.longitude - cleanAlarm.longitude) > 1e-6 ||
+                    previous.radiusMeters != cleanAlarm.radiusMeters
+                )
+            geoAlarmDao.updateAlarm(
+                cleanAlarm.copy(
+                    lastDistanceMeters = if (geometryChanged) null else cleanAlarm.lastDistanceMeters,
+                    snoozedUntilMs = if (geometryChanged) 0L else cleanAlarm.snoozedUntilMs,
+                    updatedAt = now
+                )
+            )
             cleanAlarm.id
         }
     }
@@ -157,10 +193,10 @@ class PinWakeRepository(
                 (alarm.radiusMeters / 2).coerceAtLeast(5)
             else -> 5
         }
-        // Grant short cooldown if user is already inside the shrunk radius
+        // Grant 5-minute cooldown if user is already inside the shrunk radius
         val stillInsideNewRadius = currentDistanceMeters != null && currentDistanceMeters <= shrunkRadius
         val snoozeCooldownMs = if (stillInsideNewRadius || shrunkRadius >= alarm.radiusMeters) {
-            System.currentTimeMillis() + 180_000L
+            System.currentTimeMillis() + 300_000L
         } else {
             0L
         }

@@ -5,6 +5,7 @@ import com.example.R
 import com.example.data.remote.dto.NominatimPlaceDto
 import com.example.data.remote.dto.OsrmRouteResponseDto
 import com.example.data.remote.dto.OsrmStepDto
+import java.util.IdentityHashMap
 import java.util.Locale
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -104,6 +105,36 @@ object InAppNavigationEngine {
     private const val OFF_ROUTE_THRESHOLD_METERS = 65f
     private const val STEP_ADVANCE_TOLERANCE_METERS = 12.0
     private const val METERS_PER_DEGREE_LAT = 111_320.0
+    private const val MAX_PRECOMPUTED_CACHE = 8
+
+    private class PrecomputedRouteData(
+        val cumDistances: DoubleArray,
+        val totalGeomMeters: Double,
+        val stepOffsets: DoubleArray
+    )
+
+    private val precomputedCache = IdentityHashMap<NavRoute, PrecomputedRouteData>()
+
+    private fun getOrComputeRouteData(route: NavRoute): PrecomputedRouteData {
+        synchronized(precomputedCache) {
+            precomputedCache[route]?.let { return it }
+        }
+        val points = route.points
+        val cumDistances = DoubleArray(points.size)
+        for (i in 1 until points.size) {
+            cumDistances[i] = cumDistances[i - 1] + distanceBetween(points[i - 1], points[i])
+        }
+        val totalGeomMeters = cumDistances.last().coerceAtLeast(1.0)
+        val stepOffsets = computeStepOffsets(route.steps, points, cumDistances, totalGeomMeters)
+        val data = PrecomputedRouteData(cumDistances, totalGeomMeters, stepOffsets)
+        synchronized(precomputedCache) {
+            if (precomputedCache.size >= MAX_PRECOMPUTED_CACHE) {
+                precomputedCache.clear()
+            }
+            precomputedCache[route] = data
+        }
+        return data
+    }
 
     fun formatCoordinatesParam(
         fromLat: Double,
@@ -275,11 +306,9 @@ object InAppNavigationEngine {
             )
         }
 
-        val cumDistances = DoubleArray(points.size)
-        for (i in 1 until points.size) {
-            cumDistances[i] = cumDistances[i - 1] + distanceBetween(points[i - 1], points[i])
-        }
-        val totalGeomMeters = cumDistances.last().coerceAtLeast(1.0)
+        val precomputed = getOrComputeRouteData(route)
+        val cumDistances = precomputed.cumDistances
+        val totalGeomMeters = precomputed.totalGeomMeters
 
         val projection = projectPointOntoPolyline(
             lat = currentLat,
@@ -297,7 +326,7 @@ object InAppNavigationEngine {
         }
 
         val steps = route.steps
-        val stepOffsets = computeStepOffsets(steps, points, cumDistances, totalGeomMeters)
+        val stepOffsets = precomputed.stepOffsets
 
         var currentStepIdx = 0
         for (i in steps.indices) {
@@ -328,6 +357,11 @@ object InAppNavigationEngine {
         val modelEtaSec = (route.totalDurationSeconds * ratioRemaining).toLong().coerceAtLeast(0L)
         val (etaSec, isLiveEta) = when {
             remainingGeomMeters <= 20.0 -> 0L to (validSpeed != null)
+            validSpeed != null && !route.isOfflineDirectFallback && modelEtaSec > 0L -> {
+                val speedEta = (remainingGeomMeters / validSpeed).toDouble().coerceAtLeast(1.0)
+                val blended = (0.65 * modelEtaSec + 0.35 * speedEta).toLong().coerceAtLeast(1L)
+                blended to true
+            }
             validSpeed != null -> {
                 val speedEta = (remainingGeomMeters / validSpeed).toLong().coerceAtLeast(1L)
                 speedEta to true
@@ -351,7 +385,8 @@ object InAppNavigationEngine {
         )
 
         val arrivalThreshold = max(25f, geofenceRadiusMeters * 0.25f).coerceAtMost(60f)
-        val hasArrived = remainingGeomMeters <= arrivalThreshold || directToDest <= 25f
+        val hasArrived = remainingGeomMeters <= arrivalThreshold ||
+            (directToDest <= 25f && remainingGeomMeters <= 120.0)
         val shouldReroute = !route.isOfflineDirectFallback &&
             !hasArrived &&
             projection.perpDistanceMeters > OFF_ROUTE_THRESHOLD_METERS

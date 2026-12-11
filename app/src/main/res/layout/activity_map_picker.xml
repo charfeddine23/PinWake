@@ -6,7 +6,6 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg_midnight"
-    android:layoutDirection="ltr"
     tools:context=".ui.map.MapPickerActivity">
 
     <!-- Visible Map Viewport (centered above mobility sheet so crosshair & geofence stay clear) -->
@@ -407,12 +406,13 @@
             <LinearLayout
                 android:id="@+id/chipPoiFuel"
                 android:layout_width="wrap_content"
-                android:layout_height="34dp"
+                android:layout_height="48dp"
                 android:layout_marginEnd="6dp"
                 android:background="@drawable/bg_luxury_glass_pill"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center_vertical"
+                android:minWidth="48dp"
                 android:orientation="horizontal"
                 android:paddingHorizontal="11dp">
 
@@ -437,12 +437,13 @@
             <LinearLayout
                 android:id="@+id/chipPoiRestaurant"
                 android:layout_width="wrap_content"
-                android:layout_height="34dp"
+                android:layout_height="48dp"
                 android:layout_marginEnd="6dp"
                 android:background="@drawable/bg_luxury_glass_pill"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center_vertical"
+                android:minWidth="48dp"
                 android:orientation="horizontal"
                 android:paddingHorizontal="11dp">
 
@@ -467,12 +468,13 @@
             <LinearLayout
                 android:id="@+id/chipPoiMosque"
                 android:layout_width="wrap_content"
-                android:layout_height="34dp"
+                android:layout_height="48dp"
                 android:layout_marginEnd="6dp"
                 android:background="@drawable/bg_luxury_glass_pill"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center_vertical"
+                android:minWidth="48dp"
                 android:orientation="horizontal"
                 android:paddingHorizontal="11dp">
 
@@ -497,12 +499,13 @@
             <LinearLayout
                 android:id="@+id/chipPoiParking"
                 android:layout_width="wrap_content"
-                android:layout_height="34dp"
+                android:layout_height="48dp"
                 android:layout_marginEnd="6dp"
                 android:background="@drawable/bg_luxury_glass_pill"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center_vertical"
+                android:minWidth="48dp"
                 android:orientation="horizontal"
                 android:paddingHorizontal="11dp">
 
@@ -527,11 +530,12 @@
             <LinearLayout
                 android:id="@+id/chipPoiHospital"
                 android:layout_width="wrap_content"
-                android:layout_height="34dp"
+                android:layout_height="48dp"
                 android:background="@drawable/bg_luxury_glass_pill"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center_vertical"
+                android:minWidth="48dp"
                 android:orientation="horizontal"
                 android:paddingHorizontal="11dp">
 
@@ -623,7 +627,7 @@
             <LinearLayout
                 android:id="@+id/btnPickerToggleRoute"
                 android:layout_width="wrap_content"
-                android:layout_height="40dp"
+                android:layout_height="48dp"
                 android:layout_marginEnd="6dp"
                 android:background="@drawable/bg_luxury_glass_pill"
                 android:clickable="true"
@@ -631,7 +635,6 @@
                 android:focusable="true"
                 android:gravity="center"
                 android:minWidth="48dp"
-                android:minHeight="48dp"
                 android:orientation="horizontal"
                 android:paddingHorizontal="10dp">
 
@@ -657,14 +660,13 @@
             <LinearLayout
                 android:id="@+id/btnPickerNavigate"
                 android:layout_width="wrap_content"
-                android:layout_height="40dp"
+                android:layout_height="48dp"
                 android:background="@drawable/bg_cyan_gradient_button"
                 android:clickable="true"
                 android:contentDescription="@string/cd_launch_navigation"
                 android:focusable="true"
                 android:gravity="center"
                 android:minWidth="48dp"
-                android:minHeight="48dp"
                 android:orientation="horizontal"
                 android:paddingHorizontal="11dp">
 
@@ -767,7 +769,7 @@
                 <LinearLayout
                     android:id="@+id/pillCoordinatesActions"
                     android:layout_width="wrap_content"
-                    android:layout_height="34dp"
+                    android:layout_height="48dp"
                     android:background="@drawable/bg_liquid_glass_pill"
                     android:clickable="true"
                     android:contentDescription="@string/cd_coords_actions"
@@ -790,6 +792,7 @@
                         android:layout_marginStart="5dp"
                         android:textAppearance="@style/TextAppearance.PinWake.Mono"
                         android:textColor="@color/accent_cyan_glow"
+                        android:textDirection="ltr"
                         android:textSize="10sp"
                         tools:text="36.77274, 3.05884" />
                 </LinearLayout>
@@ -797,7 +800,7 @@
                 <TextView
                     android:id="@+id/btnChangePinLocation"
                     android:layout_width="wrap_content"
-                    android:layout_height="34dp"
+                    android:layout_height="48dp"
                     android:layout_marginStart="6dp"
                     android:background="@drawable/bg_luxury_glass_pill"
                     android:clickable="true"
@@ -813,14 +816,12 @@
 
                 <ImageButton
                     android:id="@+id/btnSharePin"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
                     android:layout_marginStart="6dp"
                     android:background="@drawable/bg_luxury_glass_pill"
                     android:contentDescription="@string/cd_share_destination"
-                    android:minWidth="48dp"
-                    android:minHeight="48dp"
-                    android:padding="10dp"
+                    android:padding="13dp"
                     android:scaleType="centerInside"
                     android:src="@drawable/ic_share"
                     app:tint="@color/accent_cyan_glow" />

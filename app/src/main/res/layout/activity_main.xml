@@ -8,7 +8,6 @@
     android:background="@color/bg_midnight"
     android:clipChildren="false"
     android:clipToPadding="false"
-    android:layoutDirection="ltr"
     tools:context=".MainActivity">
 
     <!-- Full-Screen Minimalist Midnight Indigo Map Canvas inside BlurTarget -->
@@ -104,14 +103,12 @@
             <!-- Bottom Golden Amber Pin / Disarm Action Circle (48dp touch target) -->
             <ImageButton
                 android:id="@+id/btnHeroQuickPin"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:background="@drawable/bg_circle_coral_fab"
                 android:contentDescription="@string/btn_new_alarm"
                 android:elevation="4dp"
-                android:minWidth="48dp"
-                android:minHeight="48dp"
-                android:padding="11dp"
+                android:padding="12dp"
                 android:scaleType="centerInside"
                 android:src="@drawable/ic_pin_wake"
                 app:tint="@color/text_on_accent" />
@@ -276,14 +273,13 @@
                     <LinearLayout
                         android:id="@+id/btnWhereToNavigate"
                         android:layout_width="wrap_content"
-                        android:layout_height="36dp"
+                        android:layout_height="48dp"
                         android:background="@drawable/bg_cyan_gradient_button"
                         android:clickable="true"
                         android:contentDescription="@string/cd_launch_navigation"
                         android:focusable="true"
                         android:gravity="center"
                         android:minWidth="48dp"
-                        android:minHeight="48dp"
                         android:orientation="horizontal"
                         android:paddingHorizontal="12dp">
 
@@ -306,14 +302,12 @@
 
                     <ImageButton
                         android:id="@+id/btnClearQuickNav"
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
                         android:layout_marginStart="4dp"
                         android:background="@drawable/bg_luxury_glass_pill"
                         android:contentDescription="@string/cd_clear_quick_nav"
-                        android:minWidth="48dp"
-                        android:minHeight="48dp"
-                        android:padding="10dp"
+                        android:padding="13dp"
                         android:scaleType="centerInside"
                         android:src="@drawable/ic_close"
                         app:tint="@color/text_secondary" />
@@ -381,13 +375,12 @@
             <LinearLayout
                 android:id="@+id/btnHeroPoiFuel"
                 android:layout_width="wrap_content"
-                android:layout_height="38dp"
+                android:layout_height="48dp"
                 android:background="@drawable/glass_pill_fallback"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center_vertical"
                 android:minWidth="48dp"
-                android:minHeight="48dp"
                 android:orientation="horizontal"
                 android:paddingHorizontal="12dp">
 
@@ -412,14 +405,13 @@
             <LinearLayout
                 android:id="@+id/btnHeroPoiRestaurant"
                 android:layout_width="wrap_content"
-                android:layout_height="38dp"
+                android:layout_height="48dp"
                 android:layout_marginStart="8dp"
                 android:background="@drawable/glass_pill_fallback"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center_vertical"
                 android:minWidth="48dp"
-                android:minHeight="48dp"
                 android:orientation="horizontal"
                 android:paddingHorizontal="12dp">
 
@@ -444,14 +436,13 @@
             <LinearLayout
                 android:id="@+id/btnHeroPoiMosque"
                 android:layout_width="wrap_content"
-                android:layout_height="38dp"
+                android:layout_height="48dp"
                 android:layout_marginStart="8dp"
                 android:background="@drawable/glass_pill_fallback"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center_vertical"
                 android:minWidth="48dp"
-                android:minHeight="48dp"
                 android:orientation="horizontal"
                 android:paddingHorizontal="12dp">
 
@@ -476,14 +467,13 @@
             <LinearLayout
                 android:id="@+id/btnHeroPoiParking"
                 android:layout_width="wrap_content"
-                android:layout_height="38dp"
+                android:layout_height="48dp"
                 android:layout_marginStart="8dp"
                 android:background="@drawable/glass_pill_fallback"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center_vertical"
                 android:minWidth="48dp"
-                android:minHeight="48dp"
                 android:orientation="horizontal"
                 android:paddingHorizontal="12dp">
 
@@ -508,14 +498,13 @@
             <LinearLayout
                 android:id="@+id/btnHeroPoiHospital"
                 android:layout_width="wrap_content"
-                android:layout_height="38dp"
+                android:layout_height="48dp"
                 android:layout_marginStart="8dp"
                 android:background="@drawable/glass_pill_fallback"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center_vertical"
                 android:minWidth="48dp"
-                android:minHeight="48dp"
                 android:orientation="horizontal"
                 android:paddingHorizontal="12dp">
 
@@ -554,7 +543,7 @@
         <eightbitlab.com.blurview.BlurView
             android:id="@+id/btnSearchThisArea"
             android:layout_width="wrap_content"
-            android:layout_height="40dp"
+            android:layout_height="48dp"
             android:background="@drawable/glass_pill"
             android:clickable="true"
             android:contentDescription="@string/btn_search_this_area"
@@ -590,7 +579,7 @@
         <eightbitlab.com.blurview.BlurView
             android:id="@+id/btnHeroRecenterMap"
             android:layout_width="wrap_content"
-            android:layout_height="40dp"
+            android:layout_height="48dp"
             android:layout_marginStart="8dp"
             android:background="@drawable/glass_pill"
             android:clickable="true"
@@ -1126,16 +1115,15 @@
                         <LinearLayout
                             android:id="@+id/btnHeroShowMap"
                             android:layout_width="wrap_content"
-                            android:layout_height="30dp"
+                            android:layout_height="48dp"
                             android:background="@drawable/bg_pill_lavender_soft"
                             android:clickable="true"
                             android:contentDescription="@string/cd_drag_sheet"
                             android:focusable="true"
                             android:gravity="center"
                             android:minWidth="48dp"
-                            android:minHeight="48dp"
                             android:orientation="horizontal"
-                            android:paddingHorizontal="10dp">
+                            android:paddingHorizontal="12dp">
 
                             <ImageView
                                 android:layout_width="13dp"
@@ -1269,11 +1257,10 @@
                             <TextView
                                 android:id="@+id/btnEnableGpsBanner"
                                 android:layout_width="wrap_content"
-                                android:layout_height="34dp"
+                                android:layout_height="48dp"
                                 android:background="@drawable/bg_badge_amber"
                                 android:gravity="center"
-                                android:minHeight="48dp"
-                                android:paddingHorizontal="10dp"
+                                android:paddingHorizontal="12dp"
                                 android:text="@string/notif_action_enable_gps"
                                 android:textColor="@color/accent_amber"
                                 android:textSize="11sp"
@@ -1499,14 +1486,13 @@
                     <LinearLayout
                         android:id="@+id/btnPreviewCar"
                         android:layout_width="wrap_content"
-                        android:layout_height="34dp"
+                        android:layout_height="48dp"
                         android:background="@drawable/bg_luxury_glass_pill_cyan"
                         android:clickable="true"
                         android:contentDescription="@string/nav_profile_driving"
                         android:focusable="true"
                         android:gravity="center"
                         android:minWidth="48dp"
-                        android:minHeight="48dp"
                         android:orientation="horizontal"
                         android:paddingHorizontal="11dp">
 
@@ -1532,7 +1518,7 @@
                     <LinearLayout
                         android:id="@+id/btnPreviewBike"
                         android:layout_width="wrap_content"
-                        android:layout_height="34dp"
+                        android:layout_height="48dp"
                         android:layout_marginStart="6dp"
                         android:background="@drawable/bg_luxury_glass_pill"
                         android:clickable="true"
@@ -1540,7 +1526,6 @@
                         android:focusable="true"
                         android:gravity="center"
                         android:minWidth="48dp"
-                        android:minHeight="48dp"
                         android:orientation="horizontal"
                         android:paddingHorizontal="11dp">
 
@@ -1566,7 +1551,7 @@
                     <LinearLayout
                         android:id="@+id/btnPreviewWalk"
                         android:layout_width="wrap_content"
-                        android:layout_height="34dp"
+                        android:layout_height="48dp"
                         android:layout_marginStart="6dp"
                         android:background="@drawable/bg_luxury_glass_pill"
                         android:clickable="true"
@@ -1574,7 +1559,6 @@
                         android:focusable="true"
                         android:gravity="center"
                         android:minWidth="48dp"
-                        android:minHeight="48dp"
                         android:orientation="horizontal"
                         android:paddingHorizontal="11dp">
 
@@ -1600,7 +1584,7 @@
                     <LinearLayout
                         android:id="@+id/btnPreviewAddStop"
                         android:layout_width="wrap_content"
-                        android:layout_height="34dp"
+                        android:layout_height="48dp"
                         android:layout_marginStart="6dp"
                         android:background="@drawable/bg_pill_lavender_soft"
                         android:clickable="true"
@@ -1608,7 +1592,6 @@
                         android:focusable="true"
                         android:gravity="center"
                         android:minWidth="48dp"
-                        android:minHeight="48dp"
                         android:orientation="horizontal"
                         android:paddingHorizontal="11dp">
 
@@ -1635,14 +1618,12 @@
 
                     <ImageButton
                         android:id="@+id/btnPreviewClearStop"
-                        android:layout_width="34dp"
-                        android:layout_height="34dp"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
                         android:layout_marginStart="4dp"
                         android:background="@drawable/bg_luxury_glass_pill"
                         android:contentDescription="@string/route_preview_clear_stop"
-                        android:minWidth="48dp"
-                        android:minHeight="48dp"
-                        android:padding="8dp"
+                        android:padding="14dp"
                         android:scaleType="centerInside"
                         android:src="@drawable/ic_close"
                         android:visibility="gone"

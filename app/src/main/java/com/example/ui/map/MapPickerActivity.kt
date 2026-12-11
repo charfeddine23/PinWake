@@ -113,6 +113,9 @@ class MapPickerActivity : AppCompatActivity() {
     private var isPickStopMode = false
     private var promptedGpsThisSession = false
     private val safeLocationEngine by lazy { SafeMapLocationEngine(this) }
+    private val uiHandler = android.os.Handler(Looper.getMainLooper())
+    private var singleFixTimeoutRunnable: Runnable? = null
+    private var lastCameraAssistUpdateMs = 0L
 
     private val voiceSearchLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -255,7 +258,9 @@ class MapPickerActivity : AppCompatActivity() {
                     isExistingEditMode = true
                     setSheetStep(stepTwo = true, animate = false)
                     userEditedTitle = true
-                    lockedGeocodeCoord = existing.latitude to existing.longitude
+                    val targetLat = if (hasSharedCoords) sharedLat else existing.latitude
+                    val targetLon = if (hasSharedCoords) sharedLon else existing.longitude
+                    lockedGeocodeCoord = if (hasSharedCoords) null else (existing.latitude to existing.longitude)
                     setTitleProgrammatically(existing.title)
                     val snappedRadius = SmartRadiusPickerController.clampAndSnap(existing.radiusMeters)
                     if (snappedRadius != existing.radiusMeters) {
@@ -267,13 +272,13 @@ class MapPickerActivity : AppCompatActivity() {
                     binding.btnSaveAlarm.setText(R.string.map_update_alarm)
                     selectCategoryChip(existing.favoriteCategory)
                     moveCameraTo(
-                        lat = existing.latitude,
-                        lon = existing.longitude,
+                        lat = targetLat,
+                        lon = targetLon,
                         zoom = if (snappedRadius <= 100) 17.5 else 16.0,
                         animate = false,
-                        triggerReverseGeocode = false
+                        triggerReverseGeocode = hasSharedCoords
                     )
-                    updateCircleOverlay(existing.latitude, existing.longitude, snappedRadius)
+                    updateCircleOverlay(targetLat, targetLon, snappedRadius)
                 }
                 hasSharedCoords -> {
                     setSheetStep(stepTwo = true, animate = false)
@@ -409,9 +414,13 @@ class MapPickerActivity : AppCompatActivity() {
                 val target = map.cameraPosition.target ?: return@addOnCameraMoveListener
                 currentLat = target.latitude
                 currentLon = target.longitude
-                updateCircleOverlay(target.latitude, target.longitude, viewModel.uiState.value.radiusMeters)
-                viewModel.updateCoordinatesImmediate(target.latitude, target.longitude)
-                renderPickerNavAssist()
+                val nowMs = System.currentTimeMillis()
+                if (nowMs - lastCameraAssistUpdateMs >= 80L) {
+                    lastCameraAssistUpdateMs = nowMs
+                    updateCircleOverlay(target.latitude, target.longitude, viewModel.uiState.value.radiusMeters)
+                    viewModel.updateCoordinatesImmediate(target.latitude, target.longitude)
+                    renderPickerNavAssist()
+                }
             }
 
             map.addOnCameraIdleListener {
@@ -773,7 +782,7 @@ class MapPickerActivity : AppCompatActivity() {
 
         binding.etAlarmTitle.doAfterTextChanged {
             if (!isProgrammaticTitleUpdate) {
-                userEditedTitle = !it.isNullOrBlank()
+                userEditedTitle = !it.isNullOrBlank() || binding.etAlarmTitle.hasFocus()
             }
         }
 
@@ -1334,9 +1343,12 @@ class MapPickerActivity : AppCompatActivity() {
         activeSingleFixListener?.let { old ->
             runCatching { lm.removeUpdates(old) }
         }
+        singleFixTimeoutRunnable?.let { uiHandler.removeCallbacks(it) }
 
         val singleFixListener = object : LocationListener {
             override fun onLocationChanged(location: Location) {
+                singleFixTimeoutRunnable?.let { uiHandler.removeCallbacks(it) }
+                singleFixTimeoutRunnable = null
                 runCatching { lm.removeUpdates(this) }
                 activeSingleFixListener = null
                 latestUserLocation = location
@@ -1351,6 +1363,17 @@ class MapPickerActivity : AppCompatActivity() {
             override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
         }
         activeSingleFixListener = singleFixListener
+        val timeoutRunnable = Runnable {
+            if (activeSingleFixListener === singleFixListener) {
+                runCatching { lm.removeUpdates(singleFixListener) }
+                activeSingleFixListener = null
+                if (!isDestroyed && !isFinishing && !silentIfUnavailable) {
+                    Toast.makeText(this, R.string.map_location_unavailable, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+        singleFixTimeoutRunnable = timeoutRunnable
+        uiHandler.postDelayed(timeoutRunnable, 12_000L)
 
         enabledProviders.forEach { providerName ->
             runCatching {
@@ -1489,6 +1512,8 @@ class MapPickerActivity : AppCompatActivity() {
     override fun onDestroy() {
         isResumedForNavAssist = false
         stopNavAssistLocationUpdates()
+        singleFixTimeoutRunnable?.let { uiHandler.removeCallbacks(it) }
+        singleFixTimeoutRunnable = null
         activeSingleFixListener?.let { listener ->
             runCatching { locationManager?.removeUpdates(listener) }
         }

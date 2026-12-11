@@ -99,7 +99,13 @@ class QuickEditAlarmSheet(
 
         binding.btnQuickEditMoveMap.setOnClickListener {
             dialog.dismiss()
-            onMoveOnMap(alarm)
+            onMoveOnMap(
+                alarm.copy(
+                    latitude = workingLat,
+                    longitude = workingLon,
+                    radiusMeters = radiusController.radiusMeters
+                )
+            )
         }
 
         binding.btnQuickEditSave.setOnClickListener {

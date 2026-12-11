@@ -11,6 +11,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
@@ -188,7 +189,14 @@ class TripsHistoryActivity : AppCompatActivity() {
             adapter = historyAdapter
         }
 
-        val swipeCallback = object : ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.LEFT) {
+        val swipeCallback = object : ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.START) {
+            private val deleteBgPaint = android.graphics.Paint().apply {
+                color = ContextCompat.getColor(this@TripsHistoryActivity, R.color.accent_rose)
+            }
+            private val deleteIcon = ContextCompat.getDrawable(this@TripsHistoryActivity, R.drawable.ic_delete)?.mutate()?.apply {
+                setTint(android.graphics.Color.WHITE)
+            }
+
             override fun onMove(
                 recyclerView: RecyclerView,
                 viewHolder: RecyclerView.ViewHolder,
@@ -206,6 +214,51 @@ class TripsHistoryActivity : AppCompatActivity() {
                 }
             }
 
+            override fun onChildDraw(
+                c: android.graphics.Canvas,
+                recyclerView: RecyclerView,
+                viewHolder: RecyclerView.ViewHolder,
+                dX: Float,
+                dY: Float,
+                actionState: Int,
+                isCurrentlyActive: Boolean
+            ) {
+                val itemView = viewHolder.itemView
+                if (kotlin.math.abs(dX) > 4f) {
+                    val corner = 20f * resources.displayMetrics.density
+                    val rect = if (dX > 0f) {
+                        android.graphics.RectF(
+                            itemView.left.toFloat(),
+                            itemView.top.toFloat(),
+                            itemView.left + dX,
+                            itemView.bottom.toFloat()
+                        )
+                    } else {
+                        android.graphics.RectF(
+                            itemView.right + dX,
+                            itemView.top.toFloat(),
+                            itemView.right.toFloat(),
+                            itemView.bottom.toFloat()
+                        )
+                    }
+                    c.drawRoundRect(rect, corner, corner, deleteBgPaint)
+                    deleteIcon?.let { drawable ->
+                        val size = (24f * resources.displayMetrics.density).toInt()
+                        val margin = (20f * resources.displayMetrics.density).toInt()
+                        val cy = (itemView.top + itemView.bottom) / 2
+                        val top = cy - size / 2
+                        val bottom = cy + size / 2
+                        if (dX > 0f) {
+                            drawable.setBounds(itemView.left + margin, top, itemView.left + margin + size, bottom)
+                        } else {
+                            drawable.setBounds(itemView.right - margin - size, top, itemView.right - margin, bottom)
+                        }
+                        drawable.draw(c)
+                    }
+                }
+                super.onChildDraw(c, recyclerView, viewHolder, dX, dY, actionState, isCurrentlyActive)
+            }
+
             override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {
                 val pos = viewHolder.bindingAdapterPosition
                 if (pos == RecyclerView.NO_POSITION) return
@@ -219,8 +272,15 @@ class TripsHistoryActivity : AppCompatActivity() {
     private fun setupControls() {
         binding.btnHistoryBack.setOnClickListener { TransitionHelper.finishSmooth(this) }
         binding.btnHistoryClearAll.setOnClickListener {
-            viewModel.clearHistory()
-            Toast.makeText(this, R.string.settings_history_cleared_toast, Toast.LENGTH_SHORT).show()
+            com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.dialog_clear_history_title)
+                .setMessage(R.string.dialog_clear_history_message)
+                .setPositiveButton(R.string.action_confirm_clear) { _, _ ->
+                    viewModel.clearHistory()
+                    Toast.makeText(this, R.string.settings_history_cleared_toast, Toast.LENGTH_SHORT).show()
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
         }
         TransitionHelper.attachLuxuryPressFeedback(binding.btnHistoryBack)
         TransitionHelper.attachLuxuryPressFeedback(binding.btnHistoryClearAll)

@@ -1348,6 +1348,8 @@ object MapStyleHelper {
         val isSelected: Boolean
     )
 
+    private val trackedEtaBubbleImages = java.util.WeakHashMap<Style, MutableSet<String>>()
+
     /**
      * Renders Google Maps / Waze style floating ETA time bubbles directly over active & alternative routes.
      */
@@ -1360,8 +1362,10 @@ object MapStyleHelper {
         isDark: Boolean = true
     ) {
         if (!style.isFullyLoaded) return
+        val activeIds = HashSet<String>(bubbles.size)
         val features = bubbles.map { b ->
             val imageId = "pinwake-route-eta-${b.routeIndex}-${if (b.isSelected) "sel" else "alt"}-${b.label.hashCode()}"
+            activeIds.add(imageId)
             if (style.getImage(imageId) == null) {
                 style.addImage(
                     imageId,
@@ -1377,6 +1381,13 @@ object MapStyleHelper {
                 addStringProperty("icon", imageId)
                 addNumberProperty("routeIndex", b.routeIndex)
             }
+        }
+        synchronized(trackedEtaBubbleImages) {
+            val previous = trackedEtaBubbleImages.getOrPut(style) { HashSet() }
+            val stale = previous.filter { !activeIds.contains(it) }
+            stale.forEach { oldId -> runCatching { style.removeImage(oldId) } }
+            previous.clear()
+            previous.addAll(activeIds)
         }
         val collection = FeatureCollection.fromFeatures(features)
         val existingSource = style.getSourceAs<GeoJsonSource>(sourceId)

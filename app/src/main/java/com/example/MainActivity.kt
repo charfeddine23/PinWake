@@ -52,6 +52,7 @@ import com.example.data.local.entity.FavoriteCategory
 import com.example.data.local.entity.GeoAlarmEntity
 import com.example.data.local.entity.RoadAlertEntity
 import com.example.data.local.entity.RoadAlertType
+import com.example.data.remote.GitHubReleaseApiService
 import com.example.data.remote.dto.NominatimPlaceDto
 import com.example.databinding.ActivityMainBinding
 import com.example.databinding.DialogInstallUpdateBinding
@@ -130,6 +131,7 @@ class MainActivity : AppCompatActivity() {
     private var computedHalfSlideOffset: Float = 0.65f
     private var lastSheetState: Int = BottomSheetBehavior.STATE_HALF_EXPANDED
     private var activeSingleFixListener: LocationListener? = null
+    private var singleFixTimeoutRunnable: Runnable? = null
     private var onDemandNavLocationListener: LocationListener? = null
     private var onDemandNavIntervalMs: Long = -1L
     private var onDemandUserLocation: Location? = null
@@ -541,6 +543,8 @@ class MainActivity : AppCompatActivity() {
         quickAssignDialog = null
         installUpdateDialog?.dismiss()
         installUpdateDialog = null
+        singleFixTimeoutRunnable?.let { mapHoldHandler.removeCallbacks(it) }
+        singleFixTimeoutRunnable = null
         activeSingleFixListener?.let { listener ->
             runCatching { getSystemService(LocationManager::class.java)?.removeUpdates(listener) }
         }
@@ -886,7 +890,7 @@ class MainActivity : AppCompatActivity() {
                             etaSeconds = chosen.totalDurationSeconds.toLong(),
                             isLiveSpeed = false
                         )
-                        val distStr = DistanceFormatter.formatCompactDistance(chosen.totalDistanceMeters.toFloat())
+                        val distStr = DistanceFormatter.formatCompactDistance(this, chosen.totalDistanceMeters.toFloat())
                         binding.tvWhereToSubtitle.text = "$distStr · $etaStr"
                         renderPreviewRoutesOnHeroMap(null, null, targetAlarm, fitBounds = true)
                     }
@@ -1437,12 +1441,16 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, R.string.offline_gps_waiting_satellite, Toast.LENGTH_SHORT).show()
         }
 
+        singleFixTimeoutRunnable?.let { mapHoldHandler.removeCallbacks(it) }
+        singleFixTimeoutRunnable = null
         activeSingleFixListener?.let { old ->
             runCatching { lm.removeUpdates(old) }
         }
 
         val listener = object : LocationListener {
             override fun onLocationChanged(location: Location) {
+                singleFixTimeoutRunnable?.let { mapHoldHandler.removeCallbacks(it) }
+                singleFixTimeoutRunnable = null
                 runCatching { lm.removeUpdates(this) }
                 activeSingleFixListener = null
                 if (!isDestroyed && !isFinishing) {
@@ -1467,6 +1475,19 @@ class MainActivity : AppCompatActivity() {
             override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
         }
         activeSingleFixListener = listener
+
+        val timeoutRunnable = Runnable {
+            if (activeSingleFixListener === listener) {
+                runCatching { lm.removeUpdates(listener) }
+                activeSingleFixListener = null
+                singleFixTimeoutRunnable = null
+                if (!silentIfUnavailable && !isDestroyed && !isFinishing) {
+                    Toast.makeText(this, R.string.offline_gps_waiting_satellite, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+        singleFixTimeoutRunnable = timeoutRunnable
+        mapHoldHandler.postDelayed(timeoutRunnable, 12_000L)
 
         enabledProviders.forEach { providerName ->
             runCatching {
@@ -1597,7 +1618,7 @@ class MainActivity : AppCompatActivity() {
                 dist == null -> getString(R.string.badge_waiting_gps)
                 dist <= closestActive.radiusMeters -> getString(R.string.badge_inside_zone)
                 else -> {
-                    val distStr = DistanceFormatter.formatCompactDistance(dist)
+                    val distStr = DistanceFormatter.formatCompactDistance(this, dist)
                     val etaSec = telemetry.closestEtaSeconds
                     if (telemetry.closestAlarmId == closestActive.id && etaSec != null) {
                         val etaStr = NavigationAssistCalculator.formatEtaCompact(
@@ -1633,9 +1654,16 @@ class MainActivity : AppCompatActivity() {
             )
             binding.btnHeroQuickPin.contentDescription = getString(R.string.cd_hero_disarm)
             binding.btnHeroQuickPin.setOnClickListener {
-                viewModel.deactivateAllAlarms {
-                    PinWakeService.stopTracking(this)
-                }
+                MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.dialog_disarm_all_title)
+                    .setMessage(R.string.dialog_disarm_all_message)
+                    .setPositiveButton(R.string.action_disarm_all) { _, _ ->
+                        viewModel.deactivateAllAlarms {
+                            PinWakeService.stopTracking(this)
+                        }
+                    }
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show()
             }
             binding.cardHeroFromLocation.setOnClickListener {
                 NavigationAssistHelper.launchTurnByTurnNavigation(
@@ -1742,7 +1770,7 @@ class MainActivity : AppCompatActivity() {
             binding.tvQuickRecentBadge.setBackgroundResource(R.drawable.bg_badge_amber)
             binding.tvQuickRecentBadge.setTextColor(badgeInkColor)
             binding.tvQuickRecentBadge.text =
-                DistanceFormatter.formatCompactDistance(latestTrip.radiusMeters.toFloat())
+                DistanceFormatter.formatCompactDistance(this, latestTrip.radiusMeters.toFloat())
             binding.tvPinNewCta.setText(R.string.carousel_cta_rearm)
             binding.cardPinNewAlarm.contentDescription = getString(R.string.cd_rearm_trip)
             binding.cardPinNewAlarm.setOnClickListener {
@@ -1823,7 +1851,7 @@ class MainActivity : AppCompatActivity() {
             card.setOnLongClickListener(null)
         } else {
             radiusView.visibility = View.VISIBLE
-            radiusView.text = DistanceFormatter.formatCompactDistance(favorite.radiusMeters.toFloat())
+            radiusView.text = DistanceFormatter.formatCompactDistance(this, favorite.radiusMeters.toFloat())
             radiusView.background = null
             radiusView.setTextColor(subInkColor)
             if (favorite.isActive) {
@@ -1838,19 +1866,19 @@ class MainActivity : AppCompatActivity() {
                 ctaView.setTextColor(subInkColor)
             }
             card.setOnClickListener {
+                val nextActive = !favorite.isActive
                 if (category == FavoriteCategory.HOME || category == FavoriteCategory.WORK) {
-                    if (selectedQuickNavCategory == category) {
-                        selectedQuickNavCategory = null
-                        focusedPlaceLockId = null
-                    } else {
+                    if (nextActive) {
                         selectedQuickNavCategory = category
                         focusedPlaceLockId = favorite.id
+                    } else if (selectedQuickNavCategory == category) {
+                        selectedQuickNavCategory = null
+                        focusedPlaceLockId = null
                     }
                     val currentState = viewModel.uiState.value
                     renderFullMapQuickDockStates(currentState)
                     renderNavigationAssist(currentState)
                 }
-                val nextActive = !favorite.isActive
                 if (nextActive && !PermissionHelper.hasTrackingLocation(this)) {
                     pendingArmAlarm = favorite
                     requestFineLocation()
@@ -2062,7 +2090,7 @@ class MainActivity : AppCompatActivity() {
                     etaSeconds = eta,
                     isLiveSpeed = telemetry.isEtaFromLiveSpeed
                 )
-                subtitleText = "${DistanceFormatter.formatCompactDistance(dist)} · $etaStr"
+                subtitleText = "${DistanceFormatter.formatCompactDistance(this, dist)} · $etaStr"
             } else {
                 val computed = NavigationAssistCalculator.computeMetrics(
                     currentLat = fromLat!!,
@@ -2076,7 +2104,7 @@ class MainActivity : AppCompatActivity() {
                     etaSeconds = computed.etaSeconds,
                     isLiveSpeed = computed.isLiveSpeedEta
                 )
-                subtitleText = "${DistanceFormatter.formatCompactDistance(computed.distanceMeters)} · $etaStr"
+                subtitleText = "${DistanceFormatter.formatCompactDistance(this, computed.distanceMeters)} · $etaStr"
             }
         } else {
             val bestLoc = onDemandUserLocation
@@ -2096,7 +2124,7 @@ class MainActivity : AppCompatActivity() {
                     etaSeconds = computed.etaSeconds,
                     isLiveSpeed = computed.isLiveSpeedEta
                 )
-                subtitleText = "${DistanceFormatter.formatCompactDistance(computed.distanceMeters)} · $etaStr"
+                subtitleText = "${DistanceFormatter.formatCompactDistance(this, computed.distanceMeters)} · $etaStr"
             } else {
                 fromLat = null
                 fromLon = null
@@ -2111,7 +2139,7 @@ class MainActivity : AppCompatActivity() {
                 etaSeconds = activeRoute.totalDurationSeconds.toLong(),
                 isLiveSpeed = false
             )
-            val routeDist = DistanceFormatter.formatCompactDistance(activeRoute.totalDistanceMeters.toFloat())
+            val routeDist = DistanceFormatter.formatCompactDistance(this, activeRoute.totalDistanceMeters.toFloat())
             subtitleText = "$routeDist · $routeEta"
         }
 
@@ -2214,7 +2242,7 @@ class MainActivity : AppCompatActivity() {
                     etaSeconds = activeRoute.totalDurationSeconds.toLong(),
                     isLiveSpeed = false
                 )
-                val routeDist = DistanceFormatter.formatCompactDistance(activeRoute.totalDistanceMeters.toFloat())
+                val routeDist = DistanceFormatter.formatCompactDistance(this@MainActivity, activeRoute.totalDistanceMeters.toFloat())
                 binding.tvWhereToSubtitle.text = "$routeDist · $routeEta"
             }
             renderPreviewRoutesOnHeroMap(fromLat, fromLon, targetAlarm, fitBounds = true)
@@ -2302,7 +2330,7 @@ class MainActivity : AppCompatActivity() {
                         FavoriteCategory.WORK -> viewModel.uiState.value.workFavorite
                         else -> null
                     } ?: return@setOnClickListener
-                    val distStr = DistanceFormatter.formatCompactDistance(route.totalDistanceMeters.toFloat())
+                    val distStr = DistanceFormatter.formatCompactDistance(this@MainActivity, route.totalDistanceMeters.toFloat())
                     binding.tvWhereToSubtitle.text = "$distStr · $etaStr"
                     renderPreviewRoutesOnHeroMap(null, null, targetAlarm, fitBounds = true)
                 }
@@ -2626,6 +2654,7 @@ class MainActivity : AppCompatActivity() {
     private fun syncOnDemandNavAssistListener(state: DashboardUiState, hasTargetSelected: Boolean) {
         val shouldPollOnDemand = isResumedForNavAssist &&
             hasTargetSelected &&
+            sheetBehavior.state != BottomSheetBehavior.STATE_EXPANDED &&
             state.activeCount == 0 &&
             hasFineOrCoarseLocation()
 
@@ -2733,7 +2762,7 @@ class MainActivity : AppCompatActivity() {
 
         dialogBinding.etQuickAssignTitle.doAfterTextChanged {
             if (!isProgrammaticTitleUpdate) {
-                userEditedTitle = !it.isNullOrBlank()
+                userEditedTitle = !it.isNullOrBlank() || dialogBinding.etQuickAssignTitle.hasFocus()
             }
         }
 
@@ -2881,7 +2910,12 @@ class MainActivity : AppCompatActivity() {
                 viewModel.reverseGeocodeCoordinate(lat, lon, code, onResult)
             },
             onMoveOnMap = { target ->
-                openMapPicker(alarmId = target.id)
+                val hasOverride = target.latitude != alarm.latitude || target.longitude != alarm.longitude
+                openMapPicker(
+                    alarmId = target.id,
+                    latOverride = if (hasOverride) target.latitude else null,
+                    lonOverride = if (hasOverride) target.longitude else null
+                )
             },
             onSave = { updated ->
                 viewModel.updateAlarmInline(updated) { hasAnyActive ->
@@ -3050,12 +3084,14 @@ class MainActivity : AppCompatActivity() {
             return
         }
         if (!apkUpdateManager.canRequestPackageInstalls()) {
-            pendingInstallApk = apkFile
+            val releaseUrl = viewModel.updateState.value.availableUpdate?.releasePageUrl
+                ?.takeIf { ApkUpdateManager.isTrustedGitHubHttpsUrl(it) }
+                ?: GitHubReleaseApiService.REPO_RELEASES_URL
             MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.update_btn_install)
                 .setMessage(R.string.update_install_perm_msg)
-                .setPositiveButton(R.string.perm_open_settings) { _, _ ->
-                    installPermissionLauncher.launch(apkUpdateManager.buildInstallPermissionIntent())
+                .setPositiveButton(R.string.update_btn_github) { _, _ ->
+                    runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(releaseUrl))) }
                 }
                 .setNegativeButton(android.R.string.cancel, null)
                 .show()
@@ -3150,11 +3186,17 @@ class MainActivity : AppCompatActivity() {
 
     private fun openMapPicker(
         alarmId: Long = -1L,
-        defaultCategory: FavoriteCategory = FavoriteCategory.NONE
+        defaultCategory: FavoriteCategory = FavoriteCategory.NONE,
+        latOverride: Double? = null,
+        lonOverride: Double? = null
     ) {
         val intent = Intent(this, MapPickerActivity::class.java).apply {
             if (alarmId > 0L) putExtra(MapPickerActivity.EXTRA_ALARM_ID, alarmId)
             putExtra(MapPickerActivity.EXTRA_DEFAULT_CATEGORY, defaultCategory.name)
+            if (latOverride != null && lonOverride != null) {
+                putExtra(MapPickerActivity.EXTRA_SHARED_LAT, latOverride)
+                putExtra(MapPickerActivity.EXTRA_SHARED_LON, lonOverride)
+            }
         }
         TransitionHelper.startActivitySmooth(this, intent)
     }

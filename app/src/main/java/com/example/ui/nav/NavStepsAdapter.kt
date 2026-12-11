@@ -51,7 +51,7 @@ class NavStepsAdapter : RecyclerView.Adapter<NavStepsAdapter.StepViewHolder>() {
             binding.tvStepDistance.text = if (step.iconType == ManeuverIconType.ARRIVE) {
                 ctx.getString(R.string.nav_stat_arrival)
             } else {
-                DistanceFormatter.formatCompactDistance(step.distanceMeters.toFloat())
+                DistanceFormatter.formatCompactDistance(ctx, step.distanceMeters.toFloat())
             }
         }
 

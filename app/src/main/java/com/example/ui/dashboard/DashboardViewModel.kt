@@ -169,6 +169,10 @@ class DashboardViewModel(
 
     fun deactivateAllAlarms(onDone: () -> Unit = {}) {
         viewModelScope.launch {
+            val active = repository.getActiveAlarmsOnce()
+            active.forEach { alarm ->
+                repository.recordTripOutcome(alarm, com.example.data.local.entity.TripOutcome.CANCELLED)
+            }
             repository.deactivateAllAlarms()
             onDone()
         }

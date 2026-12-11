@@ -110,8 +110,15 @@ class AlarmRingingActivity : AppCompatActivity() {
         startRingingBadgePulse()
     }
 
+    override fun onStart() {
+        super.onStart()
+        isRingingUiActive = true
+        PinWakeService.stopFallbackAudioIfNeeded(this)
+    }
+
     override fun onResume() {
         super.onResume()
+        isRingingUiActive = true
         ThemeManager.applySystemBarIcons(this, isLightBackground = false, isLightNavBar = false)
         setupLiquidGlassUi()
     }
@@ -149,10 +156,10 @@ class AlarmRingingActivity : AppCompatActivity() {
         binding.tvAlarmTitle.text = title
         binding.tvAlarmAddress.text = address
         binding.tvAlarmSubtitle.text = getString(R.string.alarm_ringing_subtitle, radius)
-        binding.tvDistanceRemaining.text = DistanceFormatter.formatCompactDistance(currentDistanceMeters)
+        binding.tvDistanceRemaining.text = DistanceFormatter.formatCompactDistance(this, currentDistanceMeters)
 
         startAlarmAudioWithCrescendo(customRingtoneUri)
-        if (vibrateEnabled || PreAlertPreferences.isForceSilentOverrideEnabled(this)) {
+        if (vibrateEnabled) {
             startAlarmVibration()
         }
     }
@@ -252,6 +259,33 @@ class AlarmRingingActivity : AppCompatActivity() {
                 setDataSource(applicationContext, uris[index])
                 isLooping = true
                 setVolume(0.15f, 0.15f)
+                setOnPreparedListener { preparedPlayer ->
+                    if (isDestroyed || isFinishing || mediaPlayer !== preparedPlayer) {
+                        runCatching { preparedPlayer.release() }
+                        return@setOnPreparedListener
+                    }
+                    val playOk = runCatching {
+                        preparedPlayer.start()
+                        true
+                    }.getOrDefault(false)
+                    if (!playOk) {
+                        runCatching { preparedPlayer.release() }
+                        if (mediaPlayer === preparedPlayer) mediaPlayer = null
+                        startPlayerWithFallback(uris, index + 1, alarmAttrs)
+                        return@setOnPreparedListener
+                    }
+                    crescendoJob?.cancel()
+                    crescendoJob = lifecycleScope.launch {
+                        var step = 1
+                        val totalSteps = 15
+                        while (isActive && step <= totalSteps && mediaPlayer === preparedPlayer) {
+                            delay(1000L)
+                            val vol = (0.15f + (0.85f * step / totalSteps)).coerceIn(0.15f, 1.0f)
+                            runCatching { preparedPlayer.setVolume(vol, vol) }
+                            step++
+                        }
+                    }
+                }
                 setOnErrorListener { failedPlayer, _, _ ->
                     runCatching { failedPlayer.release() }
                     if (mediaPlayer === failedPlayer) {
@@ -260,22 +294,9 @@ class AlarmRingingActivity : AppCompatActivity() {
                     startPlayerWithFallback(uris, index + 1, alarmAttrs)
                     true
                 }
-                prepare()
-                start()
+                prepareAsync()
             }
             mediaPlayer = player
-
-            crescendoJob?.cancel()
-            crescendoJob = lifecycleScope.launch {
-                var step = 1
-                val totalSteps = 15
-                while (isActive && step <= totalSteps) {
-                    delay(1000L)
-                    val vol = (0.15f + (0.85f * step / totalSteps)).coerceIn(0.15f, 1.0f)
-                    runCatching { player.setVolume(vol, vol) }
-                    step++
-                }
-            }
             true
         }.getOrDefault(false)
 
@@ -303,7 +324,20 @@ class AlarmRingingActivity : AppCompatActivity() {
 
     private fun handleDismiss() {
         stopAudioAndVibration()
-        PinWakeService.dismissAlarm(this, alarmId)
+        if (com.example.util.PermissionHelper.hasTrackingLocation(this)) {
+            PinWakeService.dismissAlarm(this, alarmId)
+        } else {
+            PinWakeService.dismissAlarm(this, alarmId)
+            val id = alarmId
+            if (id > 0L) {
+                val repo = (application as com.example.PinWakeApplication).container.repository
+                lifecycleScope.launch(kotlinx.coroutines.NonCancellable) {
+                    repo.getAlarmById(id)?.let { alarm ->
+                        repo.recordTripOutcome(alarm, com.example.data.local.entity.TripOutcome.ARRIVED)
+                    }
+                }
+            }
+        }
         val keyguardManager = getSystemService(KeyguardManager::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && keyguardManager?.isKeyguardLocked == true) {
             keyguardManager.requestDismissKeyguard(this, null)
@@ -376,11 +410,25 @@ class AlarmRingingActivity : AppCompatActivity() {
         }
     }
 
+    override fun onStop() {
+        isRingingUiActive = false
+        if (isFinishing) {
+            stopAudioAndVibration()
+        }
+        super.onStop()
+    }
+
     override fun onDestroy() {
+        isRingingUiActive = false
         badgePulseAnimator?.cancel()
         badgePulseAnimator = null
         runCatching { unregisterReceiver(finishRingingReceiver) }
         stopAudioAndVibration()
         super.onDestroy()
+    }
+
+    companion object {
+        @Volatile
+        var isRingingUiActive: Boolean = false
     }
 }

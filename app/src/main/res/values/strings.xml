@@ -559,4 +559,24 @@
     <string name="nav_wake_disarmed_toast">Arrival wake alarm paused</string>
     <string name="nav_stop_waypoint_chip">Stop: %1$s</string>
     <string name="nav_via_stop_format">via %1$s → %2$s</string>
+
+    <!-- Localized Units & Compass Cardinals -->
+    <string name="compact_distance_m">%1$d m</string>
+    <string name="compact_distance_km">%1$.1f km</string>
+    <string name="dir_n">N</string>
+    <string name="dir_ne">NE</string>
+    <string name="dir_e">E</string>
+    <string name="dir_se">SE</string>
+    <string name="dir_s">S</string>
+    <string name="dir_sw">SW</string>
+    <string name="dir_w">W</string>
+    <string name="dir_nw">NW</string>
+
+    <!-- Destructive Action Confirmations -->
+    <string name="dialog_clear_history_title">Clear Trip History?</string>
+    <string name="dialog_clear_history_message">This will permanently remove all recorded arrival and trip logs.</string>
+    <string name="action_confirm_clear">Clear All</string>
+    <string name="dialog_disarm_all_title">Stop All Active Alarms?</string>
+    <string name="dialog_disarm_all_message">This will disarm every active wake alarm and pause background arrival tracking.</string>
+    <string name="action_disarm_all">Stop All</string>
 </resources>

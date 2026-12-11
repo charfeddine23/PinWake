@@ -8,6 +8,14 @@
 }
 -keep @com.squareup.moshi.JsonClass class * { *; }
 -keep class com.example.data.remote.dto.** { *; }
+-keep class com.example.util.NavigationRouteCache** { *; }
+-keep class com.example.util.NavRoute { *; }
+-keep class com.example.util.NavPoint { *; }
+-keep class com.example.util.NavStep { *; }
+-keep class com.example.util.NavLaneHint { *; }
+-keep enum com.example.util.TravelProfile { *; }
+-keep enum com.example.util.ManeuverIconType { *; }
+-keep enum com.example.util.LaneDirection { *; }
 
 # Keep Room database & entities
 -keep class * extends androidx.room.RoomDatabase

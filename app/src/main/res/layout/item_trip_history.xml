@@ -12,7 +12,6 @@
     android:focusable="true"
     android:foreground="?attr/selectableItemBackground"
     android:gravity="center_vertical"
-    android:layoutDirection="ltr"
     android:orientation="horizontal"
     android:paddingHorizontal="14dp"
     android:paddingVertical="12dp">
@@ -80,7 +79,7 @@
     <LinearLayout
         android:id="@+id/btnReplayTrip"
         android:layout_width="wrap_content"
-        android:layout_height="40dp"
+        android:layout_height="48dp"
         android:background="@drawable/bg_badge_cyan"
         android:clickable="true"
         android:contentDescription="@string/cd_rearm_trip"
@@ -109,8 +108,8 @@
 
     <ImageButton
         android:id="@+id/btnTripMore"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
         android:layout_marginStart="6dp"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:contentDescription="@string/cd_trip_more"

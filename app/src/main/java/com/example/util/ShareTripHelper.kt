@@ -39,7 +39,7 @@ object ShareTripHelper {
         val radiusText = DistanceFormatter.formatRadiusBadge(context, radiusMeters)
         val safeTitle = title.ifBlank { context.getString(R.string.app_name) }
         return if (distanceMeters != null) {
-            val remaining = DistanceFormatter.formatCompactDistance(distanceMeters)
+            val remaining = DistanceFormatter.formatCompactDistance(context, distanceMeters)
             context.getString(R.string.share_trip_live_template, safeTitle, remaining, radiusText, mapUrl)
         } else {
             context.getString(R.string.share_destination_template, safeTitle, radiusText, mapUrl)
@@ -62,7 +62,7 @@ object ShareTripHelper {
             destLongitude
         )
         val safeTitle = destinationTitle.ifBlank { context.getString(R.string.app_name) }
-        val remainingText = DistanceFormatter.formatCompactDistance(remainingDistanceMeters)
+        val remainingText = DistanceFormatter.formatCompactDistance(context, remainingDistanceMeters)
         return context.getString(
             R.string.share_live_eta_template,
             safeTitle,

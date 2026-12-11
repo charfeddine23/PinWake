@@ -13,6 +13,15 @@ object DistanceFormatter {
         }
     }
 
+    fun formatCompactDistance(context: Context, meters: Float): String {
+        val safeMeters = meters.coerceAtLeast(0f)
+        return if (safeMeters >= 1000f) {
+            context.getString(R.string.compact_distance_km, safeMeters / 1000f)
+        } else {
+            context.getString(R.string.compact_distance_m, safeMeters.toInt())
+        }
+    }
+
     fun formatCompactDistance(meters: Float): String {
         return if (meters >= 1000f) {
             String.format(java.util.Locale.US, "%.1f km", meters / 1000f)

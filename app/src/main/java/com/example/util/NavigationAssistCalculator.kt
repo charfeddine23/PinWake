@@ -92,6 +92,22 @@ object NavigationAssistCalculator {
         return dirs[idx]
     }
 
+    fun localizedCardinalFromBearing(context: Context, bearingDegrees: Float): String {
+        val dirRes = intArrayOf(
+            R.string.dir_n,
+            R.string.dir_ne,
+            R.string.dir_e,
+            R.string.dir_se,
+            R.string.dir_s,
+            R.string.dir_sw,
+            R.string.dir_w,
+            R.string.dir_nw
+        )
+        val normalized = ((bearingDegrees % 360f) + 360f) % 360f
+        val idx = (((normalized + 22.5f) / 45f).toInt()) % dirRes.size
+        return context.getString(dirRes[idx])
+    }
+
     fun formatEtaCompact(
         context: Context,
         etaSeconds: Long?,
@@ -126,8 +142,8 @@ object NavigationAssistCalculator {
         distanceMeters: Float,
         bearingDegrees: Float
     ): String {
-        val distStr = DistanceFormatter.formatCompactDistance(distanceMeters)
-        val cardinal = cardinalFromBearing(bearingDegrees)
+        val distStr = DistanceFormatter.formatCompactDistance(context, distanceMeters)
+        val cardinal = localizedCardinalFromBearing(context, bearingDegrees)
         val roundedDeg = (bearingDegrees.roundToInt() % 360 + 360) % 360
         return context.getString(R.string.nav_assist_distance_bearing, distStr, cardinal, roundedDeg)
     }

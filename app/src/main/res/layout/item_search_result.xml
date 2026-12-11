@@ -8,7 +8,6 @@
     android:clickable="true"
     android:focusable="true"
     android:gravity="center_vertical"
-    android:layoutDirection="ltr"
     android:minHeight="58dp"
     android:orientation="horizontal"
     android:paddingHorizontal="14dp"

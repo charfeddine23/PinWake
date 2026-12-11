@@ -6,7 +6,6 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg_midnight"
-    android:layoutDirection="ltr"
     tools:context=".ui.nav.InAppNavigationActivity">
 
     <!-- Full-Screen Minimalist Navigation Map Canvas inside BlurTarget -->
@@ -75,8 +74,8 @@
 
                 <ImageButton
                     android:id="@+id/btnNavBack"
-                    android:layout_width="44dp"
-                    android:layout_height="44dp"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
                     android:layout_marginEnd="8dp"
                     android:background="@drawable/bg_circle_glass_outline"
                     android:contentDescription="@string/cd_nav_back"
@@ -295,13 +294,13 @@
 
             <ImageButton
                 android:id="@+id/btnNavAlertDismiss"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:background="@drawable/bg_luxury_glass_pill"
                 android:contentDescription="@string/notif_action_dismiss"
                 android:minWidth="48dp"
                 android:minHeight="48dp"
-                android:padding="8dp"
+                android:padding="12dp"
                 android:scaleType="centerInside"
                 android:src="@drawable/ic_close"
                 app:tint="@color/text_secondary" />
@@ -312,7 +311,7 @@
     <eightbitlab.com.blurview.BlurView
         android:id="@+id/btnRecenterNav"
         android:layout_width="wrap_content"
-        android:layout_height="44dp"
+        android:layout_height="48dp"
         android:layout_marginStart="14dp"
         android:layout_marginBottom="8dp"
         android:background="@drawable/glass_pill"
@@ -404,6 +403,7 @@
                 android:layout_gravity="center"
                 android:textAppearance="@style/TextAppearance.PinWake.Mono"
                 android:textColor="#181B2C"
+                android:textDirection="ltr"
                 android:textSize="14sp"
                 android:textStyle="bold"
                 tools:text="80" />
@@ -446,7 +446,7 @@
         <eightbitlab.com.blurview.BlurView
             android:id="@+id/btnNavOverview"
             android:layout_width="wrap_content"
-            android:layout_height="44dp"
+            android:layout_height="48dp"
             android:layout_marginTop="8dp"
             android:background="@drawable/glass_pill"
             android:clickable="true"
@@ -485,7 +485,7 @@
         <eightbitlab.com.blurview.BlurView
             android:id="@+id/btnToggleProfile"
             android:layout_width="wrap_content"
-            android:layout_height="44dp"
+            android:layout_height="48dp"
             android:layout_marginTop="8dp"
             android:background="@drawable/glass_pill"
             android:clickable="true"
@@ -597,7 +597,7 @@
                 <LinearLayout
                     android:id="@+id/btnNavWakeAlarmToggle"
                     android:layout_width="wrap_content"
-                    android:layout_height="34dp"
+                    android:layout_height="48dp"
                     android:layout_marginEnd="6dp"
                     android:background="@drawable/bg_circle_glass_outline"
                     android:clickable="true"
@@ -728,6 +728,7 @@
                             android:maxLines="1"
                             android:textAppearance="@style/TextAppearance.PinWake.Mono"
                             android:textColor="#BFD5FF"
+                            android:textDirection="ltr"
                             android:textSize="11sp"
                             android:textStyle="bold"
                             tools:text="16:03" />

@@ -41,8 +41,15 @@ class NavigationRouteCache(context: Context) {
         )
         runCatching {
             val json = listAdapter.toJson(bundle)
-            prefs.edit()
-                .putString(key, json)
+            val editor = prefs.edit()
+            val allEntries = prefs.all
+            val routeKeys = allEntries.keys.filter { it != KEY_LAST_KEY && it != key }
+            if (routeKeys.size >= MAX_CACHED_ROUTES) {
+                routeKeys.take(routeKeys.size - MAX_CACHED_ROUTES + 1).forEach { oldKey ->
+                    editor.remove(oldKey)
+                }
+            }
+            editor.putString(key, json)
                 .putString(KEY_LAST_KEY, key)
                 .apply()
         }
@@ -64,11 +71,12 @@ class NavigationRouteCache(context: Context) {
     companion object {
         private const val PREFS_NAME = "pin_wake_route_cache"
         private const val KEY_LAST_KEY = "last_route_key"
-        private const val DEFAULT_MAX_AGE_MS = 7L * 24L * 60L * 60L * 1000L
+        private const val MAX_CACHED_ROUTES = 25
+        private const val DEFAULT_MAX_AGE_MS = 24L * 60L * 60L * 1000L
 
         fun buildCacheKey(points: List<NavPoint>, profile: TravelProfile): String {
             val coordsKey = points.joinToString(";") { pt ->
-                String.format(Locale.US, "%.3f,%.3f", pt.latitude, pt.longitude)
+                String.format(Locale.US, "%.4f,%.4f", pt.latitude, pt.longitude)
             }
             return "${profile.osrmProfile}:$coordsKey"
         }

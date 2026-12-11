@@ -5,7 +5,6 @@
     android:id="@+id/smartRadiusRoot"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layoutDirection="ltr"
     android:orientation="vertical">
 
     <!-- Header Row: Label + Stepper (- / Value Pill / +) -->
@@ -27,13 +26,13 @@
 
         <ImageButton
             android:id="@+id/btnRadiusDecrease"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:background="@drawable/bg_luxury_glass_pill"
             android:contentDescription="@string/cd_radius_decrease"
             android:minWidth="48dp"
             android:minHeight="48dp"
-            android:padding="10dp"
+            android:padding="13dp"
             android:scaleType="centerInside"
             android:src="@drawable/ic_back_arrow"
             app:tint="@color/text_primary" />
@@ -41,7 +40,7 @@
         <TextView
             android:id="@+id/tvSmartRadiusValue"
             android:layout_width="wrap_content"
-            android:layout_height="38dp"
+            android:layout_height="48dp"
             android:layout_marginHorizontal="8dp"
             android:background="@drawable/bg_badge_cyan"
             android:clickable="true"
@@ -58,13 +57,13 @@
 
         <ImageButton
             android:id="@+id/btnRadiusIncrease"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:background="@drawable/bg_luxury_glass_pill"
             android:contentDescription="@string/cd_radius_increase"
             android:minWidth="48dp"
             android:minHeight="48dp"
-            android:padding="10dp"
+            android:padding="13dp"
             android:scaleType="centerInside"
             android:src="@drawable/ic_chevron_right"
             app:tint="@color/text_primary" />
@@ -86,7 +85,7 @@
             <TextView
                 android:id="@+id/chipRadius50"
                 android:layout_width="wrap_content"
-                android:layout_height="36dp"
+                android:layout_height="48dp"
                 android:background="@drawable/bg_luxury_glass_pill"
                 android:clickable="true"
                 android:focusable="true"
@@ -102,7 +101,7 @@
             <TextView
                 android:id="@+id/chipRadius150"
                 android:layout_width="wrap_content"
-                android:layout_height="36dp"
+                android:layout_height="48dp"
                 android:layout_marginStart="8dp"
                 android:background="@drawable/bg_luxury_glass_pill"
                 android:clickable="true"
@@ -119,7 +118,7 @@
             <TextView
                 android:id="@+id/chipRadius300"
                 android:layout_width="wrap_content"
-                android:layout_height="36dp"
+                android:layout_height="48dp"
                 android:layout_marginStart="8dp"
                 android:background="@drawable/bg_luxury_glass_pill"
                 android:clickable="true"
@@ -136,7 +135,7 @@
             <TextView
                 android:id="@+id/chipRadius500"
                 android:layout_width="wrap_content"
-                android:layout_height="36dp"
+                android:layout_height="48dp"
                 android:layout_marginStart="8dp"
                 android:background="@drawable/bg_luxury_glass_pill"
                 android:clickable="true"
@@ -153,7 +152,7 @@
             <TextView
                 android:id="@+id/chipRadius1000"
                 android:layout_width="wrap_content"
-                android:layout_height="36dp"
+                android:layout_height="48dp"
                 android:layout_marginStart="8dp"
                 android:background="@drawable/bg_luxury_glass_pill"
                 android:clickable="true"
@@ -170,7 +169,7 @@
             <TextView
                 android:id="@+id/chipRadius2000"
                 android:layout_width="wrap_content"
-                android:layout_height="36dp"
+                android:layout_height="48dp"
                 android:layout_marginStart="8dp"
                 android:background="@drawable/bg_luxury_glass_pill"
                 android:clickable="true"

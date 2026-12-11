@@ -56,10 +56,29 @@ class AlarmActionReceiver : BroadcastReceiver() {
             ACTION_DISMISS_ALARM -> {
                 AlarmVibrationHelper.cancelVibration(context)
                 val alarmId = intent.getLongExtra(PinWakeService.EXTRA_ALARM_ID, -1L)
+                val nm = context.getSystemService(NotificationManager::class.java)
+                nm?.cancel(PinWakeService.NOTIFICATION_ALARM_ID)
+                if (alarmId > 0L) {
+                    nm?.cancel(PinWakeService.alarmNotificationIdFor(alarmId))
+                    nm?.cancel(PinWakeService.preAlertNotificationIdFor(alarmId))
+                }
                 context.sendBroadcast(
                     Intent(PinWakeService.ACTION_FINISH_RINGING_UI).setPackage(context.packageName)
                 )
-                PinWakeService.dismissAlarm(context, alarmId)
+                if (PermissionHelper.hasTrackingLocation(context)) {
+                    PinWakeService.dismissAlarm(context, alarmId)
+                } else if (alarmId > 0L && repo != null) {
+                    val pendingResult = goAsync()
+                    CoroutineScope(Dispatchers.IO).launch {
+                        try {
+                            repo.getAlarmById(alarmId)?.let { alarm ->
+                                repo.recordTripOutcome(alarm, TripOutcome.ARRIVED)
+                            }
+                        } finally {
+                            pendingResult.finish()
+                        }
+                    }
+                }
             }
             ACTION_SNOOZE_500M -> {
                 AlarmVibrationHelper.cancelVibration(context)

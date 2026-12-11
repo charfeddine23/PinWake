@@ -559,4 +559,24 @@
     <string name="nav_wake_disarmed_toast">تم إيقاف منبه الوصول</string>
     <string name="nav_stop_waypoint_chip">عبر: %1$s</string>
     <string name="nav_via_stop_format">عبر %1$s ← %2$s</string>
+
+    <!-- الوحدات والاتجاهات بالعربية -->
+    <string name="compact_distance_m">%1$d م</string>
+    <string name="compact_distance_km">%1$.1f كم</string>
+    <string name="dir_n">شمال</string>
+    <string name="dir_ne">شمال شرق</string>
+    <string name="dir_e">شرق</string>
+    <string name="dir_se">جنوب شرق</string>
+    <string name="dir_s">جنوب</string>
+    <string name="dir_sw">جنوب غرب</string>
+    <string name="dir_w">غرب</string>
+    <string name="dir_nw">شمال غرب</string>
+
+    <!-- تأكيد الإجراءات الحساسة -->
+    <string name="dialog_clear_history_title">مسح سجل الرحلات؟</string>
+    <string name="dialog_clear_history_message">سيؤدي هذا إلى حذف جميع سجلات الوصول والرحلات المسجلة نهائياً.</string>
+    <string name="action_confirm_clear">مسح الكل</string>
+    <string name="dialog_disarm_all_title">إيقاف كل المنبهات النشطة؟</string>
+    <string name="dialog_disarm_all_message">سيؤدي هذا إلى إيقاف جميع منبهات المواقع النشطة وإيقاف التتبع في الخلفية.</string>
+    <string name="action_disarm_all">إيقاف الكل</string>
 </resources>
