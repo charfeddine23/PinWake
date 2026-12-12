@@ -2,23 +2,12 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
-            <gradient
-                android:angle="0"
-                android:endColor="@color/hero_violet_end"
-                android:startColor="@color/hero_violet_start"
-                android:type="linear" />
-            <corners
-                android:bottomLeftRadius="24dp"
-                android:bottomRightRadius="24dp" />
+            <solid android:color="@color/uber_divider" />
         </shape>
     </item>
-    <item
-        android:bottom="10dp"
-        android:left="190dp"
-        android:right="-40dp"
-        android:top="-50dp">
-        <shape android:shape="oval">
-            <solid android:color="@color/hero_violet_wave" />
+    <item android:bottom="1dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/bg_surface_deep" />
         </shape>
     </item>
 </layer-list>

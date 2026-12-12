@@ -41,18 +41,18 @@
         </androidx.constraintlayout.widget.ConstraintLayout>
     </eightbitlab.com.blurview.BlurTarget>
 
-    <!-- Top Alert Status Pill -->
+    <!-- Top Arrival Status Pill -->
     <TextView
         android:id="@+id/tvRingingBadge"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="24dp"
-        android:background="@drawable/bg_badge_rose"
+        android:background="@drawable/bg_badge_emerald"
         android:paddingHorizontal="18dp"
         android:paddingVertical="8dp"
         android:text="@string/alarm_ringing_badge"
         android:textAppearance="@style/TextAppearance.PinWake.Mono"
-        android:textColor="@color/accent_rose"
+        android:textColor="@color/uber_green"
         android:textSize="12sp"
         android:textStyle="bold"
         app:layout_constraintEnd_toEndOf="parent"
@@ -88,7 +88,7 @@
                 android:layout_gravity="center"
                 android:contentDescription="@string/cd_alarm_icon"
                 android:src="@drawable/ic_alarm_bell"
-                app:tint="@color/accent_cyan_glow" />
+                app:tint="@color/uber_green" />
         </FrameLayout>
     </FrameLayout>
 
@@ -202,7 +202,7 @@
                     android:layout_height="16dp"
                     android:importantForAccessibility="no"
                     android:src="@drawable/ic_snooze"
-                    app:tint="@color/accent_amber" />
+                    app:tint="@color/white" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -211,7 +211,7 @@
                     android:letterSpacing="0.08"
                     android:text="@string/alarm_snooze_label"
                     android:textAppearance="@style/TextAppearance.PinWake.Mono"
-                    android:textColor="@color/accent_amber"
+                    android:textColor="@color/text_secondary"
                     android:textSize="10sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -233,7 +233,7 @@
                     android:maxLines="1"
                     android:text="@string/alarm_snooze_200m"
                     android:textAppearance="@style/TextAppearance.PinWake.Mono"
-                    android:textColor="@color/text_primary"
+                    android:textColor="@color/white"
                     android:textSize="15sp"
                     android:textStyle="bold" />
 
@@ -250,7 +250,7 @@
                     android:maxLines="1"
                     android:text="@string/alarm_snooze_500m_short"
                     android:textAppearance="@style/TextAppearance.PinWake.Mono"
-                    android:textColor="@color/accent_amber"
+                    android:textColor="@color/uber_green"
                     android:textSize="16sp"
                     android:textStyle="bold" />
 

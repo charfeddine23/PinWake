@@ -3,15 +3,11 @@
     android:color="@color/ripple_glass_rose">
     <item>
         <shape android:shape="rectangle">
-            <gradient
-                android:angle="135"
-                android:endColor="@color/glass_pill_rose_end"
-                android:startColor="@color/glass_pill_rose_start"
-                android:type="linear" />
+            <solid android:color="@color/uber_red_tint" />
             <corners android:radius="999dp" />
             <stroke
                 android:width="1dp"
-                android:color="@color/glass_pill_rose_stroke" />
+                android:color="@color/uber_red" />
         </shape>
     </item>
 </ripple>

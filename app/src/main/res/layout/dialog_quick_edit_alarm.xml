@@ -49,7 +49,7 @@
                 android:minHeight="48dp"
                 android:paddingHorizontal="12dp"
                 android:text="@string/quick_edit_move_on_map"
-                android:textColor="@color/accent_cyan_glow"
+                android:textColor="@color/uber_blue"
                 android:textSize="12sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -71,13 +71,13 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:hint="@string/quick_assign_name_hint"
-            app:boxBackgroundColor="@color/bg_surface_input"
-            app:boxCornerRadiusBottomEnd="16dp"
-            app:boxCornerRadiusBottomStart="16dp"
-            app:boxCornerRadiusTopEnd="16dp"
-            app:boxCornerRadiusTopStart="16dp"
-            app:boxStrokeColor="@color/glass_stroke_bright"
-            app:hintTextColor="@color/accent_cyan_glow">
+            app:boxBackgroundColor="@color/uber_tile_bg"
+            app:boxCornerRadiusBottomEnd="12dp"
+            app:boxCornerRadiusBottomStart="12dp"
+            app:boxCornerRadiusTopEnd="12dp"
+            app:boxCornerRadiusTopStart="12dp"
+            app:boxStrokeColor="@color/uber_cta_bg"
+            app:hintTextColor="@color/text_secondary">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/etQuickEditName"
@@ -182,7 +182,7 @@
                     android:layout_height="16dp"
                     android:importantForAccessibility="no"
                     android:src="@drawable/ic_music_note"
-                    app:tint="@color/accent_cyan_glow" />
+                    app:tint="@color/uber_blue" />
 
                 <TextView
                     android:id="@+id/tvQuickEditRingtone"
@@ -220,7 +220,7 @@
                     android:layout_height="16dp"
                     android:importantForAccessibility="no"
                     android:src="@drawable/ic_vibration"
-                    app:tint="@color/accent_cyan_glow" />
+                    app:tint="@color/uber_blue" />
 
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/switchQuickEditVibrate"
@@ -258,7 +258,7 @@
                     android:layout_height="16dp"
                     android:importantForAccessibility="no"
                     android:src="@drawable/ic_my_location"
-                    app:tint="@color/accent_emerald" />
+                    app:tint="@color/uber_green" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -283,7 +283,7 @@
                 android:focusable="true"
                 android:gravity="center"
                 android:text="@string/quick_edit_save"
-                android:textColor="@color/text_on_accent"
+                android:textColor="@color/uber_cta_ink"
                 android:textSize="14sp"
                 android:textStyle="bold" />
         </LinearLayout>

@@ -136,43 +136,43 @@ object MapStyleHelper {
     }
 
     private fun applyGoogleDarkPalette(style: Style) {
-        // Midnight Indigo-Navy canvas matching reference design (#232748 base)
+        // Uber Night Obsidian canvas (#111317 base)
         style.getLayerAs<RasterLayer>("natural_earth")?.setProperties(
             PropertyFactory.visibility(Property.NONE)
         )
 
         style.getLayerAs<BackgroundLayer>("background")?.setProperties(
-            PropertyFactory.backgroundColor("#232748")
+            PropertyFactory.backgroundColor("#111317")
         )
 
-        // Urban land & subtle indigo-slate city blocks (#282D52)
-        setFillColor(style, "landuse_residential", "#282D52", opacity = 0.85f)
-        setFillColor(style, "landcover_sand", "#252A4E")
-        setFillColor(style, "aeroway_fill", "#272C50")
-        setFillColor(style, "landuse_hospital", "#2B3058")
-        setFillColor(style, "landuse_school", "#292E55")
-        setFillColor(style, "landuse_cemetery", "#22294D")
-        setFillColor(style, "landuse_track", "#2A3056")
+        // Urban land & subtle obsidian city blocks (#161920)
+        setFillColor(style, "landuse_residential", "#161920", opacity = 0.85f)
+        setFillColor(style, "landcover_sand", "#181B22")
+        setFillColor(style, "aeroway_fill", "#171A21")
+        setFillColor(style, "landuse_hospital", "#1C1A1D")
+        setFillColor(style, "landuse_school", "#181B23")
+        setFillColor(style, "landuse_cemetery", "#141D18")
+        setFillColor(style, "landuse_track", "#181C24")
 
-        // Deep sapphire indigo water bodies (#191D3A)
-        setFillColor(style, "water", "#191D3A")
-        setFillColor(style, "landcover_ice", "#202549")
-        setLineColor(style, "waterway_river", "#1E2346")
-        setLineColor(style, "waterway_other", "#1D2244")
-        setLineColor(style, "waterway_tunnel", "#1A1E3D")
+        // Deep midnight slate water bodies (#0B1726)
+        setFillColor(style, "water", "#0B1726")
+        setFillColor(style, "landcover_ice", "#142030")
+        setLineColor(style, "waterway_river", "#122338")
+        setLineColor(style, "waterway_other", "#112034")
+        setLineColor(style, "waterway_tunnel", "#0E1B2B")
 
-        // Muted dark indigo parks (#21284B)
-        setFillColor(style, "park", "#21284B")
-        setFillColor(style, "landcover_wood", "#1F2647")
-        setFillColor(style, "landcover_grass", "#232A4E")
-        setFillColor(style, "landuse_pitch", "#242C52")
-        setLineColor(style, "park_outline", "#2C345E")
+        // Muted dark emerald-charcoal parks (#132119)
+        setFillColor(style, "park", "#132119")
+        setFillColor(style, "landcover_wood", "#111E17")
+        setFillColor(style, "landcover_grass", "#15241C")
+        setFillColor(style, "landuse_pitch", "#16261E")
+        setLineColor(style, "park_outline", "#1E3227")
 
         // Airport runways
-        setLineColor(style, "aeroway_runway", "#323862")
-        setLineColor(style, "aeroway_taxiway", "#2D335B")
+        setLineColor(style, "aeroway_runway", "#262B36")
+        setLineColor(style, "aeroway_taxiway", "#20242E")
 
-        // Highways & Main Arteries (clean matte slate-indigo without harsh orange casings)
+        // Highways & Main Arteries (#2F3542 with #1D212A casings)
         val highwayFills = listOf(
             "road_motorway", "bridge_motorway", "tunnel_motorway",
             "road_trunk_primary", "bridge_trunk_primary", "tunnel_trunk_primary",
@@ -180,7 +180,7 @@ object MapStyleHelper {
         )
         highwayFills.forEach { id ->
             val opacity = if (id.startsWith("tunnel_")) 0.70f else 1.0f
-            setLineColor(style, id, "#343B68", opacity = opacity)
+            setLineColor(style, id, "#2F3542", opacity = opacity)
         }
 
         val majorHighwayCasings = listOf(
@@ -188,7 +188,7 @@ object MapStyleHelper {
             "road_trunk_primary_casing", "bridge_trunk_primary_casing", "tunnel_trunk_primary_casing"
         )
         majorHighwayCasings.forEach { id ->
-            setLineColor(style, id, "#202546", opacity = 0.85f)
+            setLineColor(style, id, "#1D212A", opacity = 0.85f)
         }
 
         val linkCasings = listOf(
@@ -196,10 +196,10 @@ object MapStyleHelper {
             "road_link_casing", "bridge_link_casing", "tunnel_link_casing"
         )
         linkCasings.forEach { id ->
-            setLineColor(style, id, "#222749", opacity = 0.80f)
+            setLineColor(style, id, "#1A1E26", opacity = 0.80f)
         }
 
-        // Secondary & Local Roads (#2E345C with #1D2142 casings)
+        // Secondary & Local Roads (#252A34 with #171A21 casings)
         val secondaryFills = listOf(
             "road_secondary_tertiary", "bridge_secondary_tertiary", "tunnel_secondary_tertiary",
             "road_minor", "bridge_street", "tunnel_minor",
@@ -208,7 +208,7 @@ object MapStyleHelper {
         )
         secondaryFills.forEach { id ->
             val opacity = if (id.startsWith("tunnel_")) 0.65f else 1.0f
-            setLineColor(style, id, "#2E345C", opacity = opacity)
+            setLineColor(style, id, "#252A34", opacity = opacity)
         }
 
         val secondaryCasings = listOf(
@@ -218,14 +218,14 @@ object MapStyleHelper {
             "bridge_path_pedestrian_casing"
         )
         secondaryCasings.forEach { id ->
-            setLineColor(style, id, "#1D2142", opacity = 0.85f)
+            setLineColor(style, id, "#171A21", opacity = 0.85f)
         }
 
         val pedestrianPaths = listOf(
             "road_path_pedestrian", "bridge_path_pedestrian", "tunnel_path_pedestrian"
         )
         pedestrianPaths.forEach { id ->
-            setLineColor(style, id, "#292E54", opacity = 0.85f)
+            setLineColor(style, id, "#1E222B", opacity = 0.85f)
         }
 
         val railLayers = listOf(
@@ -233,30 +233,30 @@ object MapStyleHelper {
             "road_transit_rail", "bridge_transit_rail", "tunnel_transit_rail"
         )
         railLayers.forEach { id ->
-            setLineColor(style, id, "#363D68", opacity = 0.65f)
+            setLineColor(style, id, "#2A2F3B", opacity = 0.65f)
         }
 
         // Administrative boundaries
         listOf("boundary_2", "boundary_3", "boundary_disputed").forEach { id ->
-            setLineColor(style, id, "#424A7A", opacity = 0.55f)
+            setLineColor(style, id, "#383F4E", opacity = 0.55f)
         }
 
-        // 2D building footprint subtle fill (#1D2140)
-        setFillColor(style, "building", "#1D2140", opacity = 0.90f)
+        // 2D building footprint subtle fill (#1A1E26)
+        setFillColor(style, "building", "#1A1E26", opacity = 0.90f)
 
-        // Subtle high-legibility labels (#D8DEF2 text, #191D39 halo)
+        // Subtle high-legibility labels (#E5E7EB text, #111317 halo)
         style.layers.forEach { layer ->
             if (layer is SymbolLayer && !layer.id.startsWith("pinwake-")) {
                 val textColor = when {
-                    layer.id.startsWith("water") -> "#7DD3FC"
-                    else -> "#D8DEF2"
+                    layer.id.startsWith("water") -> "#7CB3F4"
+                    else -> "#E5E7EB"
                 }
                 val isHighwayName = layer.id.startsWith("highway-name") || layer.id.startsWith("highway_name")
                 if (isHighwayName) {
                     layer.setProperties(
                         PropertyFactory.textColor(textColor),
                         PropertyFactory.textOpacity(0.92f),
-                        PropertyFactory.textHaloColor("#191D39"),
+                        PropertyFactory.textHaloColor("#111317"),
                         PropertyFactory.textHaloWidth(1.8f),
                         PropertyFactory.textHaloBlur(0.4f)
                     )
@@ -264,7 +264,7 @@ object MapStyleHelper {
                     layer.setProperties(
                         PropertyFactory.textColor(textColor),
                         PropertyFactory.textOpacity(0.92f),
-                        PropertyFactory.textHaloColor("#191D39"),
+                        PropertyFactory.textHaloColor("#111317"),
                         PropertyFactory.textHaloWidth(2.0f),
                         PropertyFactory.textHaloBlur(0.3f),
                         PropertyFactory.textPitchAlignment(Property.TEXT_PITCH_ALIGNMENT_VIEWPORT),
@@ -276,41 +276,41 @@ object MapStyleHelper {
     }
 
     private fun applyGoogleLightPalette(style: Style) {
-        // Minimalist airy studio canvas matching our Cobalt & Coral mobility design
+        // Uber Rider crisp neutral grey-white map canvas (#F2F3F5)
         style.getLayerAs<RasterLayer>("natural_earth")?.setProperties(
             PropertyFactory.visibility(Property.NONE)
         )
 
         style.getLayerAs<BackgroundLayer>("background")?.setProperties(
-            PropertyFactory.backgroundColor("#F1F3F8")
+            PropertyFactory.backgroundColor("#F2F3F5")
         )
 
-        setFillColor(style, "landuse_residential", "#ECEFF5", opacity = 0.80f)
-        setFillColor(style, "landcover_sand", "#F5F1E8")
-        setFillColor(style, "aeroway_fill", "#E7EAF2")
-        setFillColor(style, "landuse_hospital", "#FCECF2")
-        setFillColor(style, "landuse_school", "#F1EFFC")
-        setFillColor(style, "landuse_cemetery", "#E0F3E8")
-        setFillColor(style, "landuse_track", "#ECEFF6")
+        setFillColor(style, "landuse_residential", "#EAECEF", opacity = 0.80f)
+        setFillColor(style, "landcover_sand", "#F2EFE8")
+        setFillColor(style, "aeroway_fill", "#E6E8ED")
+        setFillColor(style, "landuse_hospital", "#F9EAEB")
+        setFillColor(style, "landuse_school", "#EEEFF4")
+        setFillColor(style, "landuse_cemetery", "#E1EFE7")
+        setFillColor(style, "landuse_track", "#EAECEF")
 
-        // Soft Studio Sky Water
-        setFillColor(style, "water", "#CFE2FC")
-        setFillColor(style, "landcover_ice", "#ECF4FF")
-        setLineColor(style, "waterway_river", "#BAD5FB")
-        setLineColor(style, "waterway_other", "#C5DCFC")
-        setLineColor(style, "waterway_tunnel", "#D7E8FD")
+        // Crisp sky-blue water bodies
+        setFillColor(style, "water", "#C2DCFC")
+        setFillColor(style, "landcover_ice", "#EAF3FE")
+        setLineColor(style, "waterway_river", "#B0D1FB")
+        setLineColor(style, "waterway_other", "#BCD9FC")
+        setLineColor(style, "waterway_tunnel", "#D3E6FD")
 
-        // Whisper-Soft Mint Parks & Nature
-        setFillColor(style, "park", "#DCF2E6")
-        setFillColor(style, "landcover_wood", "#D2EDE0")
-        setFillColor(style, "landcover_grass", "#E3F5EC")
-        setFillColor(style, "landuse_pitch", "#D8F0E3")
-        setLineColor(style, "park_outline", "#BBE2CE")
+        // Subtle mint parks
+        setFillColor(style, "park", "#DDF2E5")
+        setFillColor(style, "landcover_wood", "#D3ECDD")
+        setFillColor(style, "landcover_grass", "#E4F5EB")
+        setFillColor(style, "landuse_pitch", "#D8EFE2")
+        setLineColor(style, "park_outline", "#BBE0CB")
 
-        setLineColor(style, "aeroway_runway", "#D8DDE8")
-        setLineColor(style, "aeroway_taxiway", "#E4E8F0")
+        setLineColor(style, "aeroway_runway", "#D4D7DF")
+        setLineColor(style, "aeroway_taxiway", "#E2E5EC")
 
-        // Crisp White Motorways & Trunk Roads with delicate cool-slate casings so Cobalt routes pop
+        // Crisp Pure White Motorways & Streets with neutral casings so Uber Blue routes pop
         listOf(
             "road_motorway", "bridge_motorway", "tunnel_motorway",
             "road_motorway_link", "bridge_motorway_link", "tunnel_motorway_link"
@@ -323,7 +323,7 @@ object MapStyleHelper {
             "road_motorway_casing", "bridge_motorway_casing", "tunnel_motorway_casing",
             "road_motorway_link_casing", "bridge_motorway_link_casing", "tunnel_motorway_link_casing"
         ).forEach { id ->
-            setLineColor(style, id, "#D3DAE8", opacity = 0.96f)
+            setLineColor(style, id, "#D6DBE3", opacity = 0.96f)
         }
 
         listOf(
@@ -336,10 +336,9 @@ object MapStyleHelper {
         listOf(
             "road_trunk_primary_casing", "bridge_trunk_primary_casing", "tunnel_trunk_primary_casing"
         ).forEach { id ->
-            setLineColor(style, id, "#DAE0EC", opacity = 0.94f)
+            setLineColor(style, id, "#DCE0E7", opacity = 0.94f)
         }
 
-        // Crisp White Local & Secondary Streets
         listOf(
             "road_secondary_tertiary", "bridge_secondary_tertiary", "tunnel_secondary_tertiary",
             "road_minor", "bridge_street", "tunnel_minor",
@@ -354,7 +353,7 @@ object MapStyleHelper {
             "road_secondary_tertiary_casing", "bridge_secondary_tertiary_casing", "tunnel_secondary_tertiary_casing",
             "road_link_casing", "bridge_link_casing", "tunnel_link_casing"
         ).forEach { id ->
-            setLineColor(style, id, "#E0E5EF", opacity = 1.0f)
+            setLineColor(style, id, "#E0E4EB", opacity = 1.0f)
         }
 
         listOf(
@@ -362,35 +361,35 @@ object MapStyleHelper {
             "road_service_track_casing", "bridge_service_track_casing", "tunnel_service_track_casing",
             "bridge_path_pedestrian_casing"
         ).forEach { id ->
-            setLineColor(style, id, "#E6EAF2", opacity = 1.0f)
+            setLineColor(style, id, "#E6E9EF", opacity = 1.0f)
         }
 
         listOf("road_path_pedestrian", "bridge_path_pedestrian", "tunnel_path_pedestrian").forEach { id ->
-            setLineColor(style, id, "#F7F8FC", opacity = 0.95f)
+            setLineColor(style, id, "#F7F8FA", opacity = 0.95f)
         }
 
         listOf(
             "road_major_rail", "bridge_major_rail", "tunnel_major_rail",
             "road_transit_rail", "bridge_transit_rail", "tunnel_transit_rail"
         ).forEach { id ->
-            setLineColor(style, id, "#CFD6E4", opacity = 0.78f)
+            setLineColor(style, id, "#CED4DF", opacity = 0.78f)
         }
 
         listOf("boundary_2", "boundary_3", "boundary_disputed").forEach { id ->
-            setLineColor(style, id, "#B5BED2", opacity = 0.65f)
+            setLineColor(style, id, "#B8BFC9", opacity = 0.65f)
         }
 
-        setFillColor(style, "building", "#E6E9F2", opacity = 0.88f)
+        setFillColor(style, "building", "#E5E8EE", opacity = 0.90f)
 
         style.layers.forEach { layer ->
             if (layer is SymbolLayer && !layer.id.startsWith("pinwake-")) {
                 val isHighwayName = layer.id.startsWith("highway-name") || layer.id.startsWith("highway_name")
                 val textColor = when {
-                    layer.id.startsWith("water") -> "#256BFF"
-                    layer.id.contains("park") -> "#158056"
-                    isHighwayName -> "#56617C"
-                    layer.id.startsWith("place") || layer.id.startsWith("label_city") -> "#1B2238"
-                    else -> "#5E6782"
+                    layer.id.startsWith("water") -> "#276EF1"
+                    layer.id.contains("park") -> "#05944F"
+                    isHighwayName -> "#545454"
+                    layer.id.startsWith("place") || layer.id.startsWith("label_city") -> "#1F2937"
+                    else -> "#545454"
                 }
                 if (isHighwayName) {
                     layer.setProperties(
@@ -423,8 +422,8 @@ object MapStyleHelper {
 
         if (style.getSource(SOURCE_OPENMAPTILES) == null) return
 
-        val extrusionColor = if (isDark) "#2D335B" else "#DADCE0"
-        val extrusionOpacity = if (isDark) 0.58f else 0.72f
+        val extrusionColor = if (isDark) "#222732" else "#E3E6EC"
+        val extrusionOpacity = if (isDark) 0.60f else 0.72f
         val firstSymbolLayerId = style.layers.firstOrNull { it is SymbolLayer }?.id
 
         val existing = style.getLayerAs<FillExtrusionLayer>(BUILDINGS_3D_LAYER_ID)
@@ -493,8 +492,8 @@ object MapStyleHelper {
         features: FeatureCollection,
         isDark: Boolean = true
     ) {
-        val fillColorHex = if (isDark) "#FFC629" else "#EAB308"
-        val lineColorHex = if (isDark) "#FFD659" else "#CA8A04"
+        val fillColorHex = if (isDark) "#4A88F5" else "#276EF1"
+        val lineColorHex = if (isDark) "#6BA0F8" else "#1E54B7"
 
         val existingSource = style.getSourceAs<GeoJsonSource>(sourceId)
         if (existingSource == null) {
@@ -560,7 +559,7 @@ object MapStyleHelper {
         isDark: Boolean = true
     ) {
         if (!style.isFullyLoaded) return
-        val routeColorHex = if (isDark) "#38BDF8" else "#0284C7"
+        val routeColorHex = if (isDark) "#4A88F5" else "#276EF1"
 
         val hasValidRoute = visible &&
             fromLat != null &&
@@ -645,8 +644,8 @@ object MapStyleHelper {
         isDark: Boolean = true
     ) {
         if (!style.isFullyLoaded) return
-        val casingColorHex = if (isDark) "#0C4A6E" else "#075985"
-        val lineColorHex = if (isDark) "#38BDF8" else "#0284C7"
+        val casingColorHex = if (isDark) "#1646A6" else "#1E40AF"
+        val lineColorHex = if (isDark) "#4A88F5" else "#276EF1"
 
         val hasValidRoute = visible && points.size >= 2
         val collection = if (hasValidRoute) {
@@ -798,11 +797,11 @@ object MapStyleHelper {
 
         val categoryHaloColorExpr = Expression.match(
             Expression.get("category"),
-            Expression.color(Color.parseColor("#FFC629")),
-            Expression.stop("HOME", Expression.color(Color.parseColor("#FF5C8D"))),
-            Expression.stop("WORK", Expression.color(Color.parseColor("#5CE1E6"))),
-            Expression.stop("STATION", Expression.color(Color.parseColor("#FFC629"))),
-            Expression.stop("CUSTOM", Expression.color(Color.parseColor("#2EE59D")))
+            Expression.color(Color.parseColor("#E11900")),
+            Expression.stop("HOME", Expression.color(Color.parseColor("#05944F"))),
+            Expression.stop("WORK", Expression.color(Color.parseColor("#276EF1"))),
+            Expression.stop("STATION", Expression.color(Color.parseColor("#000000"))),
+            Expression.stop("CUSTOM", Expression.color(Color.parseColor("#05944F")))
         )
         val haloRadiusExpr = Expression.match(
             Expression.get("activeState"),
@@ -863,8 +862,8 @@ object MapStyleHelper {
 
         // 2. Text-only SymbolLayer above the circular pin marker
         val labelLayerId = "$symbolLayerId-labels"
-        val textColor = if (isDark) "#E4E8FA" else "#181B2C"
-        val haloColor = if (isDark) "#1D2140" else "#FFFFFF"
+        val textColor = if (isDark) "#FFFFFF" else "#000000"
+        val haloColor = if (isDark) "#111317" else "#FFFFFF"
         val styleFontStack = resolveStyleFontStack(style)
         val existingLabelLayer = style.getLayerAs<SymbolLayer>(labelLayerId)
         if (existingLabelLayer == null) {
@@ -927,17 +926,17 @@ object MapStyleHelper {
     }
 
     private fun registerFavoriteMarkerImages(context: Context, style: Style) {
-        val indigoInk = Color.parseColor("#232748")
+        val uberInk = Color.parseColor("#000000")
         val specs = listOf(
-            Triple(MARKER_IMAGE_HOME, R.drawable.ic_home, Color.parseColor("#FF5C8D")),
-            Triple(MARKER_IMAGE_WORK, R.drawable.ic_work, Color.parseColor("#5CE1E6")),
-            Triple(MARKER_IMAGE_STATION, R.drawable.ic_train, Color.parseColor("#FFC629")),
-            Triple(MARKER_IMAGE_CUSTOM, R.drawable.ic_star, Color.parseColor("#2EE59D")),
-            Triple(MARKER_IMAGE_ALARM, R.drawable.ic_pin_wake, indigoInk)
+            Triple(MARKER_IMAGE_HOME, R.drawable.ic_home, Color.parseColor("#05944F")),
+            Triple(MARKER_IMAGE_WORK, R.drawable.ic_work, Color.parseColor("#276EF1")),
+            Triple(MARKER_IMAGE_STATION, R.drawable.ic_train, uberInk),
+            Triple(MARKER_IMAGE_CUSTOM, R.drawable.ic_star, Color.parseColor("#05944F")),
+            Triple(MARKER_IMAGE_ALARM, R.drawable.ic_pin_wake, Color.parseColor("#E11900"))
         )
         specs.forEach { (id, drawableRes, ringAccentColor) ->
             if (style.getImage(id) == null) {
-                style.addImage(id, buildMarkerBitmap(context, drawableRes, indigoInk, ringAccentColor))
+                style.addImage(id, buildMarkerBitmap(context, drawableRes, uberInk, ringAccentColor))
             }
         }
     }
@@ -1210,8 +1209,8 @@ object MapStyleHelper {
         }
 
         val labelLayerId = "$symbolLayerId-labels"
-        val textColor = if (isDark) "#F8FAFC" else "#181B2C"
-        val haloColor = if (isDark) "#191D3A" else "#FFFFFF"
+        val textColor = if (isDark) "#FFFFFF" else "#000000"
+        val haloColor = if (isDark) "#111317" else "#FFFFFF"
         val fontStack = resolveStyleFontStack(style)
         val existingLabel = style.getLayerAs<SymbolLayer>(labelLayerId)
         if (existingLabel != null) {
@@ -1341,6 +1340,66 @@ object MapStyleHelper {
         }
     }
 
+    /**
+     * Frames the nearest POIs around `(centerLat, centerLon)` without letting faraway points zoom
+     * the map across whole cities/countries. When [preserveCenter] is true, mirrors nearest offsets
+     * symmetrically so the map stays centered on the user's searched pin.
+     */
+    fun fitCameraToPoiCluster(
+        map: MapLibreMap,
+        centerLat: Double,
+        centerLon: Double,
+        pois: List<NominatimPlaceDto>,
+        preserveCenter: Boolean = false,
+        paddingLeft: Int = 88,
+        paddingTop: Int = 220,
+        paddingRight: Int = 88,
+        paddingBottom: Int = 280,
+        animate: Boolean = true
+    ) {
+        if (pois.isEmpty()) return
+        val nearest = pois
+            .sortedBy {
+                it.distanceMeters ?: SearchPoiEngine.haversineMeters(
+                    centerLat,
+                    centerLon,
+                    it.latitudeDouble(),
+                    it.longitudeDouble()
+                )
+            }
+        val localSubset = nearest.filter {
+            val d = it.distanceMeters ?: SearchPoiEngine.haversineMeters(
+                centerLat,
+                centerLon,
+                it.latitudeDouble(),
+                it.longitudeDouble()
+            )
+            d <= 4_500f
+        }.take(6).ifEmpty { nearest.take(3) }
+
+        val framePoints = ArrayList<NavPoint>(localSubset.size * 2 + 1)
+        framePoints.add(NavPoint(centerLat, centerLon))
+        localSubset.forEach { poi ->
+            val pLat = poi.latitudeDouble()
+            val pLon = poi.longitudeDouble()
+            framePoints.add(NavPoint(pLat, pLon))
+            if (preserveCenter) {
+                val mirrorLat = (2.0 * centerLat - pLat).coerceIn(-85.0, 85.0)
+                val mirrorLon = (2.0 * centerLon - pLon).coerceIn(-180.0, 180.0)
+                framePoints.add(NavPoint(mirrorLat, mirrorLon))
+            }
+        }
+        fitCameraToPoints(
+            map = map,
+            points = framePoints,
+            paddingLeft = paddingLeft,
+            paddingTop = paddingTop,
+            paddingRight = paddingRight,
+            paddingBottom = paddingBottom,
+            animate = animate
+        )
+    }
+
     data class RouteEtaBubble(
         val routeIndex: Int,
         val point: Point,
@@ -1429,8 +1488,8 @@ object MapStyleHelper {
         val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = when {
                 isSelected -> Color.WHITE
-                isDark -> Color.parseColor("#E2E8F0")
-                else -> Color.parseColor("#1E293B")
+                isDark -> Color.WHITE
+                else -> Color.BLACK
             }
             textSize = 11.5f * density
             typeface = android.graphics.Typeface.DEFAULT_BOLD
@@ -1452,7 +1511,7 @@ object MapStyleHelper {
         val radius = pillH / 2f
 
         val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.argb(85, 10, 14, 32)
+            color = Color.argb(85, 0, 0, 0)
             style = Paint.Style.FILL
         }
         canvas.drawRoundRect(
@@ -1463,14 +1522,14 @@ object MapStyleHelper {
         )
 
         val fillColor = when {
-            isSelected -> Color.parseColor("#0284C7")
-            isDark -> Color.parseColor("#2E3658")
+            isSelected -> Color.parseColor(if (isDark) "#4A88F5" else "#276EF1")
+            isDark -> Color.parseColor("#1F1F1F")
             else -> Color.WHITE
         }
         val strokeColor = when {
-            isSelected -> Color.parseColor("#7DD3FC")
-            isDark -> Color.parseColor("#64748B")
-            else -> Color.parseColor("#94A3B8")
+            isSelected -> Color.WHITE
+            isDark -> Color.parseColor("#383838")
+            else -> Color.parseColor("#E2E2E2")
         }
 
         val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {

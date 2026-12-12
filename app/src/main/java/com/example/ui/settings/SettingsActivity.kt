@@ -134,10 +134,11 @@ class SettingsActivity : AppCompatActivity() {
         enableEdgeToEdge()
         binding = ActivitySettingsBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        val isDay = !ThemeManager.isNightModeActive(this)
         ThemeManager.applySystemBarIcons(
             this,
-            isLightBackground = false,
-            isLightNavBar = !ThemeManager.isNightModeActive(this)
+            isLightBackground = isDay,
+            isLightNavBar = isDay
         )
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -169,10 +170,11 @@ class SettingsActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        val isDay = !ThemeManager.isNightModeActive(this)
         ThemeManager.applySystemBarIcons(
             this,
-            isLightBackground = false,
-            isLightNavBar = !ThemeManager.isNightModeActive(this)
+            isLightBackground = isDay,
+            isLightNavBar = isDay
         )
         setupLiquidGlassUi()
         refreshPermissionsUi()
@@ -204,8 +206,7 @@ class SettingsActivity : AppCompatActivity() {
     private fun applyInsets() {
         val density = resources.displayMetrics.density
         val baseTopBarPad = binding.settingsTopBar.paddingTop
-        val baseScrollBottom = (104f * density).toInt()
-        val baseDockBottom = (14f * density).toInt()
+        val baseScrollBottom = (88f * density).toInt()
         var currentBottomInset = 0
         var currentTopInset = 0
 
@@ -230,14 +231,7 @@ class SettingsActivity : AppCompatActivity() {
             binding.settingsTopBar.updatePadding(top = baseTopBarPad + sysBars.top)
             binding.scrollSettings.updatePadding(bottom = baseScrollBottom + currentBottomInset)
 
-            binding.root.findViewById<View>(R.id.bottomNavDock)?.let { dock ->
-                val dockParams = dock.layoutParams as? FrameLayout.LayoutParams
-                val targetDockMargin = baseDockBottom + sysBars.bottom
-                if (dockParams != null && dockParams.bottomMargin != targetDockMargin) {
-                    dockParams.bottomMargin = targetDockMargin
-                    dock.layoutParams = dockParams
-                }
-            }
+            BottomNavHelper.applyBottomInset(binding.root, sysBars.bottom)
 
             updateScrollTopClearance()
             insets
@@ -550,10 +544,11 @@ class SettingsActivity : AppCompatActivity() {
         ThemeManager.saveThemeMode(this, mode, syncMapStyle = true)
         syncThemeAndGlassUi()
         syncMapStyleUi()
+        val isDay = !ThemeManager.isNightModeActive(this)
         ThemeManager.applySystemBarIcons(
             this,
-            isLightBackground = false,
-            isLightNavBar = !ThemeManager.isNightModeActive(this)
+            isLightBackground = isDay,
+            isLightNavBar = isDay
         )
     }
 
@@ -651,7 +646,7 @@ class SettingsActivity : AppCompatActivity() {
                 optics.refractionCurve,
                 (optics.dispersion * 100f).roundToInt()
             )
-            binding.tvOpticsSubtitle.setTextColor(ContextCompat.getColor(this, R.color.accent_cyan_glow))
+            binding.tvOpticsSubtitle.setTextColor(ContextCompat.getColor(this, R.color.uber_blue))
         } else {
             binding.tvOpticsSubtitle.setText(R.string.optics_preview_disabled_note)
             binding.tvOpticsSubtitle.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
@@ -834,7 +829,7 @@ class SettingsActivity : AppCompatActivity() {
         binding.progressPermHealth.setIndicatorColor(
             ContextCompat.getColor(
                 this,
-                if (missingCount == 0) R.color.accent_emerald else R.color.accent_amber
+                if (missingCount == 0) R.color.uber_green else R.color.uber_amber
             )
         )
         binding.tvPermHealthSubtitle.setText(
@@ -846,14 +841,14 @@ class SettingsActivity : AppCompatActivity() {
             binding.tvSettingsPermSummaryBadge.setText(R.string.settings_perm_all_ready)
             binding.tvSettingsPermSummaryBadge.setBackgroundResource(R.drawable.bg_badge_emerald)
             binding.tvSettingsPermSummaryBadge.setTextColor(
-                ContextCompat.getColor(this, R.color.accent_emerald)
+                ContextCompat.getColor(this, R.color.uber_green)
             )
         } else {
             binding.tvSettingsPermSummaryBadge.text =
                 getString(R.string.settings_perm_needed, missingCount)
             binding.tvSettingsPermSummaryBadge.setBackgroundResource(R.drawable.bg_badge_amber)
             binding.tvSettingsPermSummaryBadge.setTextColor(
-                ContextCompat.getColor(this, R.color.accent_amber)
+                ContextCompat.getColor(this, R.color.uber_amber_ink)
             )
         }
 
@@ -887,12 +882,12 @@ class SettingsActivity : AppCompatActivity() {
         if (granted) {
             button.setText(R.string.perm_status_granted)
             button.setBackgroundResource(R.drawable.bg_badge_emerald)
-            button.setTextColor(ContextCompat.getColor(this, R.color.accent_emerald))
+            button.setTextColor(ContextCompat.getColor(this, R.color.uber_green))
             button.isEnabled = false
         } else {
             button.setText(R.string.perm_status_grant)
             button.setBackgroundResource(R.drawable.bg_badge_amber)
-            button.setTextColor(ContextCompat.getColor(this, R.color.accent_amber))
+            button.setTextColor(ContextCompat.getColor(this, R.color.uber_amber_ink))
             button.isEnabled = true
         }
     }
@@ -927,11 +922,11 @@ class SettingsActivity : AppCompatActivity() {
         tabs.forEach { tab ->
             val selected = tab === activeTab
             if (selected) {
-                tab.setBackgroundResource(R.drawable.bg_white_planner_card)
-                tab.setTextColor(ContextCompat.getColor(this, R.color.accent_cyan))
+                tab.setBackgroundResource(R.drawable.bg_pill_white_cta)
+                tab.setTextColor(ContextCompat.getColor(this, R.color.uber_cta_ink))
             } else {
-                tab.setBackgroundResource(R.drawable.bg_circle_translucent_white)
-                tab.setTextColor(ContextCompat.getColor(this, R.color.hero_text_on_violet))
+                tab.setBackgroundResource(R.drawable.bg_luxury_glass_pill)
+                tab.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
             }
         }
     }

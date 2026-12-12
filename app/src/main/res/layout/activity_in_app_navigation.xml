@@ -77,7 +77,7 @@
                     android:layout_width="48dp"
                     android:layout_height="48dp"
                     android:layout_marginEnd="8dp"
-                    android:background="@drawable/bg_circle_glass_outline"
+                    android:background="#262626"
                     android:contentDescription="@string/cd_nav_back"
                     android:minWidth="48dp"
                     android:minHeight="48dp"
@@ -89,7 +89,7 @@
                 <FrameLayout
                     android:layout_width="48dp"
                     android:layout_height="48dp"
-                    android:background="@drawable/bg_circle_glass_outline">
+                    android:background="#262626">
 
                     <ImageView
                         android:id="@+id/ivManeuverIcon"
@@ -121,7 +121,7 @@
                             android:layout_height="wrap_content"
                             android:textAppearance="@style/TextAppearance.PinWake.Display"
                             android:textColor="@color/white"
-                            android:textSize="22sp"
+                            android:textSize="24sp"
                             android:textStyle="bold"
                             tools:text="240 m" />
 
@@ -143,8 +143,8 @@
                         android:ellipsize="end"
                         android:maxLines="2"
                         android:text="@string/nav_calculating_route"
-                        android:textColor="#ECFDF5"
-                        android:textSize="13.5sp"
+                        android:textColor="#E5E5E5"
+                        android:textSize="14sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
@@ -160,7 +160,7 @@
                     android:text="@string/nav_mode_road"
                     android:textAlignment="center"
                     android:textAppearance="@style/TextAppearance.PinWake.Mono"
-                    android:textColor="#CCFBF1"
+                    android:textColor="#D4D4D4"
                     android:textSize="9sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -185,7 +185,7 @@
                     android:layout_height="15dp"
                     android:contentDescription="@null"
                     android:src="@drawable/ic_turn_right"
-                    app:tint="#CCFBF1" />
+                    app:tint="#FFFFFF" />
 
                 <TextView
                     android:id="@+id/tvNextStepInstruction"
@@ -195,7 +195,7 @@
                     android:layout_weight="1"
                     android:ellipsize="end"
                     android:maxLines="1"
-                    android:textColor="#E6FFFA"
+                    android:textColor="#FFFFFF"
                     android:textSize="12sp"
                     android:textStyle="bold"
                     tools:text="Then: Turn right onto Didouche Mourad" />
@@ -219,7 +219,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="@string/nav_lane_guidance_label"
-                    android:textColor="#B2F5EA"
+                    android:textColor="#D4D4D4"
                     android:textSize="10sp"
                     android:textStyle="bold" />
 
@@ -240,8 +240,8 @@
                 android:layout_marginTop="8dp"
                 android:max="100"
                 android:progress="0"
-                app:indicatorColor="#6EE7B7"
-                app:trackColor="#2EFFFFFF"
+                app:indicatorColor="#06C167"
+                app:trackColor="#33FFFFFF"
                 app:trackCornerRadius="4dp"
                 app:trackThickness="3.5dp" />
         </LinearLayout>
@@ -579,7 +579,7 @@
                     android:layout_height="15dp"
                     android:contentDescription="@null"
                     android:src="@drawable/ic_route"
-                    app:tint="#DCE8FF" />
+                    app:tint="@color/text_primary" />
 
                 <TextView
                     android:id="@+id/tvNavStepsHeader"
@@ -590,16 +590,16 @@
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:text="@string/nav_steps_empty"
-                    android:textColor="#E8F0FF"
+                    android:textColor="@color/text_primary"
                     android:textSize="12sp"
                     android:textStyle="bold" />
 
                 <LinearLayout
                     android:id="@+id/btnNavWakeAlarmToggle"
                     android:layout_width="wrap_content"
-                    android:layout_height="48dp"
+                    android:layout_height="44dp"
                     android:layout_marginEnd="6dp"
-                    android:background="@drawable/bg_circle_glass_outline"
+                    android:background="@drawable/bg_luxury_glass_pill"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center"
@@ -614,7 +614,7 @@
                         android:layout_height="14dp"
                         android:contentDescription="@null"
                         android:src="@drawable/ic_alarm_bell"
-                        app:tint="@color/white" />
+                        app:tint="@color/text_primary" />
 
                     <TextView
                         android:id="@+id/tvNavWakeStatus"
@@ -623,7 +623,7 @@
                         android:layout_marginStart="5dp"
                         android:maxLines="1"
                         android:textAppearance="@style/TextAppearance.PinWake.Mono"
-                        android:textColor="@color/white"
+                        android:textColor="@color/text_primary"
                         android:textSize="10sp"
                         android:textStyle="bold"
                         tools:text="500 m" />
@@ -635,7 +635,7 @@
                     android:layout_height="20dp"
                     android:contentDescription="@null"
                     android:src="@drawable/ic_expand_more"
-                    app:tint="@color/white" />
+                    app:tint="@color/text_primary" />
             </LinearLayout>
 
             <androidx.recyclerview.widget.RecyclerView
@@ -654,16 +654,15 @@
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
                 android:layout_marginBottom="12dp"
-                android:background="#33FFFFFF" />
+                android:background="@color/uber_divider" />
 
-            <!-- Primary Image 1 Bottom Wave Bar: Bold ETA/Dist on Left + Outlined Voice/Recenter + White X on Right -->
+            <!-- Authentic Uber Driver Bottom HUD: Green ETA + Distance + Monochrome Tools + Red End Trip -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <!-- Left Telemetry & Destination Readout -->
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -684,7 +683,7 @@
                             android:maxLines="1"
                             android:text="@string/nav_assist_eta_unknown"
                             android:textAppearance="@style/TextAppearance.PinWake.Display"
-                            android:textColor="@color/white"
+                            android:textColor="@color/uber_green"
                             android:textSize="22sp"
                             android:textStyle="bold"
                             tools:text="19 min" />
@@ -696,7 +695,7 @@
                             android:layout_marginStart="6dp"
                             android:maxLines="1"
                             android:textAppearance="@style/TextAppearance.PinWake.Title"
-                            android:textColor="#DCE8FF"
+                            android:textColor="@color/text_primary"
                             android:textSize="15sp"
                             android:textStyle="bold"
                             tools:text="(3.1 km)" />
@@ -716,7 +715,7 @@
                             android:layout_weight="1"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:textColor="#DCE8FF"
+                            android:textColor="@color/text_secondary"
                             android:textSize="13sp"
                             tools:text="via Central Station" />
 
@@ -727,7 +726,7 @@
                             android:layout_marginStart="6dp"
                             android:maxLines="1"
                             android:textAppearance="@style/TextAppearance.PinWake.Mono"
-                            android:textColor="#BFD5FF"
+                            android:textColor="@color/text_secondary"
                             android:textDirection="ltr"
                             android:textSize="11sp"
                             android:textStyle="bold"
@@ -735,7 +734,6 @@
                     </LinearLayout>
                 </LinearLayout>
 
-                <!-- Right Action Trio: Outlined Share, Outlined Voice, Solid White Close X -->
                 <eightbitlab.com.blurview.BlurView
                     android:id="@+id/btnNavShareEta"
                     android:layout_width="48dp"
@@ -752,7 +750,7 @@
                         android:layout_gravity="center"
                         android:contentDescription="@string/cd_nav_share_eta"
                         android:src="@drawable/ic_share"
-                        app:tint="@color/white" />
+                        app:tint="@color/text_primary" />
                 </eightbitlab.com.blurview.BlurView>
 
                 <eightbitlab.com.blurview.BlurView
@@ -772,7 +770,7 @@
                         android:layout_gravity="center"
                         android:contentDescription="@string/cd_nav_voice_toggle"
                         android:src="@drawable/ic_volume_on"
-                        app:tint="@color/white" />
+                        app:tint="@color/text_primary" />
                 </eightbitlab.com.blurview.BlurView>
 
                 <LinearLayout
@@ -791,7 +789,7 @@
                         android:layout_height="22dp"
                         android:contentDescription="@string/nav_end_button"
                         android:src="@drawable/ic_close"
-                        app:tint="@color/text_on_white_card" />
+                        app:tint="@color/white" />
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>

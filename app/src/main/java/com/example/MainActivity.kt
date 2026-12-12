@@ -574,7 +574,6 @@ class MainActivity : AppCompatActivity() {
         val density = resources.displayMetrics.density
         val baseTopPad = binding.topFloatingBar.paddingTop
         val baseHeroTopMargin = (68f * density).toInt()
-        val baseDockBottomMargin = (14f * density).toInt()
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.rootCoordinator) { _, insets ->
             val sysBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -597,14 +596,7 @@ class MainActivity : AppCompatActivity() {
                 binding.scrollDashboard.updatePadding(bottom = sysBars.bottom)
             }
 
-            binding.root.findViewById<View>(R.id.bottomNavDock)?.let { dock ->
-                val dockLp = dock.layoutParams as? android.view.ViewGroup.MarginLayoutParams
-                val targetDockBottom = baseDockBottomMargin + sysBars.bottom
-                if (dockLp != null && dockLp.bottomMargin != targetDockBottom) {
-                    dockLp.bottomMargin = targetDockBottom
-                    dock.layoutParams = dockLp
-                }
-            }
+            BottomNavHelper.applyBottomInset(binding.root, sysBars.bottom)
 
             val targetBlurHeight = (94f * density).toInt() + sysBars.top
             val blurParams = binding.topLiquidGlassBlur.layoutParams
@@ -631,7 +623,7 @@ class MainActivity : AppCompatActivity() {
             (218f * density).toInt() + sysTopInset
         }
 
-        val targetPeekHeight = ((96f * density).toInt() + sysBottomInset)
+        val targetPeekHeight = ((84f * density).toInt() + sysBottomInset)
             .coerceAtMost((parentHeight * 0.30f).toInt())
 
         if (sheetBehavior.peekHeight != targetPeekHeight) {
@@ -649,7 +641,7 @@ class MainActivity : AppCompatActivity() {
 
         computedHalfSlideOffset = 1f
 
-        val targetDockBaseBottom = ((98f * density).toInt() + sysBottomInset)
+        val targetDockBaseBottom = ((86f * density).toInt() + sysBottomInset)
             .coerceAtLeast(targetPeekHeight + (8f * density).toInt())
         val stackParams = binding.stackQuickFavMapButtons.layoutParams as
             androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams
@@ -971,12 +963,7 @@ class MainActivity : AppCompatActivity() {
             ) {
                 return@runCatching
             }
-            val isDark = OpenFreeMapStyles.getSavedStyle(this).isDark
-            val puckAccent = if (isDark) {
-                ContextCompat.getColor(this, R.color.accent_amber)
-            } else {
-                ContextCompat.getColor(this, R.color.accent_amber_deep)
-            }
+            val puckAccent = ContextCompat.getColor(this, R.color.uber_blue)
             val options = LocationComponentOptions.builder(this)
                 .pulseEnabled(true)
                 .pulseColor(puckAccent)
@@ -1731,8 +1718,8 @@ class MainActivity : AppCompatActivity() {
     private fun renderQuickRecentTile(state: DashboardUiState) {
         val latestTrip = state.recentTrips.firstOrNull()
         val inkColor = ContextCompat.getColor(this, R.color.home_option_text_primary)
-        val badgeInkColor = ContextCompat.getColor(this, R.color.text_on_accent)
-        val cyanAccent = ContextCompat.getColor(this, R.color.accent_cyan)
+        val badgeInkColor = ContextCompat.getColor(this, R.color.uber_amber_ink)
+        val blueAccent = ContextCompat.getColor(this, R.color.uber_blue)
         val subInkColor = ContextCompat.getColor(this, R.color.home_option_text_secondary)
 
         binding.cardPinNewAlarm.setBackgroundResource(R.drawable.bg_card_white_amber_selected)
@@ -1748,7 +1735,7 @@ class MainActivity : AppCompatActivity() {
             binding.ivQuickRecentIcon.setImageResource(R.drawable.ic_pin_wake)
             binding.tvQuickRecentTitle.setText(R.string.btn_new_alarm)
             binding.tvQuickRecentSub.setText(R.string.card_quick_new_sub)
-            binding.tvQuickRecentSub.setTextColor(cyanAccent)
+            binding.tvQuickRecentSub.setTextColor(blueAccent)
             binding.tvQuickRecentBadge.visibility = View.GONE
             binding.tvPinNewCta.setText(R.string.carousel_cta_select)
             binding.cardPinNewAlarm.contentDescription = getString(R.string.btn_new_alarm)
@@ -1758,7 +1745,7 @@ class MainActivity : AppCompatActivity() {
             binding.ivQuickRecentIcon.setImageResource(R.drawable.ic_replay)
             binding.tvQuickRecentTitle.text = latestTrip.alarmTitle
             binding.tvQuickRecentSub.setText(R.string.fav_quick_replay)
-            binding.tvQuickRecentSub.setTextColor(cyanAccent)
+            binding.tvQuickRecentSub.setTextColor(blueAccent)
             binding.tvQuickRecentBadge.visibility = View.VISIBLE
             binding.tvQuickRecentBadge.setBackgroundResource(R.drawable.bg_badge_amber)
             binding.tvQuickRecentBadge.setTextColor(badgeInkColor)
@@ -1829,12 +1816,12 @@ class MainActivity : AppCompatActivity() {
         card.setBackgroundResource(
             if (isHighlighted) R.drawable.bg_card_white_amber_selected else R.drawable.bg_card_white_option
         )
-        val cyanAccent = ContextCompat.getColor(this, R.color.accent_cyan)
+        val blueAccent = ContextCompat.getColor(this, R.color.uber_blue)
         val subInkColor = ContextCompat.getColor(this, R.color.home_option_text_secondary)
 
         if (favorite == null) {
             statusView.setText(R.string.fav_tap_to_pin)
-            statusView.setTextColor(cyanAccent)
+            statusView.setTextColor(blueAccent)
             radiusView.visibility = View.GONE
             ctaView.setText(R.string.carousel_cta_pin)
             ctaView.setTextColor(subInkColor)
@@ -1849,12 +1836,12 @@ class MainActivity : AppCompatActivity() {
             radiusView.setTextColor(subInkColor)
             if (favorite.isActive) {
                 statusView.setText(R.string.fav_armed)
-                statusView.setTextColor(ContextCompat.getColor(this, R.color.accent_emerald))
+                statusView.setTextColor(ContextCompat.getColor(this, R.color.uber_green))
                 ctaView.setText(R.string.carousel_cta_armed)
-                ctaView.setTextColor(ContextCompat.getColor(this, R.color.accent_emerald))
+                ctaView.setTextColor(ContextCompat.getColor(this, R.color.uber_green))
             } else {
                 statusView.setText(R.string.fav_tap_to_arm)
-                statusView.setTextColor(cyanAccent)
+                statusView.setTextColor(blueAccent)
                 ctaView.setText(R.string.carousel_cta_arm)
                 ctaView.setTextColor(subInkColor)
             }
@@ -2013,7 +2000,7 @@ class MainActivity : AppCompatActivity() {
             binding.ivWhereToLeading.setImageResource(R.drawable.ic_search)
             ImageViewCompat.setImageTintList(
                 binding.ivWhereToLeading,
-                ColorStateList.valueOf(ContextCompat.getColor(this, R.color.accent_cyan_glow))
+                ColorStateList.valueOf(ContextCompat.getColor(this, R.color.text_primary))
             )
             binding.ivWhereToLeading.contentDescription = getString(R.string.where_to_hint)
             binding.tvWhereToTitle.setText(R.string.where_to_hint)
@@ -2051,7 +2038,7 @@ class MainActivity : AppCompatActivity() {
             ColorStateList.valueOf(
                 ContextCompat.getColor(
                     this,
-                    if (isHome) R.color.accent_emerald else R.color.accent_amber
+                    if (isHome) R.color.uber_green else R.color.uber_amber_ink
                 )
             )
         )
@@ -2252,7 +2239,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun renderPreviewProfilePills() {
-        val activeColor = ContextCompat.getColor(this, R.color.accent_cyan_glow)
+        val activeColor = ContextCompat.getColor(this, R.color.uber_blue)
         val inactiveColor = ContextCompat.getColor(this, R.color.text_secondary)
         val specs = listOf(
             Triple(binding.btnPreviewCar, binding.ivPreviewCar to binding.tvPreviewCar, TravelProfile.DRIVING),
@@ -2297,7 +2284,7 @@ class MainActivity : AppCompatActivity() {
         val padH = (12f * density).toInt()
         val padV = (6f * density).toInt()
         val gapEnd = (6f * density).toInt()
-        val activeColor = ContextCompat.getColor(this, R.color.accent_cyan_glow)
+        val activeColor = ContextCompat.getColor(this, R.color.uber_blue)
         val inactiveColor = ContextCompat.getColor(this, R.color.text_secondary)
 
         routes.forEachIndexed { idx, route ->
@@ -2570,7 +2557,8 @@ class MainActivity : AppCompatActivity() {
                 query = query,
                 centerLat = lat,
                 centerLon = lon,
-                languageCode = LanguageManager.getCurrentLanguageCode(this@MainActivity)
+                languageCode = LanguageManager.getCurrentLanguageCode(this@MainActivity),
+                categoryKey = categoryKey
             )
             if (isDestroyed || isFinishing) return@launch
             result.onSuccess { places ->
@@ -2582,9 +2570,21 @@ class MainActivity : AppCompatActivity() {
                         renderHeroPoiMarkersOnMap(style, OpenFreeMapStyles.getSavedStyle(this@MainActivity).isDark)
                     }
                     if (places.isNotEmpty()) {
-                        MapStyleHelper.fitCameraToPoints(
+                        val density = resources.displayMetrics.density
+                        val topPad = (binding.heroVioletHeader.bottom.takeIf { it > 0 } ?: (210f * density).toInt()) +
+                            (36f * density).toInt()
+                        val bottomPad = (sheetBehavior.peekHeight.takeIf { it > 0 } ?: (220f * density).toInt()) +
+                            (48f * density).toInt()
+                        MapStyleHelper.fitCameraToPoiCluster(
                             map = map,
-                            points = places.map { NavPoint(it.latitudeDouble(), it.longitudeDouble()) },
+                            centerLat = lat,
+                            centerLon = lon,
+                            pois = places,
+                            preserveCenter = false,
+                            paddingLeft = (64f * density).toInt(),
+                            paddingTop = topPad,
+                            paddingRight = (64f * density).toInt(),
+                            paddingBottom = bottomPad,
                             animate = true
                         )
                     } else {
@@ -2602,7 +2602,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun renderHeroPoiFilterChips() {
-        val activeColor = ContextCompat.getColor(this, R.color.accent_cyan_glow)
+        val activeColor = ContextCompat.getColor(this, R.color.uber_blue)
         val defaultColor = ContextCompat.getColor(this, R.color.text_primary)
         val chips = listOf(
             Triple(binding.btnHeroPoiFuel, binding.tvHeroPoiFuel, "fuel"),
@@ -2770,11 +2770,11 @@ class MainActivity : AppCompatActivity() {
 
         fun syncQuickAssignIcon() {
             val (iconRes, tintColorRes) = when (selectedCategory) {
-                FavoriteCategory.HOME -> R.drawable.ic_home to R.color.accent_emerald
-                FavoriteCategory.WORK -> R.drawable.ic_work to R.color.accent_amber
-                FavoriteCategory.STATION -> R.drawable.ic_train to R.color.accent_cyan_glow
-                FavoriteCategory.CUSTOM -> R.drawable.ic_star to R.color.accent_cyan_glow
-                FavoriteCategory.NONE -> R.drawable.ic_alarm_bell to R.color.accent_cyan
+                FavoriteCategory.HOME -> R.drawable.ic_home to R.color.uber_green
+                FavoriteCategory.WORK -> R.drawable.ic_work to R.color.uber_amber_ink
+                FavoriteCategory.STATION -> R.drawable.ic_train to R.color.uber_blue
+                FavoriteCategory.CUSTOM -> R.drawable.ic_star to R.color.uber_blue
+                FavoriteCategory.NONE -> R.drawable.ic_alarm_bell to R.color.uber_cta_bg
             }
             dialogBinding.ivQuickAssignIcon.setImageResource(iconRes)
             dialogBinding.ivQuickAssignIcon.setColorFilter(
@@ -2963,7 +2963,7 @@ class MainActivity : AppCompatActivity() {
                 binding.progressBrandUpdate.visibility = View.VISIBLE
                 binding.ivBrandUpdateArrow.visibility = View.VISIBLE
                 binding.ivBrandUpdateArrow.setColorFilter(
-                    ContextCompat.getColor(this, R.color.accent_cyan_glow)
+                    ContextCompat.getColor(this, R.color.uber_blue)
                 )
                 binding.ivBrandUpdateArrow.contentDescription =
                     getString(R.string.cd_update_downloading_indicator)

@@ -671,8 +671,10 @@ class MapPickerActivity : AppCompatActivity() {
             binding.btnClearSearch.visibility = if (query.isEmpty()) View.GONE else View.VISIBLE
             if (isProgrammaticSearchUpdate) return@doAfterTextChanged
             viewModel.onSearchQueryChanged(
-                query,
-                LanguageManager.getCurrentLanguageCode(this)
+                query = query,
+                languageCode = LanguageManager.getCurrentLanguageCode(this),
+                referenceLat = currentLat,
+                referenceLon = currentLon
             )
         }
 
@@ -1177,22 +1179,30 @@ class MapPickerActivity : AppCompatActivity() {
                 if (!alreadyActive) {
                     Toast.makeText(this, getString(R.string.poi_searching_toast, displayName), Toast.LENGTH_SHORT).show()
                 }
+                val anchorLat = currentLat
+                val anchorLon = currentLon
                 viewModel.searchNearbyPoi(
                     categoryKey = key,
                     query = query,
-                    centerLat = currentLat,
-                    centerLon = currentLon,
+                    centerLat = anchorLat,
+                    centerLon = anchorLon,
                     languageCode = LanguageManager.getCurrentLanguageCode(this)
                 ) { count ->
                     if (isDestroyed || isFinishing) return@searchNearbyPoi
                     if (count == 0) {
                         Toast.makeText(this, getString(R.string.poi_empty_toast, displayName), Toast.LENGTH_SHORT).show()
                     } else if (count > 0) {
-                        val pts = viewModel.uiState.value.poiMarkers.map {
-                            com.example.util.NavPoint(it.latitudeDouble(), it.longitudeDouble())
-                        }
+                        val pois = viewModel.uiState.value.poiMarkers
+                        lockedGeocodeCoord = anchorLat to anchorLon
                         mapLibreMap?.let { map ->
-                            MapStyleHelper.fitCameraToPoints(map, pts, animate = true)
+                            MapStyleHelper.fitCameraToPoiCluster(
+                                map = map,
+                                centerLat = anchorLat,
+                                centerLon = anchorLon,
+                                pois = pois,
+                                preserveCenter = true,
+                                animate = true
+                            )
                         }
                     }
                 }
@@ -1208,7 +1218,7 @@ class MapPickerActivity : AppCompatActivity() {
             Triple(binding.chipPoiParking, binding.tvPoiParking, "parking"),
             Triple(binding.chipPoiHospital, binding.tvPoiHospital, "hospital")
         )
-        val activeColor = ContextCompat.getColor(this, R.color.accent_cyan_glow)
+        val activeColor = ContextCompat.getColor(this, R.color.uber_blue)
         val defaultColor = ContextCompat.getColor(this, R.color.text_primary)
         chips.forEach { (chip, label, key) ->
             val selected = key == activeKey
@@ -1254,7 +1264,7 @@ class MapPickerActivity : AppCompatActivity() {
         options.forEach { (view, style) ->
             if (style == active) {
                 view.setBackgroundResource(R.drawable.bg_badge_cyan)
-                view.setTextColor(ContextCompat.getColor(this, R.color.accent_cyan_glow))
+                view.setTextColor(ContextCompat.getColor(this, R.color.uber_blue))
             } else {
                 view.background = null
                 view.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
@@ -1318,12 +1328,7 @@ class MapPickerActivity : AppCompatActivity() {
         if (!hasLocationPermission()) return
         val map = mapLibreMap ?: return
         runCatching {
-            val isDark = OpenFreeMapStyles.getSavedStyle(this).isDark
-            val puckAccent = if (isDark) {
-                ContextCompat.getColor(this, R.color.accent_amber)
-            } else {
-                ContextCompat.getColor(this, R.color.accent_amber_deep)
-            }
+            val puckAccent = ContextCompat.getColor(this, R.color.uber_blue)
             val options = LocationComponentOptions.builder(this)
                 .pulseEnabled(true)
                 .pulseColor(puckAccent)
@@ -1461,11 +1466,11 @@ class MapPickerActivity : AppCompatActivity() {
 
     private fun syncCrosshairPinType(category: FavoriteCategory) {
         val (iconRes, tintColorRes) = when (category) {
-            FavoriteCategory.HOME -> R.drawable.ic_home to R.color.accent_coral
-            FavoriteCategory.WORK -> R.drawable.ic_work to R.color.accent_violet
-            FavoriteCategory.STATION -> R.drawable.ic_train to R.color.accent_cyan
-            FavoriteCategory.CUSTOM -> R.drawable.ic_star to R.color.accent_emerald
-            FavoriteCategory.NONE -> R.drawable.ic_alarm_bell to R.color.accent_coral
+            FavoriteCategory.HOME -> R.drawable.ic_home to R.color.uber_green
+            FavoriteCategory.WORK -> R.drawable.ic_work to R.color.uber_cta_bg
+            FavoriteCategory.STATION -> R.drawable.ic_train to R.color.uber_blue
+            FavoriteCategory.CUSTOM -> R.drawable.ic_star to R.color.uber_cta_bg
+            FavoriteCategory.NONE -> R.drawable.ic_alarm_bell to R.color.uber_cta_bg
         }
         binding.ivCrosshair.setColorFilter(ContextCompat.getColor(this, tintColorRes))
         binding.ivCrosshairCategoryIcon.setImageResource(iconRes)
@@ -1649,9 +1654,9 @@ class MapPickerActivity : AppCompatActivity() {
         val routeEnabled = PreAlertPreferences.isNavRouteLineEnabled(this)
         if (routeEnabled) {
             binding.btnPickerToggleRoute.setBackgroundResource(R.drawable.bg_luxury_glass_pill_cyan)
-            val cyan = ContextCompat.getColor(this, R.color.accent_cyan_glow)
-            binding.ivPickerToggleRoute.setColorFilter(cyan)
-            binding.tvPickerToggleRoute.setTextColor(cyan)
+            val blue = ContextCompat.getColor(this, R.color.uber_blue)
+            binding.ivPickerToggleRoute.setColorFilter(blue)
+            binding.tvPickerToggleRoute.setTextColor(blue)
             binding.tvPickerToggleRoute.setText(R.string.nav_assist_route_on)
         } else {
             binding.btnPickerToggleRoute.setBackgroundResource(R.drawable.bg_luxury_glass_pill)

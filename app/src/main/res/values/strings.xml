@@ -24,7 +24,7 @@
     <string name="perm_open_settings">Open Settings</string>
 
     <!-- Quick Favorites -->
-    <string name="section_quick_favorites">Quick Pin Favorites</string>
+    <string name="section_quick_favorites">Suggestions</string>
     <string name="fav_home">Home</string>
     <string name="fav_work">Work</string>
     <string name="fav_station">Station</string>
@@ -49,7 +49,7 @@
     <string name="action_delete_alarm">Delete</string>
 
     <!-- Trip History -->
-    <string name="section_trip_history">Trips &amp; History</string>
+    <string name="section_trip_history">Activity</string>
     <string name="action_clear_history">Clear</string>
     <string name="action_rearm_trip">Re-arm</string>
     <string name="cd_rearm_trip">Re-arm alarm for this trip</string>
@@ -135,7 +135,7 @@
     <string name="map_3d_buildings">3D Buildings</string>
 
     <!-- Mobility Home & Sheet Copy -->
-    <string name="where_to_hint">Where are you heading?</string>
+    <string name="where_to_hint">Where to?</string>
     <string name="where_to_sub">Drop a GPS wake pin on the map</string>
     <string name="where_to_map_chip">Map</string>
     <string name="hero_live_radar">LIVE RADAR</string>
@@ -586,4 +586,6 @@
     <string name="nav_voice_in_distance_format">In %1$s, %2$s</string>
     <string name="nav_stop_numbered">Stop %1$s</string>
     <string name="update_btn_allow_install">Allow Install</string>
+    <string name="nav_tab_alarms">Alarms</string>
+    <string name="nav_tab_pin">Pin</string>
 </resources>

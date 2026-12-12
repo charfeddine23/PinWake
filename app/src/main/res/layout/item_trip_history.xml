@@ -6,24 +6,22 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginTop="8dp"
-    android:background="@drawable/bg_liquid_glass_card"
+    android:background="@drawable/bg_alarm_card_luxury"
     android:clickable="true"
-    android:elevation="2dp"
     android:focusable="true"
-    android:foreground="?attr/selectableItemBackground"
     android:gravity="center_vertical"
     android:orientation="horizontal"
     android:paddingHorizontal="14dp"
     android:paddingVertical="12dp">
 
     <ImageView
-        android:layout_width="38dp"
-        android:layout_height="38dp"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
         android:background="@drawable/bg_icon_circle_dark"
         android:contentDescription="@string/cd_alarm_icon"
-        android:padding="9dp"
+        android:padding="10dp"
         android:src="@drawable/ic_pin_wake"
-        app:tint="@color/accent_cyan_glow" />
+        app:tint="@color/text_primary" />
 
     <LinearLayout
         android:layout_width="0dp"
@@ -40,14 +38,14 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:textColor="@color/text_primary"
-            android:textSize="14sp"
+            android:textSize="15sp"
             android:textStyle="bold"
             tools:text="Central Station" />
 
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="3dp"
+            android:layout_marginTop="4dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -59,7 +57,7 @@
                 android:paddingHorizontal="7dp"
                 android:paddingVertical="2dp"
                 android:textAppearance="@style/TextAppearance.PinWake.Mono"
-                android:textColor="@color/accent_emerald"
+                android:textColor="@color/uber_green"
                 android:textSize="9sp"
                 tools:text="ARRIVED" />
 
@@ -79,29 +77,29 @@
     <LinearLayout
         android:id="@+id/btnReplayTrip"
         android:layout_width="wrap_content"
-        android:layout_height="48dp"
-        android:background="@drawable/bg_badge_cyan"
+        android:layout_height="40dp"
+        android:background="@drawable/bg_luxury_glass_pill"
         android:clickable="true"
         android:contentDescription="@string/cd_rearm_trip"
         android:focusable="true"
         android:gravity="center"
         android:minHeight="48dp"
         android:orientation="horizontal"
-        android:paddingHorizontal="10dp">
+        android:paddingHorizontal="12dp">
 
         <ImageView
             android:layout_width="14dp"
             android:layout_height="14dp"
             android:importantForAccessibility="no"
             android:src="@drawable/ic_replay"
-            app:tint="@color/accent_cyan_glow" />
+            app:tint="@color/text_primary" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="5dp"
             android:text="@string/action_rearm_trip"
-            android:textColor="@color/accent_cyan_glow"
+            android:textColor="@color/text_primary"
             android:textSize="11sp"
             android:textStyle="bold" />
     </LinearLayout>
@@ -110,12 +108,12 @@
         android:id="@+id/btnTripMore"
         android:layout_width="48dp"
         android:layout_height="48dp"
-        android:layout_marginStart="6dp"
+        android:layout_marginStart="2dp"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:contentDescription="@string/cd_trip_more"
         android:minWidth="48dp"
         android:minHeight="48dp"
-        android:padding="9dp"
+        android:padding="12dp"
         android:scaleType="centerInside"
         android:src="@drawable/ic_more_vert"
         app:tint="@color/text_secondary" />

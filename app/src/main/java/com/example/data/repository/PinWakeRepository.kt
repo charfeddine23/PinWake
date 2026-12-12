@@ -11,14 +11,21 @@ import com.example.data.local.entity.TripHistoryEntity
 import com.example.data.local.entity.TripOutcome
 import com.example.data.remote.NominatimApiService
 import com.example.data.remote.OsrmRoutingApiService
+import com.example.data.remote.OverpassApiService
+import com.example.data.remote.PhotonApiService
 import com.example.data.remote.dto.NominatimPlaceDto
 import com.example.util.InAppNavigationEngine
 import com.example.util.NavPoint
 import com.example.util.NavRoute
 import com.example.util.NavWaypoint
 import com.example.util.NavigationRouteCache
+import com.example.util.PoiCategory
+import com.example.util.SearchPoiEngine
 import com.example.util.TravelProfile
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -32,7 +39,9 @@ class PinWakeRepository(
     val trackingStateManager: TrackingStateManager,
     private val osrmApi: OsrmRoutingApiService = OsrmRoutingApiService.create(),
     private val roadAlertDao: RoadAlertDao? = null,
-    private val routeCache: NavigationRouteCache? = null
+    private val routeCache: NavigationRouteCache? = null,
+    private val overpassApi: OverpassApiService = OverpassApiService.create(),
+    private val photonApi: PhotonApiService = PhotonApiService.create()
 ) {
     val allAlarms: Flow<List<GeoAlarmEntity>> = geoAlarmDao.observeAllAlarms()
     val activeAlarms: Flow<List<GeoAlarmEntity>> = geoAlarmDao.observeActiveAlarms()
@@ -441,49 +450,323 @@ class PinWakeRepository(
         tripHistoryDao.clearHistory()
     }
 
-    suspend fun searchPlaces(query: String, languageCode: String): Result<List<NominatimPlaceDto>> =
-        withContext(Dispatchers.IO) {
-            runCatching {
-                nominatimApi.searchPlaces(
-                    query = query.trim(),
-                    acceptLanguage = languageCode
+    suspend fun searchPlaces(
+        query: String,
+        languageCode: String,
+        biasLat: Double? = null,
+        biasLon: Double? = null
+    ): Result<List<NominatimPlaceDto>> = withContext(Dispatchers.IO) {
+        val trimmed = query.trim()
+        if (trimmed.isEmpty()) return@withContext Result.success(emptyList())
+
+        val validBias = biasLat != null && biasLon != null &&
+            biasLat.isFinite() && biasLon.isFinite() &&
+            !(biasLat == 0.0 && biasLon == 0.0)
+
+        // If user typed a pure POI category (e.g. "مسجد", "mosque", "موقف سيارات", "parking"),
+        // delegate directly to Overpass + strictly bounded local search around user/map center.
+        val genericCategory = SearchPoiEngine.detectGenericPoiCategory(trimmed)
+        if (genericCategory != null && validBias) {
+            return@withContext searchNearbyPoi(
+                query = trimmed,
+                centerLat = biasLat!!,
+                centerLon = biasLon!!,
+                languageCode = languageCode,
+                categoryKey = genericCategory.key
+            )
+        }
+
+        runCatching {
+            coroutineScope {
+                val localViewbox = if (validBias) {
+                    SearchPoiEngine.computeViewbox(biasLat!!, biasLon!!, radiusKm = 35.0)
+                } else {
+                    null
+                }
+
+                val localNominatimDeferred = if (localViewbox != null) {
+                    async {
+                        runCatching {
+                            nominatimApi.searchPlaces(
+                                query = trimmed,
+                                acceptLanguage = languageCode,
+                                limit = 10,
+                                viewbox = localViewbox,
+                                bounded = 1
+                            )
+                        }
+                    }
+                } else {
+                    null
+                }
+
+                val photonDeferred = async {
+                    runCatching {
+                        val response = photonApi.searchPlaces(
+                            query = trimmed,
+                            latitude = if (validBias) biasLat else null,
+                            longitude = if (validBias) biasLon else null,
+                            limit = 12,
+                            lang = PhotonApiService.safePhotonLang(languageCode),
+                            locationBiasScale = if (validBias) 0.5 else null
+                        )
+                        SearchPoiEngine.parsePhotonResponse(
+                            response = response,
+                            biasLat = if (validBias) biasLat else null,
+                            biasLon = if (validBias) biasLon else null
+                        )
+                    }
+                }
+
+                val globalNominatimDeferred = async {
+                    runCatching {
+                        nominatimApi.searchPlaces(
+                            query = trimmed,
+                            acceptLanguage = languageCode,
+                            limit = 8,
+                            viewbox = localViewbox,
+                            bounded = 0
+                        )
+                    }
+                }
+
+                // For named POI queries (e.g. "مسجد النور" or "Parking Didouche"), also check nearby OSM tags
+                val hintCategory = SearchPoiEngine.detectHintPoiCategory(trimmed)
+                val overpassHintDeferred = if (hintCategory != null && validBias) {
+                    async {
+                        runCatching {
+                            queryOverpassWithMirrors(
+                                category = hintCategory,
+                                centerLat = biasLat!!,
+                                centerLon = biasLon!!,
+                                radiusMeters = 12_000,
+                                languageCode = languageCode
+                            )?.filter { place ->
+                                val tokens = SearchPoiEngine.tokenize(trimmed)
+                                val placeNorm = SearchPoiEngine.normalizeForMatch(
+                                    "${place.shortTitle()} ${place.displayName}"
+                                )
+                                tokens.all { tok -> placeNorm.contains(tok) }
+                            }.orEmpty()
+                        }
+                    }
+                } else {
+                    null
+                }
+
+                val localRes = localNominatimDeferred?.await()
+                val photonRes = photonDeferred.await()
+                val globalRes = globalNominatimDeferred.await()
+                val overpassRes = overpassHintDeferred?.await()
+
+                val allFailed = listOfNotNull(localRes, photonRes, globalRes, overpassRes)
+                    .all { it.isFailure }
+                if (allFailed) {
+                    throw (globalRes.exceptionOrNull()
+                        ?: photonRes.exceptionOrNull()
+                        ?: IllegalStateException("All geocoding providers failed"))
+                }
+
+                val combined = buildList {
+                    overpassRes?.getOrNull()?.let(::addAll)
+                    localRes?.getOrNull()?.let(::addAll)
+                    photonRes.getOrNull()?.let(::addAll)
+                    globalRes.getOrNull()?.let(::addAll)
+                }
+
+                SearchPoiEngine.rankAndDeduplicateSearchResults(
+                    query = trimmed,
+                    candidates = combined,
+                    biasLat = if (validBias) biasLat else null,
+                    biasLon = if (validBias) biasLon else null,
+                    limit = 12
                 )
             }
         }
+    }
 
     suspend fun searchNearbyPoi(
         query: String,
         centerLat: Double,
         centerLon: Double,
-        languageCode: String
+        languageCode: String,
+        categoryKey: String? = null
     ): Result<List<NominatimPlaceDto>> = withContext(Dispatchers.IO) {
+        val category = SearchPoiEngine.categoryFromKeyOrQuery(categoryKey, query)
         runCatching {
-            val deltaLat = 0.08
-            val deltaLon = 0.08
-            val viewbox = String.format(
-                Locale.US,
-                "%.5f,%.5f,%.5f,%.5f",
-                centerLon - deltaLon,
-                centerLat + deltaLat,
-                centerLon + deltaLon,
-                centerLat - deltaLat
-            )
-            nominatimApi.searchPlaces(
-                query = query.trim(),
-                acceptLanguage = languageCode,
-                limit = 10,
-                viewbox = viewbox,
-                bounded = 1
-            ).ifEmpty {
-                nominatimApi.searchPlaces(
-                    query = query.trim(),
-                    acceptLanguage = languageCode,
-                    limit = 8,
-                    viewbox = viewbox,
-                    bounded = 0
-                )
+            if (category != null) {
+                // 1. Progressive Overpass OSM tag query (3 km -> 10 km -> 25 km), strictly local & tag-accurate
+                val radii = listOf(3_000, 10_000, 25_000)
+                var bestOverpass: List<NominatimPlaceDto> = emptyList()
+                var overpassNetworkSucceeded = false
+                for (radius in radii) {
+                    val fetched = queryOverpassWithMirrors(
+                        category = category,
+                        centerLat = centerLat,
+                        centerLon = centerLon,
+                        radiusMeters = radius,
+                        languageCode = languageCode
+                    )
+                    if (fetched != null) {
+                        overpassNetworkSucceeded = true
+                        bestOverpass = fetched
+                        if (fetched.size >= 4) break
+                    } else {
+                        break // Overpass mirrors unavailable; skip straight to local bounded fallback
+                    }
+                }
+
+                if (bestOverpass.isNotEmpty()) {
+                    return@runCatching bestOverpass
+                }
+
+                // 2. Fallback if Overpass returned empty or timed out:
+                //    Combine strictly bounded Nominatim (bounded=1 ONLY, never bounded=0 global!)
+                //    + Photon location-biased query filtered strictly within 25km and matching category tags.
+                val localizedTerms = SearchPoiEngine.fallbackNominatimQueries(category, languageCode)
+                    .take(2)
+                val strictViewbox = SearchPoiEngine.computeViewbox(centerLat, centerLon, radiusKm = 20.0)
+
+                val fallbackResults = coroutineScope {
+                    val nominatimJobs = localizedTerms.map { term ->
+                        async {
+                            runCatching {
+                                nominatimApi.searchPlaces(
+                                    query = term,
+                                    acceptLanguage = languageCode,
+                                    limit = 12,
+                                    viewbox = strictViewbox,
+                                    bounded = 1
+                                )
+                            }
+                        }
+                    }
+                    val photonJobs = localizedTerms.map { term ->
+                        async {
+                            runCatching {
+                                val resp = photonApi.searchPlaces(
+                                    query = term,
+                                    latitude = centerLat,
+                                    longitude = centerLon,
+                                    limit = 14,
+                                    lang = PhotonApiService.safePhotonLang(languageCode),
+                                    locationBiasScale = 0.8
+                                )
+                                SearchPoiEngine.parsePhotonResponse(resp, centerLat, centerLon)
+                            }
+                        }
+                    }
+
+                    val nomOutcome = nominatimJobs.awaitAll()
+                    val phoOutcome = photonJobs.awaitAll()
+                    val anySucceeded = overpassNetworkSucceeded ||
+                        nomOutcome.any { it.isSuccess } ||
+                        phoOutcome.any { it.isSuccess }
+                    if (!anySucceeded) {
+                        throw (nomOutcome.firstNotNullOfOrNull { it.exceptionOrNull() }
+                            ?: phoOutcome.firstNotNullOfOrNull { it.exceptionOrNull() }
+                            ?: IllegalStateException("POI search failed across all providers"))
+                    }
+
+                    val merged = buildList {
+                        nomOutcome.forEach { it.getOrNull()?.let(::addAll) }
+                        phoOutcome.forEach { it.getOrNull()?.let(::addAll) }
+                    }.filter { SearchPoiEngine.matchesPoiCategory(it, category) }
+
+                    SearchPoiEngine.rankAndDeduplicatePois(
+                        candidates = merged,
+                        category = category,
+                        centerLat = centerLat,
+                        centerLon = centerLon,
+                        maxDistanceMeters = SearchPoiEngine.DEFAULT_MAX_POI_RADIUS_METERS,
+                        limit = 20
+                    )
+                }
+                fallbackResults
+            } else {
+                // Generic custom POI string fallback: strictly bounded within 22 km, never global random jump
+                val strictViewbox = SearchPoiEngine.computeViewbox(centerLat, centerLon, radiusKm = 22.0)
+                val merged = coroutineScope {
+                    val nomJob = async {
+                        runCatching {
+                            nominatimApi.searchPlaces(
+                                query = query.trim(),
+                                acceptLanguage = languageCode,
+                                limit = 12,
+                                viewbox = strictViewbox,
+                                bounded = 1
+                            )
+                        }
+                    }
+                    val phoJob = async {
+                        runCatching {
+                            val resp = photonApi.searchPlaces(
+                                query = query.trim(),
+                                latitude = centerLat,
+                                longitude = centerLon,
+                                limit = 12,
+                                lang = PhotonApiService.safePhotonLang(languageCode),
+                                locationBiasScale = 0.7
+                            )
+                            SearchPoiEngine.parsePhotonResponse(resp, centerLat, centerLon)
+                        }
+                    }
+                    val nomRes = nomJob.await()
+                    val phoRes = phoJob.await()
+                    if (nomRes.isFailure && phoRes.isFailure) {
+                        throw (nomRes.exceptionOrNull() ?: phoRes.exceptionOrNull()!!)
+                    }
+                    (nomRes.getOrNull().orEmpty() + phoRes.getOrNull().orEmpty())
+                }
+                merged
+                    .map { place ->
+                        val dist = SearchPoiEngine.haversineMeters(
+                            centerLat,
+                            centerLon,
+                            place.latitudeDouble(),
+                            place.longitudeDouble()
+                        )
+                        place.copy(distanceMeters = dist)
+                    }
+                    .filter { (it.distanceMeters ?: Float.MAX_VALUE) <= SearchPoiEngine.DEFAULT_MAX_POI_RADIUS_METERS }
+                    .sortedBy { it.distanceMeters ?: Float.MAX_VALUE }
             }
         }
+    }
+
+    /**
+     * Queries Overpass mirrors in sequence until a mirror returns a valid JSON response.
+     * Returns null only when all mirrors fail with network/server errors.
+     */
+    private suspend fun queryOverpassWithMirrors(
+        category: PoiCategory,
+        centerLat: Double,
+        centerLon: Double,
+        radiusMeters: Int,
+        languageCode: String
+    ): List<NominatimPlaceDto>? {
+        val ql = SearchPoiEngine.buildOverpassQuery(
+            category = category,
+            centerLat = centerLat,
+            centerLon = centerLon,
+            radiusMeters = radiusMeters
+        )
+        for (mirrorUrl in OverpassApiService.ENDPOINT_MIRRORS) {
+            val attempt = runCatching {
+                val raw = overpassApi.queryPois(mirrorUrl, ql)
+                SearchPoiEngine.parseOverpassPois(
+                    response = raw,
+                    category = category,
+                    centerLat = centerLat,
+                    centerLon = centerLon,
+                    languageCode = languageCode
+                )
+            }
+            if (attempt.isSuccess) {
+                return attempt.getOrNull()
+            }
+        }
+        return null
     }
 
     suspend fun reverseGeocode(

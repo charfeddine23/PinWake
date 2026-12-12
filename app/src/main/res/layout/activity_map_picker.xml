@@ -72,24 +72,24 @@
                 android:layout_height="match_parent"
                 android:contentDescription="@string/map_crosshair_cd"
                 android:src="@drawable/ic_crosshair_pin"
-                app:tint="@color/accent_amber" />
+                app:tint="@color/uber_cta_bg" />
 
             <View
                 android:layout_width="18dp"
                 android:layout_height="18dp"
                 android:layout_gravity="top|center_horizontal"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/bg_icon_circle_dark" />
+                android:layout_marginTop="9dp"
+                android:background="@drawable/bg_uber_crosshair_inner" />
 
             <ImageView
                 android:id="@+id/ivCrosshairCategoryIcon"
-                android:layout_width="12dp"
-                android:layout_height="12dp"
+                android:layout_width="11dp"
+                android:layout_height="11dp"
                 android:layout_gravity="top|center_horizontal"
-                android:layout_marginTop="13dp"
+                android:layout_marginTop="12.5dp"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_alarm_bell"
-                app:tint="@color/text_primary" />
+                app:tint="@color/uber_cta_bg" />
         </FrameLayout>
 
         <!-- Map Layer Switcher FAB -->
@@ -112,7 +112,7 @@
                 android:layout_gravity="center"
                 android:contentDescription="@string/cd_map_layers"
                 android:src="@drawable/ic_layers"
-                app:tint="@color/accent_cyan_glow" />
+                app:tint="@color/text_primary" />
         </eightbitlab.com.blurview.BlurView>
 
         <!-- Sleek Glassmorphic Map Layers Popup (Google Dark, Google Light, 3D Buildings) -->
@@ -239,27 +239,27 @@
             </LinearLayout>
         </eightbitlab.com.blurview.BlurView>
 
-        <!-- Current Location FAB (Solid Royal Indigo Circle) -->
+        <!-- Current Location FAB (Uber Crisp Circle) -->
         <FrameLayout
             android:id="@+id/fabMyLocation"
-            android:layout_width="52dp"
-            android:layout_height="52dp"
+            android:layout_width="50dp"
+            android:layout_height="50dp"
             android:layout_gravity="bottom|end"
             android:layout_marginEnd="16dp"
             android:layout_marginBottom="16dp"
-            android:background="@drawable/bg_circle_indigo_fab"
+            android:background="@drawable/glass_circle"
             android:clickable="true"
             android:contentDescription="@string/map_current_location_cd"
             android:elevation="8dp"
             android:focusable="true">
 
             <ImageView
-                android:layout_width="24dp"
-                android:layout_height="24dp"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
                 android:layout_gravity="center"
                 android:contentDescription="@string/map_current_location_cd"
                 android:src="@drawable/ic_my_location"
-                app:tint="@color/text_on_accent" />
+                app:tint="@color/text_primary" />
         </FrameLayout>
     </FrameLayout>
 
@@ -334,7 +334,7 @@
                 android:layout_height="18dp"
                 android:contentDescription="@string/map_search_hint"
                 android:src="@drawable/ic_search"
-                app:tint="@color/accent_cyan_glow" />
+                app:tint="@color/text_primary" />
 
             <EditText
                 android:id="@+id/etSearchPlace"
@@ -357,7 +357,7 @@
                 android:layout_width="20dp"
                 android:layout_height="20dp"
                 android:layout_marginEnd="6dp"
-                android:indeterminateTint="@color/accent_cyan"
+                android:indeterminateTint="@color/uber_blue"
                 android:visibility="gone" />
 
             <ImageButton
@@ -369,7 +369,7 @@
                 android:padding="12dp"
                 android:scaleType="centerInside"
                 android:src="@drawable/ic_mic"
-                app:tint="@color/accent_amber" />
+                app:tint="@color/text_primary" />
 
             <ImageButton
                 android:id="@+id/btnClearSearch"
@@ -873,12 +873,12 @@
                 android:layout_height="52dp"
                 android:layout_marginStart="10dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_cyan_gradient_button"
+                android:background="@drawable/bg_luxury_cta_pill"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center"
                 android:text="@string/map_confirm_location"
-                android:textColor="@color/text_on_accent"
+                android:textColor="@color/uber_cta_ink"
                 android:textSize="15sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -1130,13 +1130,13 @@
                 android:layout_height="52dp"
                 android:layout_marginStart="10dp"
                 android:layout_weight="1.28"
-                android:background="@drawable/bg_cyan_gradient_button"
+                android:background="@drawable/bg_luxury_cta_pill"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center"
                 android:maxLines="1"
                 android:text="@string/map_save_activate"
-                android:textColor="@color/text_on_accent"
+                android:textColor="@color/uber_cta_ink"
                 android:textSize="15sp"
                 android:textStyle="bold" />
         </LinearLayout>

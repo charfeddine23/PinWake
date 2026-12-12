@@ -74,7 +74,7 @@ class AlarmAdapter(
                 if (item.isActive) R.drawable.bg_alarm_card_luxury_active
                 else R.drawable.bg_alarm_card_luxury
             )
-            binding.cardAlarmRoot.elevation = if (item.isActive) 12f * density else 3f * density
+            binding.cardAlarmRoot.elevation = if (item.isActive) 4f * density else 1f * density
 
             binding.tvAlarmName.text = item.title
             binding.tvAlarmAddress.text = item.address
@@ -91,11 +91,11 @@ class AlarmAdapter(
             val iconTintColor = ContextCompat.getColor(
                 ctx,
                 when (item.favoriteCategory) {
-                    FavoriteCategory.HOME -> R.color.accent_emerald
-                    FavoriteCategory.WORK -> R.color.accent_amber
-                    FavoriteCategory.STATION -> R.color.accent_cyan_glow
-                    FavoriteCategory.CUSTOM -> R.color.accent_cyan_glow
-                    FavoriteCategory.NONE -> R.color.accent_cyan
+                    FavoriteCategory.HOME -> R.color.uber_green
+                    FavoriteCategory.WORK -> R.color.uber_amber_ink
+                    FavoriteCategory.STATION -> R.color.uber_blue
+                    FavoriteCategory.CUSTOM -> R.color.uber_blue
+                    FavoriteCategory.NONE -> R.color.text_primary
                 }
             )
             ImageViewCompat.setImageTintList(
@@ -140,13 +140,13 @@ class AlarmAdapter(
                 if (insideZone) {
                     binding.tvDistanceBadge.setBackgroundResource(R.drawable.bg_badge_emerald)
                     binding.tvDistanceBadge.setTextColor(
-                        ContextCompat.getColor(ctx, R.color.accent_emerald)
+                        ContextCompat.getColor(ctx, R.color.uber_green)
                     )
                     binding.tvDistanceBadge.text = ctx.getString(R.string.badge_inside_zone)
                 } else {
                     binding.tvDistanceBadge.setBackgroundResource(R.drawable.bg_badge_cyan)
                     binding.tvDistanceBadge.setTextColor(
-                        ContextCompat.getColor(ctx, R.color.accent_cyan_glow)
+                        ContextCompat.getColor(ctx, R.color.uber_blue)
                     )
                     binding.tvDistanceBadge.text = DistanceFormatter.formatDistanceBadge(ctx, dist)
                 }
@@ -168,7 +168,7 @@ class AlarmAdapter(
 
                 binding.dotAlarmStatus.setBackgroundResource(R.drawable.bg_badge_cyan)
                 binding.tvAlarmCategoryEyebrow.setTextColor(
-                    ContextCompat.getColor(ctx, R.color.accent_cyan_glow)
+                    ContextCompat.getColor(ctx, R.color.uber_blue)
                 )
                 startActiveEffects()
             } else {

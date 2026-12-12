@@ -10,7 +10,6 @@
     android:clipToPadding="false"
     tools:context=".ui.alarms.AlarmsActivity">
 
-    <!-- Backdrop Blur Target for Scrolling Content -->
     <eightbitlab.com.blurview.BlurTarget
         android:id="@+id/blurTargetAlarms"
         android:layout_width="match_parent"
@@ -20,20 +19,18 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent">
 
-            <!-- Alarms List -->
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rvAlarmsPage"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:clipChildren="false"
                 android:clipToPadding="false"
-                android:paddingHorizontal="20dp"
+                android:paddingHorizontal="16dp"
                 android:paddingTop="88dp"
                 android:paddingBottom="168dp"
                 tools:itemCount="3"
                 tools:listitem="@layout/item_alarm_card" />
 
-            <!-- Empty Alarms State -->
             <LinearLayout
                 android:id="@+id/emptyAlarmsCard"
                 android:layout_width="match_parent"
@@ -41,7 +38,6 @@
                 android:layout_gravity="center"
                 android:layout_marginHorizontal="24dp"
                 android:background="@drawable/bg_alarm_card_luxury"
-                android:elevation="3dp"
                 android:gravity="center"
                 android:orientation="vertical"
                 android:padding="28dp"
@@ -49,12 +45,13 @@
                 tools:visibility="visible">
 
                 <ImageView
-                    android:layout_width="56dp"
-                    android:layout_height="56dp"
+                    android:layout_width="52dp"
+                    android:layout_height="52dp"
                     android:background="@drawable/bg_icon_circle_dark"
                     android:contentDescription="@string/cd_alarm_icon"
-                    android:padding="13dp"
-                    android:src="@drawable/ic_pin_wake" />
+                    android:padding="12dp"
+                    android:src="@drawable/ic_pin_wake"
+                    app:tint="@color/text_primary" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -62,6 +59,7 @@
                     android:layout_marginTop="14dp"
                     android:text="@string/empty_alarms_title"
                     android:textAppearance="@style/TextAppearance.PinWake.Title"
+                    android:textColor="@color/text_primary"
                     android:textSize="17sp"
                     android:textStyle="bold" />
 
@@ -77,14 +75,16 @@
         </FrameLayout>
     </eightbitlab.com.blurview.BlurTarget>
 
-    <!-- Signature Curved Periwinkle-Violet Hero Header + Filter Chips -->
+    <!-- Uber Clean Flat Header + Filter Pills -->
     <LinearLayout
         android:id="@+id/alarmsHeaderContainer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="top"
-        android:elevation="12dp"
-        android:orientation="vertical">
+        android:background="@color/bg_midnight"
+        android:elevation="8dp"
+        android:orientation="vertical"
+        android:paddingBottom="6dp">
 
         <LinearLayout
             android:id="@+id/alarmsTopBar"
@@ -95,50 +95,43 @@
             android:orientation="horizontal"
             android:paddingHorizontal="16dp"
             android:paddingTop="12dp"
-            android:paddingBottom="16dp">
+            android:paddingBottom="14dp">
 
             <ImageButton
                 android:id="@+id/btnAlarmsBack"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
-                android:background="@drawable/bg_circle_translucent_white"
+                android:background="@drawable/bg_luxury_glass_pill"
                 android:contentDescription="@string/map_back_cd"
-                android:padding="12dp"
+                android:padding="13dp"
                 android:scaleType="centerInside"
                 android:src="@drawable/ic_back_arrow"
-                app:tint="@color/hero_text_on_violet" />
-
-            <ImageView
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                android:layout_marginStart="12dp"
-                android:contentDescription="@string/section_gps_alarms"
-                android:src="@drawable/ic_alarm_bell"
-                app:tint="@color/hero_text_on_violet" />
+                app:tint="@color/text_primary" />
 
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
+                android:layout_marginStart="12dp"
                 android:layout_marginEnd="8dp"
                 android:layout_weight="1"
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:text="@string/section_gps_alarms"
-                android:textColor="@color/hero_text_on_violet"
-                android:textSize="18sp"
+                android:textAppearance="@style/TextAppearance.PinWake.Title"
+                android:textColor="@color/text_primary"
+                android:textSize="21sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvAlarmsPageActiveCount"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_circle_translucent_white"
+                android:background="@drawable/bg_luxury_glass_pill"
                 android:maxLines="1"
                 android:paddingHorizontal="12dp"
                 android:paddingVertical="6dp"
                 android:textAppearance="@style/TextAppearance.PinWake.Mono"
-                android:textColor="@color/hero_text_on_violet"
+                android:textColor="@color/text_primary"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 tools:text="1 Active" />
@@ -149,7 +142,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:clipToPadding="false"
-            android:paddingHorizontal="20dp"
+            android:paddingHorizontal="16dp"
             android:scrollbars="none">
 
             <com.google.android.material.chip.ChipGroup
@@ -185,41 +178,37 @@
         </HorizontalScrollView>
     </LinearLayout>
 
-    <!-- Primary Pin New Alarm CTA Pill (Positioned cleanly above Bottom Nav Dock) -->
+    <!-- Primary Uber CTA Pill (Positioned above Flush Bottom Dock) -->
     <LinearLayout
         android:id="@+id/fabAlarmsPageNew"
         android:layout_width="wrap_content"
-        android:layout_height="54dp"
+        android:layout_height="52dp"
         android:layout_gravity="bottom|end"
         android:layout_marginEnd="16dp"
-        android:layout_marginBottom="92dp"
+        android:layout_marginBottom="88dp"
         android:background="@drawable/bg_luxury_cta_pill"
         android:clickable="true"
-        android:elevation="12dp"
+        android:elevation="10dp"
         android:focusable="true"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="10dp"
-        android:paddingEnd="18dp"
-        android:translationZ="2dp">
+        android:paddingStart="14dp"
+        android:paddingEnd="18dp">
 
         <ImageView
-            android:layout_width="34dp"
-            android:layout_height="34dp"
-            android:background="@drawable/bg_circle_translucent_white"
+            android:layout_width="18dp"
+            android:layout_height="18dp"
             android:contentDescription="@string/btn_new_alarm"
-            android:padding="7dp"
             android:src="@drawable/ic_add"
-            app:tint="@color/text_on_accent" />
+            app:tint="@color/uber_cta_ink" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="10dp"
-            android:letterSpacing="0.01"
+            android:layout_marginStart="8dp"
             android:maxLines="1"
             android:text="@string/btn_new_alarm"
-            android:textColor="@color/text_on_accent"
+            android:textColor="@color/uber_cta_ink"
             android:textSize="14sp"
             android:textStyle="bold" />
     </LinearLayout>

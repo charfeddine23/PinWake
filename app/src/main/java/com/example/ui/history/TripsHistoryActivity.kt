@@ -92,10 +92,11 @@ class TripsHistoryActivity : AppCompatActivity() {
         enableEdgeToEdge()
         binding = ActivityTripsHistoryBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        val isDay = !ThemeManager.isNightModeActive(this)
         ThemeManager.applySystemBarIcons(
             this,
-            isLightBackground = false,
-            isLightNavBar = !ThemeManager.isNightModeActive(this)
+            isLightBackground = isDay,
+            isLightNavBar = isDay
         )
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -113,10 +114,11 @@ class TripsHistoryActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        val isDay = !ThemeManager.isNightModeActive(this)
         ThemeManager.applySystemBarIcons(
             this,
-            isLightBackground = false,
-            isLightNavBar = !ThemeManager.isNightModeActive(this)
+            isLightBackground = isDay,
+            isLightNavBar = isDay
         )
         setupLiquidGlassUi()
     }
@@ -133,8 +135,7 @@ class TripsHistoryActivity : AppCompatActivity() {
     private fun applyInsets() {
         val density = resources.displayMetrics.density
         val baseTopBarPad = binding.historyTopBar.paddingTop
-        val baseListBottom = (104f * density).toInt()
-        val baseDockBottom = (14f * density).toInt()
+        val baseListBottom = (88f * density).toInt()
         var currentTopInset = 0
         var currentBottomInset = 0
 
@@ -164,14 +165,7 @@ class TripsHistoryActivity : AppCompatActivity() {
 
             binding.historyTopBar.updatePadding(top = baseTopBarPad + sysBars.top)
 
-            binding.root.findViewById<View>(R.id.bottomNavDock)?.let { dock ->
-                val dockParams = dock.layoutParams as? FrameLayout.LayoutParams
-                val targetDockMargin = baseDockBottom + sysBars.bottom
-                if (dockParams != null && dockParams.bottomMargin != targetDockMargin) {
-                    dockParams.bottomMargin = targetDockMargin
-                    dock.layoutParams = dockParams
-                }
-            }
+            BottomNavHelper.applyBottomInset(binding.root, sysBars.bottom)
 
             updateListPadding()
             insets

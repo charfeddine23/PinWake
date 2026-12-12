@@ -23,11 +23,11 @@ class RadarPulseView @JvmOverloads constructor(
 
     private val coreGlowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
-        color = ContextCompat.getColor(context, R.color.accent_amber_tint)
+        color = ContextCompat.getColor(context, R.color.uber_green_tint)
     }
 
-    private val ringColorRose = ContextCompat.getColor(context, R.color.accent_amber)
-    private val ringColorCyan = ContextCompat.getColor(context, R.color.accent_rose)
+    private val ringColorRose = ContextCompat.getColor(context, R.color.uber_green)
+    private val ringColorCyan = ContextCompat.getColor(context, R.color.uber_red)
 
     private var pulseProgress = 0f
     private val animator = ValueAnimator.ofFloat(0f, 1f).apply {

@@ -30,7 +30,7 @@
             android:contentDescription="@string/update_install_prompt_title"
             android:padding="12dp"
             android:src="@drawable/ic_download_arrow"
-            app:tint="@color/accent_cyan_glow" />
+            app:tint="@color/uber_blue" />
 
         <LinearLayout
             android:layout_width="0dp"
@@ -58,7 +58,7 @@
                 android:paddingHorizontal="9dp"
                 android:paddingVertical="3dp"
                 android:textAppearance="@style/TextAppearance.PinWake.Mono"
-                android:textColor="@color/accent_cyan_glow"
+                android:textColor="@color/uber_blue"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 tools:text="v1.0.12" />
@@ -118,13 +118,13 @@
             android:layout_height="52dp"
             android:layout_marginStart="12dp"
             android:layout_weight="1"
-            android:background="@drawable/bg_cyan_gradient_button"
+            android:background="@drawable/bg_luxury_cta_pill"
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"
             android:paddingHorizontal="16dp"
             android:text="@string/update_btn_install_now"
-            android:textColor="@color/text_on_accent"
+            android:textColor="@color/uber_cta_ink"
             android:textSize="14sp"
             android:textStyle="bold" />
     </LinearLayout>

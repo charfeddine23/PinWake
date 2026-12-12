@@ -1174,11 +1174,11 @@ class ExampleRobolectricTest {
     @Config(qualifiers = "notnight")
     fun `daylight colors and glass drawables resolve with high-contrast Google Maps styling`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        assertEquals(0xFFF1F4FA.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.bg_midnight))
-        assertEquals(0xFF181B2C.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.text_primary))
-        assertEquals(0xA6FFFFFF.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.liquid_glass_tint))
-        assertEquals(0x26282E54.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.liquid_glass_stroke))
-        assertEquals(0xCCF5B400.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.geofence_stroke))
+        assertEquals(0xFFFFFFFF.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.bg_midnight))
+        assertEquals(0xFF000000.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.text_primary))
+        assertEquals(0xEBFFFFFF.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.liquid_glass_tint))
+        assertEquals(0xFFE2E2E2.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.liquid_glass_stroke))
+        assertEquals(0xCC276EF1.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.geofence_stroke))
 
         listOf(
             R.drawable.glass_pill,
@@ -1220,12 +1220,13 @@ class ExampleRobolectricTest {
     @Config(qualifiers = "night")
     fun `night colors and liquid glass spec drawables resolve cleanly`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
-        assertEquals(0xFF232748.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.bg_midnight))
-        assertEquals(0xFFF7F8FD.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.text_primary))
-        assertEquals(0x99373D63.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.liquid_glass_tint))
-        assertEquals(0x3BFFFFFF.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.liquid_glass_stroke))
-        assertEquals(0xD9FFC629.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.geofence_stroke))
-        assertEquals(0xFFFFC629.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.accent_amber))
+        assertEquals(0xFF000000.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.bg_midnight))
+        assertEquals(0xFFFFFFFF.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.text_primary))
+        assertEquals(0xD9141414.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.liquid_glass_tint))
+        assertEquals(0xFF2E2E2E.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.liquid_glass_stroke))
+        assertEquals(0xCC4A88F5.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.geofence_stroke))
+        assertEquals(0xFFFFFFFF.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.accent_amber))
+        assertEquals(0xFFFFC043.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.uber_amber))
     }
 
     @Test
@@ -1759,7 +1760,7 @@ class ExampleRobolectricTest {
         val nightInk = androidx.core.content.ContextCompat.getColor(context, R.color.home_option_text_primary)
         val white = android.graphics.Color.WHITE
         assertFalse(nightBg == white)
-        assertTrue(nightInk == android.graphics.Color.parseColor("#F7F8FD"))
+        assertTrue(nightInk == android.graphics.Color.WHITE)
 
         val cockpitDrawable = androidx.core.content.ContextCompat.getDrawable(
             context,

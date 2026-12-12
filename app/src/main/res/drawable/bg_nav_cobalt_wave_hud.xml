@@ -2,28 +2,18 @@
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
-            <gradient
-                android:angle="135"
-                android:centerColor="#292F56"
-                android:endColor="#1D2140"
-                android:startColor="#343B68" />
+            <solid android:color="@color/uber_divider" />
             <corners
-                android:topLeftRadius="28dp"
-                android:topRightRadius="28dp"
-                android:bottomLeftRadius="0dp"
-                android:bottomRightRadius="0dp" />
+                android:topLeftRadius="20dp"
+                android:topRightRadius="20dp" />
         </shape>
     </item>
-    <item android:bottom="36dp">
+    <item android:top="1dp">
         <shape android:shape="rectangle">
-            <gradient
-                android:angle="270"
-                android:centerColor="#08FFFFFF"
-                android:endColor="#00FFFFFF"
-                android:startColor="#24FFC629" />
+            <solid android:color="@color/bg_surface_deep" />
             <corners
-                android:topLeftRadius="28dp"
-                android:topRightRadius="28dp" />
+                android:topLeftRadius="20dp"
+                android:topRightRadius="20dp" />
         </shape>
     </item>
 </layer-list>

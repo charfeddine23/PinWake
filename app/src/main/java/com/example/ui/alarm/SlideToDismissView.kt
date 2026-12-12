@@ -42,7 +42,7 @@ class SlideToDismissView @JvmOverloads constructor(
     private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = 1.5f * density
-        color = ContextCompat.getColor(context, R.color.glass_stroke_cyan)
+        color = ContextCompat.getColor(context, R.color.glass_card_stroke)
     }
 
     private val activeTrackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -63,13 +63,13 @@ class SlideToDismissView @JvmOverloads constructor(
     private val chevronDrawable: Drawable? =
         ContextCompat.getDrawable(context, R.drawable.ic_chevron_right)?.mutate()?.apply {
             isAutoMirrored = false
-            setTint(ContextCompat.getColor(context, R.color.text_on_accent))
+            setTint(ContextCompat.getColor(context, R.color.uber_cta_ink))
         }
 
-    private val amberColor = ContextCompat.getColor(context, R.color.accent_amber)
-    private val emeraldColor = ContextCompat.getColor(context, R.color.accent_emerald)
-    private val amberTintColor = ContextCompat.getColor(context, R.color.accent_amber_tint)
-    private val emeraldTintColor = ContextCompat.getColor(context, R.color.accent_emerald_tint)
+    private val amberColor = ContextCompat.getColor(context, R.color.uber_cta_bg)
+    private val emeraldColor = ContextCompat.getColor(context, R.color.uber_cta_bg)
+    private val amberTintColor = ContextCompat.getColor(context, R.color.uber_green_tint)
+    private val emeraldTintColor = ContextCompat.getColor(context, R.color.uber_green_tint)
     private var labelText: String = context.getString(R.string.alarm_slide_to_dismiss)
 
     private var thumbOffsetPx = 0f

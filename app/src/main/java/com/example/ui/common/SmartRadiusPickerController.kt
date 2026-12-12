@@ -84,7 +84,7 @@ class SmartRadiusPickerController(
 
     private fun renderValueAndChips() {
         tvValue.text = formatRadiusLabel(radiusMeters)
-        val activeColor = ContextCompat.getColor(context, R.color.accent_cyan_glow)
+        val activeColor = ContextCompat.getColor(context, R.color.uber_blue)
         val inactiveColor = ContextCompat.getColor(context, R.color.text_secondary)
         presetChips.forEach { (preset, chip) ->
             val selected = preset == radiusMeters

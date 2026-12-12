@@ -24,7 +24,7 @@
     <string name="perm_open_settings">فتح الإعدادات</string>
 
     <!-- Quick Favorites -->
-    <string name="section_quick_favorites">الأماكن المفضلة السريعة</string>
+    <string name="section_quick_favorites">اقتراحات</string>
     <string name="fav_home">المنزل</string>
     <string name="fav_work">العمل</string>
     <string name="fav_station">المحطة</string>
@@ -49,7 +49,7 @@
     <string name="action_delete_alarm">حذف</string>
 
     <!-- Trip History -->
-    <string name="section_trip_history">الرحلات والسجل</string>
+    <string name="section_trip_history">النشاط</string>
     <string name="action_clear_history">مسح</string>
     <string name="action_rearm_trip">إعادة تفعيل</string>
     <string name="cd_rearm_trip">إعادة تفعيل المنبه لهذه الرحلة</string>
@@ -135,7 +135,7 @@
     <string name="map_3d_buildings">المباني ثلاثية الأبعاد (3D)</string>
 
     <!-- Mobility Home & Sheet Copy -->
-    <string name="where_to_hint">إلى أين وجهتك؟</string>
+    <string name="where_to_hint">إلى أين؟</string>
     <string name="where_to_sub">حدّد نقطة التنبيه على الخريطة</string>
     <string name="where_to_map_chip">الخريطة</string>
     <string name="hero_live_radar">رادار مباشر</string>
@@ -586,4 +586,6 @@
     <string name="nav_voice_in_distance_format">بعد %1$s، %2$s</string>
     <string name="nav_stop_numbered">محطة %1$s</string>
     <string name="update_btn_allow_install">السماح بالتثبيت</string>
+    <string name="nav_tab_alarms">المنبهات</string>
+    <string name="nav_tab_pin">تثبيت</string>
 </resources>

@@ -5,7 +5,7 @@
     android:id="@+id/cardAlarmRoot"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="14dp"
+    android:layout_marginBottom="12dp"
     android:background="@drawable/bg_alarm_card_luxury"
     android:clickable="true"
     android:clipChildren="false"
@@ -14,7 +14,7 @@
     android:orientation="vertical"
     android:padding="16dp">
 
-    <!-- Row 1: Radar Emblem, Eyebrow, Title, Address & Stationary Arm Switch -->
+    <!-- Row 1: Category Icon, Status, Destination Title, Address & Switch -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -24,15 +24,15 @@
         android:orientation="horizontal">
 
         <FrameLayout
-            android:layout_width="52dp"
-            android:layout_height="52dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:clipChildren="false"
             android:clipToPadding="false">
 
             <View
                 android:id="@+id/viewRadarHalo"
-                android:layout_width="50dp"
-                android:layout_height="50dp"
+                android:layout_width="46dp"
+                android:layout_height="46dp"
                 android:layout_gravity="center"
                 android:background="@drawable/bg_radar_halo_ring"
                 android:visibility="gone"
@@ -40,13 +40,14 @@
 
             <ImageView
                 android:id="@+id/ivCategoryIcon"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
                 android:layout_gravity="center"
                 android:background="@drawable/bg_icon_circle_dark"
                 android:contentDescription="@string/cd_alarm_icon"
                 android:padding="10dp"
-                android:src="@drawable/ic_pin_wake" />
+                android:src="@drawable/ic_pin_wake"
+                app:tint="@color/text_primary" />
         </FrameLayout>
 
         <LinearLayout
@@ -75,7 +76,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
                     android:ellipsize="end"
-                    android:letterSpacing="0.06"
+                    android:letterSpacing="0.04"
                     android:maxLines="1"
                     android:textAppearance="@style/TextAppearance.PinWake.Mono"
                     android:textColor="@color/text_secondary"
@@ -87,7 +88,7 @@
                 android:id="@+id/tvAlarmName"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="3dp"
+                android:layout_marginTop="2dp"
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:textAppearance="@style/TextAppearance.PinWake.Title"
@@ -117,7 +118,7 @@
             android:minHeight="48dp" />
     </LinearLayout>
 
-    <!-- Subtle Live Proximity Bar (Visible when Armed) -->
+    <!-- Live Proximity Progress in Uber Blue -->
     <com.google.android.material.progressindicator.LinearProgressIndicator
         android:id="@+id/progressAlarmProximity"
         android:layout_width="match_parent"
@@ -125,21 +126,21 @@
         android:layout_marginTop="10dp"
         android:max="100"
         android:visibility="gone"
-        app:indicatorColor="@color/accent_cyan"
+        app:indicatorColor="@color/uber_blue"
         app:trackColor="@color/bg_surface_input"
         app:trackCornerRadius="4dp"
         app:trackThickness="4dp"
         tools:progress="62"
         tools:visibility="visible" />
 
-    <!-- Gradient Hairline Separator -->
+    <!-- Subtle Hairline Divider -->
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:layout_marginTop="11dp"
-        android:background="@drawable/bg_hairline_gradient" />
+        android:layout_marginTop="10dp"
+        android:background="@color/uber_divider" />
 
-    <!-- Row 2: Zero-Overflow Compact Telemetry Row (Fixed No-Clip) -->
+    <!-- Telemetry Badges -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -155,9 +156,9 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:paddingHorizontal="10dp"
-            android:paddingVertical="5dp"
+            android:paddingVertical="4dp"
             android:textAppearance="@style/TextAppearance.PinWake.Mono"
-            android:textColor="@color/accent_cyan_glow"
+            android:textColor="@color/uber_blue"
             android:textSize="11sp"
             tools:text="2.4 km away" />
 
@@ -170,7 +171,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:paddingHorizontal="10dp"
-            android:paddingVertical="5dp"
+            android:paddingVertical="4dp"
             android:textAppearance="@style/TextAppearance.PinWake.Mono"
             android:textColor="@color/text_secondary"
             android:textSize="11sp"
@@ -202,11 +203,11 @@
             android:padding="6dp"
             android:src="@drawable/ic_vibration"
             android:visibility="gone"
-            app:tint="@color/accent_cyan_glow"
+            app:tint="@color/uber_blue"
             tools:visibility="visible" />
     </LinearLayout>
 
-    <!-- Row 3: Streamlined Action Dock (Navigate + Quick Edit + Overflow More) -->
+    <!-- Action Dock: Bold Uber Navigate Button + Outlined Quick Edit + More -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -219,7 +220,7 @@
             android:layout_width="0dp"
             android:layout_height="48dp"
             android:layout_weight="1.15"
-            android:background="@drawable/bg_cyan_gradient_button"
+            android:background="@drawable/bg_luxury_cta_pill"
             android:clickable="true"
             android:contentDescription="@string/cd_navigate_alarm"
             android:focusable="true"
@@ -232,7 +233,7 @@
                 android:layout_height="16dp"
                 android:importantForAccessibility="no"
                 android:src="@drawable/ic_navigation"
-                app:tint="@color/text_on_accent" />
+                app:tint="@color/uber_cta_ink" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -241,7 +242,7 @@
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:text="@string/nav_assist_navigate"
-                android:textColor="@color/text_on_accent"
+                android:textColor="@color/uber_cta_ink"
                 android:textSize="13sp"
                 android:textStyle="bold" />
         </LinearLayout>

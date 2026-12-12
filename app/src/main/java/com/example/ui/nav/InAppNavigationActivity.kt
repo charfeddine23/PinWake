@@ -714,13 +714,13 @@ class InAppNavigationActivity : AppCompatActivity() {
         if (!hasLocationPermission()) return
         val map = navMap ?: return
         runCatching {
-            val puckPulse = ContextCompat.getColor(this, R.color.accent_cyan)
+            val puckPulse = ContextCompat.getColor(this, R.color.uber_blue)
             val options = LocationComponentOptions.builder(this)
                 .pulseEnabled(true)
                 .pulseColor(puckPulse)
                 .gpsDrawable(R.drawable.ic_nav_puck_3d)
                 .bearingDrawable(R.drawable.ic_nav_puck_3d)
-                .accuracyColor(Color.parseColor("#2638BDF8"))
+                .accuracyColor(ContextCompat.getColor(this, R.color.geofence_fill))
                 .build()
 
             val activation = LocationComponentActivationOptions.builder(this, style)
@@ -943,11 +943,11 @@ class InAppNavigationActivity : AppCompatActivity() {
 
         if (route.isOfflineDirectFallback) {
             binding.tvNavRouteModeBadge.setBackgroundResource(R.drawable.bg_badge_amber)
-            binding.tvNavRouteModeBadge.setTextColor(ContextCompat.getColor(this, R.color.accent_amber))
+            binding.tvNavRouteModeBadge.setTextColor(ContextCompat.getColor(this, R.color.uber_amber))
             binding.tvNavRouteModeBadge.setText(R.string.nav_mode_offline_direct)
         } else {
             binding.tvNavRouteModeBadge.setBackgroundResource(R.drawable.bg_nav_cockpit_inner_pill)
-            binding.tvNavRouteModeBadge.setTextColor(Color.parseColor("#CCFBF1"))
+            binding.tvNavRouteModeBadge.setTextColor(Color.WHITE)
             binding.tvNavRouteModeBadge.setText(R.string.nav_mode_road)
         }
 
@@ -1126,7 +1126,7 @@ class InAppNavigationActivity : AppCompatActivity() {
         val iconSize = (20f * density).toInt()
         val gap = (6f * density).toInt()
         val activeTint = Color.WHITE
-        val dimTint = Color.parseColor("#A6F0FD")
+        val dimTint = Color.parseColor("#A6A6A6")
 
         lanes.take(6).forEach { lane ->
             val iconRes = when (lane.direction) {
@@ -1153,7 +1153,7 @@ class InAppNavigationActivity : AppCompatActivity() {
     private fun renderSpeedLimitBadge(limitKmh: Int?, currentKmh: Int) {
         // Hide unverified inferred speed limit badge; real signage comes from road-limit feeds.
         binding.cardSpeedLimit.visibility = View.GONE
-        binding.tvNavSpeed.setTextColor(ContextCompat.getColor(this, R.color.accent_cyan_glow))
+        binding.tvNavSpeed.setTextColor(ContextCompat.getColor(this, R.color.uber_blue))
     }
 
     private fun evaluateProximityAlertBanner() {
@@ -1190,11 +1190,11 @@ class InAppNavigationActivity : AppCompatActivity() {
     }
 
     private fun alertVisualSpec(type: RoadAlertType): Triple<Int, Int, Int> = when (type) {
-        RoadAlertType.TRAFFIC -> Triple(R.string.alert_type_traffic, R.drawable.ic_traffic, R.color.accent_amber)
-        RoadAlertType.POLICE -> Triple(R.string.alert_type_police, R.drawable.ic_shield_police, R.color.accent_cyan_glow)
-        RoadAlertType.ACCIDENT -> Triple(R.string.alert_type_accident, R.drawable.ic_warning_amber, R.color.accent_rose)
-        RoadAlertType.ROADWORK -> Triple(R.string.alert_type_roadwork, R.drawable.ic_construction, R.color.accent_amber)
-        RoadAlertType.HAZARD -> Triple(R.string.alert_type_hazard, R.drawable.ic_warning_amber, R.color.accent_coral)
+        RoadAlertType.TRAFFIC -> Triple(R.string.alert_type_traffic, R.drawable.ic_traffic, R.color.uber_amber_ink)
+        RoadAlertType.POLICE -> Triple(R.string.alert_type_police, R.drawable.ic_shield_police, R.color.uber_blue)
+        RoadAlertType.ACCIDENT -> Triple(R.string.alert_type_accident, R.drawable.ic_warning_amber, R.color.uber_red)
+        RoadAlertType.ROADWORK -> Triple(R.string.alert_type_roadwork, R.drawable.ic_construction, R.color.uber_amber_ink)
+        RoadAlertType.HAZARD -> Triple(R.string.alert_type_hazard, R.drawable.ic_warning_amber, R.color.uber_red)
     }
 
     private fun showReportRoadAlertDialog() {
@@ -1260,14 +1260,14 @@ class InAppNavigationActivity : AppCompatActivity() {
     }
 
     private fun renderOverviewButton() {
-        val tintRes = if (isOverviewMode) R.color.accent_amber else R.color.accent_cyan_glow
+        val tintRes = if (isOverviewMode) R.color.uber_amber_ink else R.color.uber_blue
         val tint = ContextCompat.getColor(this, tintRes)
         binding.ivNavOverviewIcon.setColorFilter(tint)
         binding.tvNavOverviewLabel.setText(
             if (isOverviewMode) R.string.nav_follow_route else R.string.nav_overview_route
         )
         binding.tvNavOverviewLabel.setTextColor(
-            ContextCompat.getColor(this, if (isOverviewMode) R.color.accent_amber else R.color.text_primary)
+            ContextCompat.getColor(this, if (isOverviewMode) R.color.uber_amber_ink else R.color.text_primary)
         )
     }
 
@@ -1328,11 +1328,11 @@ class InAppNavigationActivity : AppCompatActivity() {
         if (voiceCoach.isMuted) {
             binding.btnToggleVoice.alpha = 0.72f
             binding.ivNavVoiceIcon.setImageResource(R.drawable.ic_volume_off)
-            binding.ivNavVoiceIcon.setColorFilter(Color.parseColor("#BFD5FF"))
+            binding.ivNavVoiceIcon.setColorFilter(ContextCompat.getColor(this, R.color.text_secondary))
         } else {
             binding.btnToggleVoice.alpha = 1f
             binding.ivNavVoiceIcon.setImageResource(R.drawable.ic_volume_on)
-            binding.ivNavVoiceIcon.setColorFilter(ContextCompat.getColor(this, R.color.white))
+            binding.ivNavVoiceIcon.setColorFilter(ContextCompat.getColor(this, R.color.text_primary))
         }
     }
 
@@ -1367,9 +1367,9 @@ class InAppNavigationActivity : AppCompatActivity() {
                 overlayColor = Color.TRANSPARENT
             )
             binding.tvRecenterLabel.visibility = View.VISIBLE
-            val accentCyan = ContextCompat.getColor(this, R.color.accent_cyan_glow)
-            binding.tvRecenterLabel.setTextColor(accentCyan)
-            binding.ivRecenterNav.setColorFilter(accentCyan)
+            val accentBlue = ContextCompat.getColor(this, R.color.uber_blue)
+            binding.tvRecenterLabel.setTextColor(accentBlue)
+            binding.ivRecenterNav.setColorFilter(accentBlue)
         }
     }
 
@@ -1380,16 +1380,16 @@ class InAppNavigationActivity : AppCompatActivity() {
         binding.btnNavWakeAlarmToggle.isClickable = true
         binding.btnNavWakeAlarmToggle.isFocusable = true
         if (isArmed) {
-            binding.btnNavWakeAlarmToggle.setBackgroundResource(R.drawable.bg_pill_white_cta)
-            val emerald = ContextCompat.getColor(this, R.color.accent_emerald)
-            binding.ivNavWakeBell.setColorFilter(emerald)
-            binding.tvNavWakeStatus.setTextColor(emerald)
+            binding.btnNavWakeAlarmToggle.setBackgroundResource(R.drawable.bg_pill_mint_solid)
+            val inkOnGreen = ContextCompat.getColor(this, R.color.text_on_accent)
+            binding.ivNavWakeBell.setColorFilter(inkOnGreen)
+            binding.tvNavWakeStatus.setTextColor(inkOnGreen)
             binding.tvNavWakeStatus.text = getString(R.string.nav_alarm_armed_radius, effectiveRadius)
         } else {
-            binding.btnNavWakeAlarmToggle.setBackgroundResource(R.drawable.bg_circle_glass_outline)
-            val white = ContextCompat.getColor(this, R.color.white)
-            binding.ivNavWakeBell.setColorFilter(white)
-            binding.tvNavWakeStatus.setTextColor(white)
+            binding.btnNavWakeAlarmToggle.setBackgroundResource(R.drawable.bg_luxury_glass_pill)
+            val textPrimary = ContextCompat.getColor(this, R.color.text_primary)
+            binding.ivNavWakeBell.setColorFilter(textPrimary)
+            binding.tvNavWakeStatus.setTextColor(textPrimary)
             binding.tvNavWakeStatus.text = getString(R.string.nav_alarm_off_radius, effectiveRadius)
         }
     }

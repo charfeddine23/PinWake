@@ -120,10 +120,11 @@ class AlarmsActivity : AppCompatActivity() {
         enableEdgeToEdge()
         binding = ActivityAlarmsBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        val isDay = !ThemeManager.isNightModeActive(this)
         ThemeManager.applySystemBarIcons(
             this,
-            isLightBackground = false,
-            isLightNavBar = !ThemeManager.isNightModeActive(this)
+            isLightBackground = isDay,
+            isLightNavBar = isDay
         )
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
@@ -141,10 +142,11 @@ class AlarmsActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        val isDay = !ThemeManager.isNightModeActive(this)
         ThemeManager.applySystemBarIcons(
             this,
-            isLightBackground = false,
-            isLightNavBar = !ThemeManager.isNightModeActive(this)
+            isLightBackground = isDay,
+            isLightNavBar = isDay
         )
         setupLiquidGlassUi()
     }
@@ -162,9 +164,8 @@ class AlarmsActivity : AppCompatActivity() {
     private fun applyInsets() {
         val density = resources.displayMetrics.density
         val baseTopBarPad = binding.alarmsTopBar.paddingTop
-        val baseListBottom = (168f * density).toInt()
-        val baseFabBottom = (92f * density).toInt()
-        val baseDockBottom = (14f * density).toInt()
+        val baseListBottom = (156f * density).toInt()
+        val baseFabBottom = (78f * density).toInt()
         var currentTopInset = 0
         var currentBottomInset = 0
 
@@ -201,14 +202,7 @@ class AlarmsActivity : AppCompatActivity() {
                 binding.fabAlarmsPageNew.layoutParams = fabParams
             }
 
-            binding.root.findViewById<View>(R.id.bottomNavDock)?.let { dock ->
-                val dockParams = dock.layoutParams as? FrameLayout.LayoutParams
-                val targetDockMargin = baseDockBottom + sysBars.bottom
-                if (dockParams != null && dockParams.bottomMargin != targetDockMargin) {
-                    dockParams.bottomMargin = targetDockMargin
-                    dock.layoutParams = dockParams
-                }
-            }
+            BottomNavHelper.applyBottomInset(binding.root, sysBars.bottom)
 
             updateListPadding()
             insets
@@ -381,9 +375,9 @@ class AlarmsActivity : AppCompatActivity() {
                 ContextCompat.getColor(this, R.color.text_on_accent)
             )
         } else {
-            binding.tvAlarmsPageActiveCount.setBackgroundResource(R.drawable.bg_circle_translucent_white)
+            binding.tvAlarmsPageActiveCount.setBackgroundResource(R.drawable.bg_luxury_glass_pill)
             binding.tvAlarmsPageActiveCount.setTextColor(
-                ContextCompat.getColor(this, R.color.hero_text_on_violet)
+                ContextCompat.getColor(this, R.color.text_secondary)
             )
         }
     }

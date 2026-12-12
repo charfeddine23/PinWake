@@ -10,7 +10,6 @@
     android:clipToPadding="false"
     tools:context=".ui.history.TripsHistoryActivity">
 
-    <!-- Backdrop Blur Target for Scrolling Content -->
     <eightbitlab.com.blurview.BlurTarget
         android:id="@+id/blurTargetHistory"
         android:layout_width="match_parent"
@@ -20,20 +19,18 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent">
 
-            <!-- Trips History List -->
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rvTripsHistoryPage"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:clipChildren="false"
                 android:clipToPadding="false"
-                android:paddingHorizontal="20dp"
+                android:paddingHorizontal="16dp"
                 android:paddingTop="88dp"
-                android:paddingBottom="104dp"
+                android:paddingBottom="100dp"
                 tools:itemCount="3"
                 tools:listitem="@layout/item_trip_history" />
 
-            <!-- Empty History State -->
             <LinearLayout
                 android:id="@+id/emptyHistoryCard"
                 android:layout_width="match_parent"
@@ -41,7 +38,6 @@
                 android:layout_gravity="center"
                 android:layout_marginHorizontal="24dp"
                 android:background="@drawable/bg_alarm_card_luxury"
-                android:elevation="3dp"
                 android:gravity="center"
                 android:orientation="vertical"
                 android:padding="28dp"
@@ -49,13 +45,13 @@
                 tools:visibility="visible">
 
                 <ImageView
-                    android:layout_width="56dp"
-                    android:layout_height="56dp"
+                    android:layout_width="52dp"
+                    android:layout_height="52dp"
                     android:background="@drawable/bg_icon_circle_dark"
                     android:contentDescription="@string/section_trip_history"
-                    android:padding="13dp"
+                    android:padding="12dp"
                     android:src="@drawable/ic_replay"
-                    app:tint="@color/accent_emerald" />
+                    app:tint="@color/text_primary" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -63,6 +59,7 @@
                     android:layout_marginTop="14dp"
                     android:text="@string/empty_history_title"
                     android:textAppearance="@style/TextAppearance.PinWake.Title"
+                    android:textColor="@color/text_primary"
                     android:textSize="17sp"
                     android:textStyle="bold" />
 
@@ -78,14 +75,16 @@
         </FrameLayout>
     </eightbitlab.com.blurview.BlurTarget>
 
-    <!-- Signature Curved Periwinkle-Violet Hero Header + Insights & Filter Bar -->
+    <!-- Authentic Uber "Activity" Flat Header + Insights & Filter Strip -->
     <LinearLayout
         android:id="@+id/historyHeaderContainer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="top"
-        android:elevation="12dp"
-        android:orientation="vertical">
+        android:background="@color/bg_midnight"
+        android:elevation="8dp"
+        android:orientation="vertical"
+        android:paddingBottom="6dp">
 
         <LinearLayout
             android:id="@+id/historyTopBar"
@@ -96,84 +95,75 @@
             android:orientation="horizontal"
             android:paddingHorizontal="16dp"
             android:paddingTop="12dp"
-            android:paddingBottom="16dp">
+            android:paddingBottom="14dp">
 
             <ImageButton
                 android:id="@+id/btnHistoryBack"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
-                android:background="@drawable/bg_circle_translucent_white"
+                android:background="@drawable/bg_luxury_glass_pill"
                 android:contentDescription="@string/map_back_cd"
-                android:padding="12dp"
+                android:padding="13dp"
                 android:scaleType="centerInside"
                 android:src="@drawable/ic_back_arrow"
-                app:tint="@color/hero_text_on_violet" />
-
-            <ImageView
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                android:layout_marginStart="12dp"
-                android:contentDescription="@string/section_trip_history"
-                android:src="@drawable/ic_replay"
-                app:tint="@color/hero_text_on_violet" />
+                app:tint="@color/text_primary" />
 
             <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
+                android:layout_marginStart="12dp"
                 android:layout_marginEnd="8dp"
                 android:layout_weight="1"
                 android:ellipsize="end"
                 android:maxLines="1"
                 android:text="@string/section_trip_history"
-                android:textColor="@color/hero_text_on_violet"
-                android:textSize="18sp"
+                android:textAppearance="@style/TextAppearance.PinWake.Title"
+                android:textColor="@color/text_primary"
+                android:textSize="22sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/btnHistoryClearAll"
                 android:layout_width="wrap_content"
-                android:layout_height="48dp"
-                android:background="@drawable/bg_white_planner_card"
+                android:layout_height="40dp"
+                android:background="@drawable/bg_badge_rose"
                 android:clickable="true"
                 android:contentDescription="@string/action_clear_history"
-                android:elevation="2dp"
                 android:focusable="true"
                 android:gravity="center"
                 android:maxLines="1"
                 android:minWidth="48dp"
-                android:minHeight="48dp"
                 android:paddingHorizontal="14dp"
                 android:text="@string/action_clear_history"
-                android:textColor="@color/accent_rose"
+                android:textColor="@color/uber_red"
                 android:textSize="12sp"
                 android:textStyle="bold"
                 android:visibility="gone"
                 tools:visibility="visible" />
         </LinearLayout>
 
-        <!-- Compact Summary Insights Strip -->
+        <!-- Summary Strip -->
         <LinearLayout
             android:id="@+id/cardHistoryInsights"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="20dp"
+            android:layout_marginHorizontal="16dp"
             android:layout_marginTop="8dp"
             android:background="@drawable/bg_liquid_glass_card"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingHorizontal="14dp"
-            android:paddingVertical="9dp">
+            android:paddingVertical="10dp">
 
             <TextView
                 android:id="@+id/tvHistoryInsightsTotal"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_badge_cyan"
+                android:background="@drawable/bg_luxury_glass_pill"
                 android:paddingHorizontal="10dp"
                 android:paddingVertical="4dp"
                 android:textAppearance="@style/TextAppearance.PinWake.Mono"
-                android:textColor="@color/accent_cyan_glow"
+                android:textColor="@color/text_primary"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 tools:text="14 Trips" />
@@ -192,13 +182,13 @@
                 tools:text="Top: Central Station" />
         </LinearLayout>
 
-        <!-- Outcome Filter Chips -->
+        <!-- Filter Chips -->
         <HorizontalScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
             android:clipToPadding="false"
-            android:paddingHorizontal="20dp"
+            android:paddingHorizontal="16dp"
             android:scrollbars="none">
 
             <com.google.android.material.chip.ChipGroup

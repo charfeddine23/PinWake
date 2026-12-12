@@ -3,22 +3,22 @@
     <style name="Theme.PinWake" parent="Theme.PinWake.Base" />
 
     <style name="Theme.PinWake.Base" parent="Theme.Material3.DayNight.NoActionBar">
-        <item name="colorPrimary">@color/accent_amber</item>
-        <item name="colorOnPrimary">@color/text_on_accent</item>
-        <item name="colorPrimaryContainer">@color/accent_amber_tint</item>
-        <item name="colorOnPrimaryContainer">@color/accent_amber_bright</item>
-        <item name="colorSecondary">@color/accent_cyan</item>
-        <item name="colorOnSecondary">@color/text_on_accent</item>
-        <item name="colorSecondaryContainer">@color/accent_cyan_tint</item>
-        <item name="colorOnSecondaryContainer">@color/accent_cyan_glow</item>
-        <item name="colorError">@color/accent_rose</item>
+        <item name="colorPrimary">@color/uber_cta_bg</item>
+        <item name="colorOnPrimary">@color/uber_cta_ink</item>
+        <item name="colorPrimaryContainer">@color/uber_tile_bg</item>
+        <item name="colorOnPrimaryContainer">@color/text_primary</item>
+        <item name="colorSecondary">@color/uber_blue</item>
+        <item name="colorOnSecondary">@color/white</item>
+        <item name="colorSecondaryContainer">@color/uber_blue_tint</item>
+        <item name="colorOnSecondaryContainer">@color/uber_blue</item>
+        <item name="colorError">@color/uber_red</item>
         <item name="colorOnError">@color/white</item>
         <item name="android:colorBackground">@color/bg_midnight</item>
         <item name="colorSurface">@color/bg_surface_deep</item>
         <item name="colorSurfaceVariant">@color/bg_surface_elevated</item>
         <item name="colorOnSurface">@color/text_primary</item>
         <item name="colorOnSurfaceVariant">@color/text_secondary</item>
-        <item name="colorOutline">@color/glass_stroke_subtle</item>
+        <item name="colorOutline">@color/uber_divider</item>
 
         <item name="android:windowBackground">@color/bg_midnight</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
@@ -31,7 +31,7 @@
     </style>
 
     <style name="Theme.PinWake.Alarm" parent="Theme.PinWake">
-        <item name="android:windowBackground">@color/bg_midnight</item>
+        <item name="android:windowBackground">@color/black</item>
         <item name="android:windowShowWallpaper">false</item>
         <item name="android:windowFullscreen">false</item>
     </style>

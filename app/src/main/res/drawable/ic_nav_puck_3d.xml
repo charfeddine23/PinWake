@@ -3,21 +3,19 @@
     android:height="44dp"
     android:viewportWidth="44"
     android:viewportHeight="44">
-    <!-- Subtle ambient cone shadow -->
+    <!-- Uber Driver Navigation Puck: Soft blue halo + crisp white disc + Uber Blue arrow -->
     <path
-        android:fillColor="#260EA5E9"
+        android:fillColor="#29276EF1"
         android:pathData="M22,22 m-20,0 a20,20 0 1,0 40,0 a20,20 0 1,0 -40,0" />
-    <!-- Pure white navigation disc -->
     <path
         android:fillColor="#FFFFFFFF"
-        android:strokeColor="#FF0284C7"
-        android:strokeWidth="2.4"
+        android:strokeColor="#FF276EF1"
+        android:strokeWidth="2.5"
         android:pathData="M22,22 m-14.5,0 a14.5,14.5 0 1,0 29,0 a14.5,14.5 0 1,0 -29,0" />
-    <!-- Crisp 3D-shaded directional chevron arrow -->
     <path
-        android:fillColor="#FF0284C7"
+        android:fillColor="#FF276EF1"
         android:pathData="M22,10.5 L30.5,29.5 L22,25.2 L13.5,29.5 Z" />
     <path
-        android:fillColor="#FF38BDF8"
+        android:fillColor="#FF4A88F5"
         android:pathData="M22,10.5 L22,25.2 L13.5,29.5 Z" />
 </vector>

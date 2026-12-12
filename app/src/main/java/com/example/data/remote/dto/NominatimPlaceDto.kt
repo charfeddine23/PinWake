@@ -27,7 +27,8 @@ data class NominatimPlaceDto(
     val lon: String = "0.0",
     val type: String? = null,
     val category: String? = null,
-    val address: NominatimAddressDto? = null
+    val address: NominatimAddressDto? = null,
+    val distanceMeters: Float? = null
 ) {
     fun latitudeDouble(): Double = lat.toDoubleOrNull() ?: 0.0
     fun longitudeDouble(): Double = lon.toDoubleOrNull() ?: 0.0

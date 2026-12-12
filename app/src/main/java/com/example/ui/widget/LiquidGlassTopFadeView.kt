@@ -76,18 +76,19 @@ class LiquidGlassTopFadeView @JvmOverloads constructor(
         val heightF = h.toFloat()
 
         if (useDarkGlass) {
+            // Uber Night: Pure Obsidian OLED fade
             baseMistPaint.shader = LinearGradient(
                 0f,
                 0f,
                 0f,
                 heightF,
                 intArrayOf(
-                    Color.argb(238, 9, 13, 22),   // #EE090D16 at top bezel
-                    Color.argb(198, 11, 18, 32),  // #C60B1220
-                    Color.argb(132, 14, 24, 43),  // #840E182B
-                    Color.argb(58, 16, 29, 52),   // #3A101D34
-                    Color.argb(16, 18, 35, 62),   // #1012233E
-                    Color.argb(0, 9, 13, 22)
+                    Color.argb(238, 0, 0, 0),
+                    Color.argb(196, 8, 8, 8),
+                    Color.argb(128, 14, 14, 14),
+                    Color.argb(56, 20, 20, 20),
+                    Color.argb(16, 20, 20, 20),
+                    Color.argb(0, 0, 0, 0)
                 ),
                 floatArrayOf(0f, 0.24f, 0.50f, 0.72f, 0.88f, 1.0f),
                 Shader.TileMode.CLAMP
@@ -99,9 +100,9 @@ class LiquidGlassTopFadeView @JvmOverloads constructor(
                 0f,
                 heightF * 0.52f,
                 intArrayOf(
-                    Color.argb(42, 224, 242, 254),
-                    Color.argb(18, 56, 189, 248),
-                    Color.argb(0, 56, 189, 248)
+                    Color.argb(24, 255, 255, 255),
+                    Color.argb(8, 255, 255, 255),
+                    Color.argb(0, 255, 255, 255)
                 ),
                 floatArrayOf(0f, 0.45f, 1.0f),
                 Shader.TileMode.CLAMP
@@ -112,9 +113,9 @@ class LiquidGlassTopFadeView @JvmOverloads constructor(
                 heightF * 0.14f,
                 (widthF * 0.48f).coerceAtLeast(1f),
                 intArrayOf(
-                    Color.argb(46, 56, 189, 248),
-                    Color.argb(14, 56, 189, 248),
-                    Color.argb(0, 56, 189, 248)
+                    Color.argb(18, 255, 255, 255),
+                    Color.argb(6, 255, 255, 255),
+                    Color.argb(0, 255, 255, 255)
                 ),
                 floatArrayOf(0f, 0.55f, 1.0f),
                 Shader.TileMode.CLAMP
@@ -125,25 +126,25 @@ class LiquidGlassTopFadeView @JvmOverloads constructor(
                 heightF * 0.10f,
                 (widthF * 0.42f).coerceAtLeast(1f),
                 intArrayOf(
-                    Color.argb(34, 248, 250, 252),
-                    Color.argb(10, 16, 185, 129),
-                    Color.argb(0, 16, 185, 129)
+                    Color.argb(16, 255, 255, 255),
+                    Color.argb(4, 255, 255, 255),
+                    Color.argb(0, 255, 255, 255)
                 ),
                 floatArrayOf(0f, 0.52f, 1.0f),
                 Shader.TileMode.CLAMP
             )
         } else {
-            // Daylight Google Maps porcelain white mist
+            // Uber Day: Crisp Pure White porcelain mist
             baseMistPaint.shader = LinearGradient(
                 0f,
                 0f,
                 0f,
                 heightF,
                 intArrayOf(
-                    Color.argb(232, 241, 243, 244),
-                    Color.argb(188, 248, 250, 252),
-                    Color.argb(120, 255, 255, 255),
-                    Color.argb(48, 255, 255, 255),
+                    Color.argb(240, 255, 255, 255),
+                    Color.argb(196, 255, 255, 255),
+                    Color.argb(128, 255, 255, 255),
+                    Color.argb(52, 255, 255, 255),
                     Color.argb(14, 255, 255, 255),
                     Color.argb(0, 255, 255, 255)
                 ),
@@ -157,9 +158,9 @@ class LiquidGlassTopFadeView @JvmOverloads constructor(
                 0f,
                 heightF * 0.52f,
                 intArrayOf(
-                    Color.argb(72, 255, 255, 255),
-                    Color.argb(24, 26, 115, 232),
-                    Color.argb(0, 26, 115, 232)
+                    Color.argb(64, 255, 255, 255),
+                    Color.argb(16, 243, 243, 243),
+                    Color.argb(0, 255, 255, 255)
                 ),
                 floatArrayOf(0f, 0.45f, 1.0f),
                 Shader.TileMode.CLAMP
@@ -170,9 +171,9 @@ class LiquidGlassTopFadeView @JvmOverloads constructor(
                 heightF * 0.14f,
                 (widthF * 0.48f).coerceAtLeast(1f),
                 intArrayOf(
-                    Color.argb(28, 26, 115, 232),
-                    Color.argb(10, 26, 115, 232),
-                    Color.argb(0, 26, 115, 232)
+                    Color.argb(20, 255, 255, 255),
+                    Color.argb(6, 255, 255, 255),
+                    Color.argb(0, 255, 255, 255)
                 ),
                 floatArrayOf(0f, 0.55f, 1.0f),
                 Shader.TileMode.CLAMP
@@ -183,9 +184,9 @@ class LiquidGlassTopFadeView @JvmOverloads constructor(
                 heightF * 0.10f,
                 (widthF * 0.42f).coerceAtLeast(1f),
                 intArrayOf(
-                    Color.argb(40, 255, 255, 255),
-                    Color.argb(12, 5, 150, 105),
-                    Color.argb(0, 5, 150, 105)
+                    Color.argb(24, 255, 255, 255),
+                    Color.argb(6, 243, 243, 243),
+                    Color.argb(0, 255, 255, 255)
                 ),
                 floatArrayOf(0f, 0.52f, 1.0f),
                 Shader.TileMode.CLAMP

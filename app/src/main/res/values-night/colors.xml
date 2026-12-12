@@ -1,166 +1,183 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Midnight Indigo-Navy & Frosted Slate Luxury Theme -->
-    <color name="bg_midnight">#232748</color>
-    <color name="bg_surface_deep">#2A2F54</color>
-    <color name="bg_surface_elevated">#343A62</color>
-    <color name="bg_surface_input">#1D2140</color>
+    <!-- Uber Base Design System: Pure Obsidian OLED (Night Theme) -->
+    <color name="bg_midnight">#000000</color>
+    <color name="bg_surface_deep">#141414</color>
+    <color name="bg_surface_elevated">#1F1F1F</color>
+    <color name="bg_surface_input">#262626</color>
 
-    <!-- Frosted Indigo-Slate Header & Subpage Canopy -->
-    <color name="hero_violet_start">#323860</color>
-    <color name="hero_violet_mid">#2C3156</color>
-    <color name="hero_violet_end">#242848</color>
-    <color name="hero_violet_wave">#1CFFC629</color>
-    <color name="hero_violet_wave_soft">#10FFFFFF</color>
-    <color name="hero_text_on_violet">#F7F9FF</color>
-    <color name="hero_subtext_on_violet">#C4CCE6</color>
-    <color name="hero_canopy_start">#EB232748</color>
-    <color name="hero_canopy_mid">#B3232748</color>
-    <color name="hero_canopy_end">#00232748</color>
+    <!-- Uber Semantic Core Tokens (Night) -->
+    <color name="uber_cta_bg">#FFFFFF</color>
+    <color name="uber_cta_ink">#000000</color>
+    <color name="uber_blue">#4A88F5</color>
+    <color name="uber_blue_deep">#276EF1</color>
+    <color name="uber_blue_tint">#294A88F5</color>
+    <color name="uber_green">#06C167</color>
+    <color name="uber_green_tint">#2406C167</color>
+    <color name="uber_red">#F25138</color>
+    <color name="uber_red_tint">#24F25138</color>
+    <color name="uber_amber">#FFC043</color>
+    <color name="uber_amber_ink">#FFC043</color>
+    <color name="uber_amber_tint">#29FFC043</color>
+    <color name="uber_tile_bg">#262626</color>
+    <color name="uber_divider">#2E2E2E</color>
+
+    <!-- Uber Flat Header & Map Scrims (Night - Pure Black OLED) -->
+    <color name="hero_violet_start">#000000</color>
+    <color name="hero_violet_mid">#000000</color>
+    <color name="hero_violet_end">#000000</color>
+    <color name="hero_violet_wave">#14FFFFFF</color>
+    <color name="hero_violet_wave_soft">#00000000</color>
+    <color name="hero_text_on_violet">#FFFFFF</color>
+    <color name="hero_subtext_on_violet">#A6A6A6</color>
+    <color name="hero_canopy_start">#F2000000</color>
+    <color name="hero_canopy_mid">#B3000000</color>
+    <color name="hero_canopy_end">#00000000</color>
 
     <!-- Top Bars & Dividers -->
-    <color name="top_bar_solid_bg">#EB232748</color>
-    <color name="settings_top_bar_solid_bg">#2D3358</color>
-    <color name="top_bar_divider">#29FFFFFF</color>
+    <color name="top_bar_solid_bg">#F2000000</color>
+    <color name="settings_top_bar_solid_bg">#000000</color>
+    <color name="top_bar_divider">#2E2E2E</color>
 
-    <!-- Frosted Indigo-Slate Glass Surfaces (Reference Card Match: #CC363C60 + #38FFFFFF Rim) -->
-    <color name="glass_card_fill">#D9353B5E</color>
-    <color name="glass_card_start">#E63A4067</color>
-    <color name="glass_card_stroke">#38FFFFFF</color>
+    <!-- Uber Dark Cards & Hairline Borders -->
+    <color name="glass_card_fill">#141414</color>
+    <color name="glass_card_start">#141414</color>
+    <color name="glass_card_stroke">#2E2E2E</color>
 
-    <color name="glass_card_active_fill">#EB1E3741</color>
-    <color name="glass_active_start">#F0223E48</color>
-    <color name="glass_card_active_mid">#EB1C353F</color>
-    <color name="glass_active_end">#F2182C36</color>
-    <color name="glass_card_active_stroke">#992EE59D</color>
+    <color name="glass_card_active_fill">#0C2117</color>
+    <color name="glass_active_start">#0E2419</color>
+    <color name="glass_card_active_mid">#0C2117</color>
+    <color name="glass_active_end">#141414</color>
+    <color name="glass_card_active_stroke">#06C167</color>
 
-    <color name="glass_fill_start">#E6373D62</color>
-    <color name="glass_fill_end">#EB2C3154</color>
-    <color name="glass_alarm_start">#D9361A31</color>
-    <color name="glass_alarm_end">#B3211124</color>
+    <color name="glass_fill_start">#1A1A1A</color>
+    <color name="glass_fill_end">#141414</color>
+    <color name="glass_alarm_start">#261210</color>
+    <color name="glass_alarm_end">#1C0E0C</color>
 
-    <color name="glass_pill_fill">#A61D2140</color>
-    <color name="glass_pill_grad_start">#D9373D61</color>
-    <color name="glass_pill_grad_end">#CC2A2F50</color>
-    <color name="glass_pill_stroke">#33FFFFFF</color>
+    <color name="glass_pill_fill">#262626</color>
+    <color name="glass_pill_grad_start">#2B2B2B</color>
+    <color name="glass_pill_grad_end">#242424</color>
+    <color name="glass_pill_stroke">#383838</color>
 
-    <color name="glass_pill_active_start">#F01A3B3A</color>
-    <color name="glass_pill_active_end">#F0152D2F</color>
-    <color name="glass_pill_active_stroke">#B32EE59D</color>
+    <color name="glass_pill_active_start">#0E2A1C</color>
+    <color name="glass_pill_active_end">#0B2216</color>
+    <color name="glass_pill_active_stroke">#06C167</color>
 
-    <color name="glass_pill_cyan_start">#E62E355B</color>
-    <color name="glass_pill_cyan_end">#E6232849</color>
-    <color name="glass_pill_cyan_stroke">#99FFC629</color>
+    <color name="glass_pill_cyan_start">#152238</color>
+    <color name="glass_pill_cyan_end">#111C2E</color>
+    <color name="glass_pill_cyan_stroke">#664A88F5</color>
 
-    <color name="glass_pill_rose_start">#EB3A1B33</color>
-    <color name="glass_pill_rose_end">#F2241122</color>
-    <color name="glass_pill_rose_stroke">#66FF5C8D</color>
+    <color name="glass_pill_rose_start">#2B1412</color>
+    <color name="glass_pill_rose_end">#22100E</color>
+    <color name="glass_pill_rose_stroke">#66F25138</color>
 
-    <color name="glass_snooze_start">#EB322A22</color>
-    <color name="glass_snooze_end">#E6251F1E</color>
+    <color name="glass_snooze_start">#2A2210</color>
+    <color name="glass_snooze_end">#211A0C</color>
 
-    <color name="glass_search_fill">#CC1E2242</color>
+    <color name="glass_search_fill">#262626</color>
 
-    <color name="glass_sheet_start">#E6373D63</color>
-    <color name="glass_sheet_mid">#EB2F3457</color>
-    <color name="glass_sheet_end">#F225294A</color>
-    <color name="glass_sheet_stroke">#3BFFFFFF</color>
+    <color name="glass_sheet_start">#141414</color>
+    <color name="glass_sheet_mid">#141414</color>
+    <color name="glass_sheet_end">#000000</color>
+    <color name="glass_sheet_stroke">#2E2E2E</color>
 
-    <color name="where_to_start">#8C1D2140</color>
-    <color name="where_to_end">#8C181C38</color>
-    <color name="where_to_stroke">#2EFFFFFF</color>
+    <!-- Uber Signature "Where to?" Pill Colors (Night) -->
+    <color name="where_to_start">#262626</color>
+    <color name="where_to_end">#262626</color>
+    <color name="where_to_stroke">#333333</color>
 
-    <color name="glass_stroke_subtle">#26FFFFFF</color>
-    <color name="glass_stroke_bright">#45FFFFFF</color>
-    <color name="glass_stroke_cyan">#665CE1E6</color>
-    <color name="glass_stroke_emerald">#992EE59D</color>
-    <color name="glass_stroke_amber">#CCFFC629</color>
+    <color name="glass_stroke_subtle">#2E2E2E</color>
+    <color name="glass_stroke_bright">#424242</color>
+    <color name="glass_stroke_cyan">#664A88F5</color>
+    <color name="glass_stroke_emerald">#9906C167</color>
+    <color name="glass_stroke_amber">#FFFFFF</color>
 
-    <color name="glass_specular_start">#26FFFFFF</color>
-    <color name="glass_specular_mid">#0AFFFFFF</color>
+    <color name="glass_specular_start">#00FFFFFF</color>
+    <color name="glass_specular_mid">#00FFFFFF</color>
     <color name="glass_specular_end">#00FFFFFF</color>
-    <color name="glass_specular_cyan_start">#2EFFC629</color>
-    <color name="glass_specular_cyan_mid">#0DFFC629</color>
-    <color name="glass_specular_cyan_end">#00FFC629</color>
+    <color name="glass_specular_cyan_start">#00FFFFFF</color>
+    <color name="glass_specular_cyan_mid">#00FFFFFF</color>
+    <color name="glass_specular_cyan_end">#00FFFFFF</color>
 
-    <color name="map_scrim_top_start">#B3232748</color>
-    <color name="map_scrim_bottom_mid">#73232748</color>
-    <color name="map_scrim_bottom_end">#EB232748</color>
-    <color name="sheet_handle_color">#59FFFFFF</color>
-    <color name="hairline_center">#29FFFFFF</color>
+    <color name="map_scrim_top_start">#CC000000</color>
+    <color name="map_scrim_bottom_mid">#66000000</color>
+    <color name="map_scrim_bottom_end">#EB000000</color>
+    <color name="sheet_handle_color">#545454</color>
+    <color name="hairline_center">#2E2E2E</color>
 
-    <color name="ripple_glass_neutral">#33FFFFFF</color>
-    <color name="ripple_glass_cyan">#38FFC629</color>
-    <color name="ripple_glass_emerald">#382EE59D</color>
-    <color name="ripple_glass_rose">#38FF5C8D</color>
-    <color name="ripple_glass_amber">#38FFC629</color>
-    <color name="ripple_white_soft">#40FFFFFF</color>
+    <color name="ripple_glass_neutral">#29FFFFFF</color>
+    <color name="ripple_glass_cyan">#2E4A88F5</color>
+    <color name="ripple_glass_emerald">#2E06C167</color>
+    <color name="ripple_glass_rose">#2EF25138</color>
+    <color name="ripple_glass_amber">#29000000</color>
+    <color name="ripple_white_soft">#33FFFFFF</color>
 
-    <color name="ambient_glow_start">#3DFFC629</color>
-    <color name="ambient_glow_mid">#283A4276</color>
-    <color name="ambient_glow_end">#00232748</color>
-    <color name="radar_halo_fill">#29FFC629</color>
-    <color name="radar_halo_stroke">#B3FFC629</color>
+    <color name="ambient_glow_start">#1F4A88F5</color>
+    <color name="ambient_glow_mid">#10FFFFFF</color>
+    <color name="ambient_glow_end">#00000000</color>
+    <color name="radar_halo_fill">#244A88F5</color>
+    <color name="radar_halo_stroke">#994A88F5</color>
 
-    <!-- True BlurView Liquid Glass Spec Colors (Frosted Slate) -->
-    <color name="liquid_glass_tint">#99373D63</color>
-    <color name="liquid_glass_stroke">#3BFFFFFF</color>
-    <color name="liquid_glass_indicator">#33FFFFFF</color>
-    <color name="liquid_glass_sheet_tint">#B8353B5F</color>
-    <color name="liquid_glass_card_tint">#A8363C62</color>
-    <color name="liquid_glass_fallback_bg">#E6353B5F</color>
-    <color name="liquid_glass_sheet_fallback">#ED33395C</color>
+    <!-- Frosted Uber Obsidian Chrome Tint -->
+    <color name="liquid_glass_tint">#D9141414</color>
+    <color name="liquid_glass_stroke">#2E2E2E</color>
+    <color name="liquid_glass_indicator">#2E2E2E</color>
+    <color name="liquid_glass_sheet_tint">#F2141414</color>
+    <color name="liquid_glass_card_tint">#EB141414</color>
+    <color name="liquid_glass_fallback_bg">#141414</color>
+    <color name="liquid_glass_sheet_fallback">#141414</color>
 
-    <!-- Bottom Navigation Dock Colors (Midnight Indigo-Slate + Amber Gold FAB) -->
-    <color name="bottom_nav_bg">#EB292E50</color>
-    <color name="bottom_nav_icon_inactive">#8C96BA</color>
-    <color name="bottom_nav_icon_active">#181B2C</color>
+    <!-- Uber Flush Edge-to-Edge Bottom Navigation Dock (Night) -->
+    <color name="bottom_nav_bg">#000000</color>
+    <color name="bottom_nav_icon_inactive">#8A8A8A</color>
+    <color name="bottom_nav_icon_active">#FFFFFF</color>
 
-    <!-- High-Contrast Golden Amber + Crisp Cyan Telemetry + Mint + Rose -->
-    <color name="accent_cyan">#5CE1E6</color>
-    <color name="accent_cyan_bright">#82EEF2</color>
-    <color name="accent_cyan_deep">#2BBCC6</color>
-    <color name="accent_cyan_glow">#6EEAEF</color>
-    <color name="accent_cyan_tint">#225CE1E6</color>
-    <color name="accent_coral">#FF5C8D</color>
-    <color name="accent_coral_deep">#DF346A</color>
-    <color name="accent_violet">#8C96FF</color>
-    <color name="accent_violet_deep">#5E69DB</color>
-    <color name="accent_emerald">#2EE59D</color>
-    <color name="accent_emerald_soft">#76F0BE</color>
-    <color name="accent_emerald_tint">#242EE59D</color>
-    <color name="accent_rose">#FF5C8D</color>
-    <color name="accent_rose_tint">#29FF5C8D</color>
-    <color name="accent_amber">#FFC629</color>
-    <color name="accent_amber_bright">#FFD659</color>
-    <color name="accent_amber_deep">#F5AD00</color>
-    <color name="accent_amber_tint">#29FFC629</color>
+    <!-- Mapped Semantic Accents -> Uber Blue / Green / Red / White -->
+    <color name="accent_cyan">#4A88F5</color>
+    <color name="accent_cyan_bright">#6BA0F8</color>
+    <color name="accent_cyan_deep">#276EF1</color>
+    <color name="accent_cyan_glow">#6BA0F8</color>
+    <color name="accent_cyan_tint">#244A88F5</color>
+    <color name="accent_coral">#F25138</color>
+    <color name="accent_coral_deep">#E11900</color>
+    <color name="accent_violet">#FFFFFF</color>
+    <color name="accent_violet_deep">#E2E2E2</color>
+    <color name="accent_emerald">#06C167</color>
+    <color name="accent_emerald_soft">#68DF9D</color>
+    <color name="accent_emerald_tint">#2406C167</color>
+    <color name="accent_rose">#F25138</color>
+    <color name="accent_rose_tint">#24F25138</color>
+    <color name="accent_amber">#FFFFFF</color>
+    <color name="accent_amber_bright">#FFFFFF</color>
+    <color name="accent_amber_deep">#E6E6E6</color>
+    <color name="accent_amber_tint">#1FFFFFFF</color>
 
-    <!-- Text Hierarchy -->
-    <color name="text_primary">#F7F8FD</color>
-    <color name="text_secondary">#B2BBD9</color>
-    <color name="text_muted">#7781A6</color>
-    <color name="text_on_accent">#181B2C</color>
-    <color name="text_on_white_card">#181B2C</color>
-    <color name="text_sub_white_card">#5E6787</color>
-    <color name="slider_thumb_color">#FFFFC629</color>
+    <!-- Uber Typography Ink (Night) -->
+    <color name="text_primary">#FFFFFF</color>
+    <color name="text_secondary">#A6A6A6</color>
+    <color name="text_muted">#757575</color>
+    <color name="text_on_accent">#000000</color>
+    <color name="text_on_white_card">#FFFFFF</color>
+    <color name="text_sub_white_card">#A6A6A6</color>
+    <color name="slider_thumb_color">#FFFFFFFF</color>
 
-    <!-- Map Geofence & Route Overlay (Golden Amber) -->
-    <color name="geofence_fill">#24FFC629</color>
-    <color name="geofence_stroke">#D9FFC629</color>
+    <!-- Map Geofence & Route Overlay (Uber Blue) -->
+    <color name="geofence_fill">#244A88F5</color>
+    <color name="geofence_stroke">#CC4A88F5</color>
 
-    <!-- Adaptive Home Option Cards (Night: Cohesive Frosted Indigo Slate) -->
-    <color name="home_option_card_bg">#EB293055</color>
-    <color name="home_option_card_selected_bg">#F2313965</color>
-    <color name="home_option_card_stroke">#38FFFFFF</color>
-    <color name="home_option_text_primary">#F7F8FD</color>
-    <color name="home_option_text_secondary">#B2BBD9</color>
+    <!-- Uber Suggestions / Quick Option Tiles (Night) -->
+    <color name="home_option_card_bg">#262626</color>
+    <color name="home_option_card_selected_bg">#1F1F1F</color>
+    <color name="home_option_card_stroke">#383838</color>
+    <color name="home_option_text_primary">#FFFFFF</color>
+    <color name="home_option_text_secondary">#A6A6A6</color>
 
-    <!-- High-Contrast Driving Cockpit Turn Banner (Dark Emerald-Teal Cockpit) -->
-    <color name="nav_cockpit_start">#EB0E5E4F</color>
-    <color name="nav_cockpit_end">#F2094038</color>
-    <color name="nav_cockpit_stroke">#5534D399</color>
-    <color name="nav_cockpit_pill_bg">#4003241F</color>
+    <!-- Uber Driver Turn Banner (Night) -->
+    <color name="nav_cockpit_start">#141414</color>
+    <color name="nav_cockpit_end">#000000</color>
+    <color name="nav_cockpit_stroke">#2E2E2E</color>
+    <color name="nav_cockpit_pill_bg">#262626</color>
 
     <!-- Standard Colors -->
     <color name="transparent">#00000000</color>

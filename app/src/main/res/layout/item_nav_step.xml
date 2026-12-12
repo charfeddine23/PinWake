@@ -11,24 +11,24 @@
 
     <ImageView
         android:id="@+id/ivStepIcon"
-        android:layout_width="28dp"
-        android:layout_height="28dp"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
         android:background="@drawable/bg_badge_cyan"
         android:contentDescription="@null"
-        android:padding="6dp"
+        android:padding="7dp"
         android:src="@drawable/ic_turn_right"
-        app:tint="@color/accent_cyan_glow" />
+        app:tint="@color/uber_blue" />
 
     <TextView
         android:id="@+id/tvStepInstruction"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginHorizontal="10dp"
+        android:layout_marginHorizontal="12dp"
         android:layout_weight="1"
         android:ellipsize="end"
         android:maxLines="2"
         android:textColor="@color/text_primary"
-        android:textSize="12sp"
+        android:textSize="13sp"
         android:textStyle="bold"
         tools:text="Turn right onto Boulevard Amirouche" />
 

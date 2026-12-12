@@ -10,6 +10,14 @@ import com.example.data.local.entity.GeoAlarmEntity
 import com.example.data.local.entity.RoadAlertEntity
 import com.example.data.local.entity.RoadAlertType
 import com.example.data.remote.NominatimApiService
+import com.example.data.remote.OverpassApiService
+import com.example.data.remote.PhotonApiService
+import com.example.data.remote.dto.NominatimAddressDto
+import com.example.data.remote.dto.NominatimPlaceDto
+import com.example.data.remote.dto.OverpassCenterDto
+import com.example.data.remote.dto.OverpassElementDto
+import com.example.data.remote.dto.OverpassResponseDto
+import com.example.data.remote.dto.PhotonResponseDto
 import com.example.data.repository.PinWakeRepository
 import com.example.data.repository.TrackingStateManager
 import com.example.ui.alarm.SlideToDismissView
@@ -21,11 +29,14 @@ import com.example.util.NavRoute
 import com.example.util.NavStep
 import com.example.util.NavigationAssistCalculator
 import com.example.util.NavigationRouteCache
+import com.example.util.PoiCategory
+import com.example.util.SearchPoiEngine
 import com.example.util.TravelProfile
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -287,4 +298,224 @@ class RegressionFixesTest {
             parser.close()
         }
     }
+
+    @Test
+    fun `searchPoiEngine detects multilingual POI intents and parses Overpass nodes and polygons sorted nearest-first`() {
+        assertEquals(PoiCategory.MOSQUE, SearchPoiEngine.detectGenericPoiCategory("مسجد"))
+        assertEquals(PoiCategory.MOSQUE, SearchPoiEngine.detectGenericPoiCategory("أقرب مسجد"))
+        assertEquals(PoiCategory.MOSQUE, SearchPoiEngine.detectGenericPoiCategory("mosquée"))
+        assertEquals(PoiCategory.PARKING, SearchPoiEngine.detectGenericPoiCategory("مواقف السيارات"))
+        assertEquals(PoiCategory.PARKING, SearchPoiEngine.detectGenericPoiCategory("parking"))
+        // Named mosque keeps specific name search while still providing MOSQUE category hint
+        assertNull(SearchPoiEngine.detectGenericPoiCategory("مسجد النور"))
+        assertEquals(PoiCategory.MOSQUE, SearchPoiEngine.detectHintPoiCategory("مسجد النور"))
+
+        val centerLat = 36.77274
+        val centerLon = 3.05884
+        val response = OverpassResponseDto(
+            elements = listOf(
+                // Faraway ~4.5 km mosque
+                OverpassElementDto(
+                    type = "node",
+                    id = 101L,
+                    lat = 36.8130,
+                    lon = 3.05884,
+                    tags = mapOf("amenity" to "place_of_worship", "religion" to "muslim", "name:ar" to "مسجد السلام")
+                ),
+                // Disused mosque should be skipped
+                OverpassElementDto(
+                    type = "node",
+                    id = 102L,
+                    lat = 36.7730,
+                    lon = 3.0590,
+                    tags = mapOf("disused:amenity" to "place_of_worship", "name" to "Old Mosque")
+                ),
+                // Nearby polygon mosque (~300m) mapped as way with center
+                OverpassElementDto(
+                    type = "way",
+                    id = 201L,
+                    center = OverpassCenterDto(lat = 36.7754, lon = 3.05884),
+                    tags = mapOf(
+                        "building" to "mosque",
+                        "name" to "مسجد الفتح / ⵎⴻⵙⴵⵉⴷ",
+                        "addr:street" to "Rue Didouche"
+                    )
+                ),
+                // Duplicate node within 20m of the way above without full street -> deduped cleanly
+                OverpassElementDto(
+                    type = "node",
+                    id = 202L,
+                    lat = 36.7755,
+                    lon = 3.05884,
+                    tags = mapOf("amenity" to "place_of_worship", "religion" to "muslim", "name" to "مسجد الفتح")
+                ),
+                // Random 200 km far element -> must be rejected by 25 km POI cap
+                OverpassElementDto(
+                    type = "node",
+                    id = 999L,
+                    lat = 35.0,
+                    lon = 3.0,
+                    tags = mapOf("amenity" to "place_of_worship", "religion" to "muslim", "name" to "Far Mosque")
+                )
+            )
+        )
+
+        val parsed = SearchPoiEngine.parseOverpassPois(
+            response = response,
+            category = PoiCategory.MOSQUE,
+            centerLat = centerLat,
+            centerLon = centerLon,
+            languageCode = "ar"
+        )
+        assertEquals(2, parsed.size)
+        assertEquals("مسجد الفتح", parsed[0].shortTitle())
+        assertEquals("مسجد السلام", parsed[1].shortTitle())
+        assertTrue(parsed[0].distanceMeters!! < parsed[1].distanceMeters!!)
+        assertFalse(parsed[0].displayName.contains("\u2D30"))
+    }
+
+    @Test
+    fun `searchPoiEngine ranks local candidates ahead of distant matches and filters residential streets from POIs`() {
+        val centerLat = 36.77274
+        val centerLon = 3.05884
+        val distantMosque = NominatimPlaceDto(
+            placeId = 1L,
+            displayName = "Mosque Street, London, UK",
+            name = "Mosque",
+            lat = "51.5072",
+            lon = "-0.1276",
+            type = "residential",
+            category = "highway"
+        )
+        val localMosque = NominatimPlaceDto(
+            placeId = 2L,
+            displayName = "مسجد النور, Algiers",
+            name = "مسجد النور",
+            lat = "36.7740",
+            lon = "3.0590",
+            type = "place_of_worship",
+            category = "amenity"
+        )
+
+        assertFalse(SearchPoiEngine.matchesPoiCategory(distantMosque, PoiCategory.MOSQUE))
+        assertTrue(SearchPoiEngine.matchesPoiCategory(localMosque, PoiCategory.MOSQUE))
+
+        val ranked = SearchPoiEngine.rankAndDeduplicateSearchResults(
+            query = "مسجد",
+            candidates = listOf(distantMosque, localMosque),
+            biasLat = centerLat,
+            biasLon = centerLon
+        )
+        assertEquals(localMosque.placeId, ranked.first().placeId)
+        assertNotNull(ranked.first().distanceMeters)
+        assertTrue(ranked.first().distanceMeters!! < 500f)
+    }
+
+    @Test
+    fun `repository searchNearbyPoi never leaks unrestricted global results and delegates typed parking query to Overpass`() =
+        runBlocking {
+            val context = ApplicationProvider.getApplicationContext<Context>()
+            val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java)
+                .allowMainThreadQueries()
+                .build()
+            try {
+                var globalNominatimCalled = false
+                val fakeNominatim = object : NominatimApiService {
+                    override suspend fun searchPlaces(
+                        query: String,
+                        format: String,
+                        addressDetails: Int,
+                        limit: Int,
+                        acceptLanguage: String,
+                        viewbox: String?,
+                        bounded: Int?
+                    ): List<NominatimPlaceDto> {
+                        if (bounded == 0) {
+                            globalNominatimCalled = true
+                            return listOf(
+                                NominatimPlaceDto(
+                                    placeId = 777L,
+                                    displayName = "Random Global Parking, Berlin",
+                                    name = "Parking",
+                                    lat = "52.52",
+                                    lon = "13.40",
+                                    type = "parking",
+                                    category = "amenity"
+                                )
+                            )
+                        }
+                        return emptyList()
+                    }
+
+                    override suspend fun reverseGeocode(
+                        latitude: Double,
+                        longitude: Double,
+                        format: String,
+                        addressDetails: Int,
+                        zoom: Int,
+                        acceptLanguage: String
+                    ): NominatimPlaceDto = NominatimPlaceDto()
+                }
+                val fakeOverpass = object : OverpassApiService {
+                    override suspend fun queryPois(url: String, overpassQl: String): OverpassResponseDto {
+                        if (overpassQl.contains("\"amenity\"=\"parking\"")) {
+                            return OverpassResponseDto(
+                                elements = listOf(
+                                    OverpassElementDto(
+                                        type = "way",
+                                        id = 55L,
+                                        center = OverpassCenterDto(lat = 36.7735, lon = 3.0595),
+                                        tags = mapOf("amenity" to "parking", "access" to "public")
+                                    )
+                                )
+                            )
+                        }
+                        return OverpassResponseDto(elements = emptyList())
+                    }
+                }
+                val fakePhoton = object : PhotonApiService {
+                    override suspend fun searchPlaces(
+                        query: String,
+                        latitude: Double?,
+                        longitude: Double?,
+                        limit: Int,
+                        lang: String?,
+                        locationBiasScale: Double?
+                    ): PhotonResponseDto = PhotonResponseDto()
+                }
+
+                val repo = PinWakeRepository(
+                    geoAlarmDao = db.geoAlarmDao(),
+                    tripHistoryDao = db.tripHistoryDao(),
+                    nominatimApi = fakeNominatim,
+                    trackingStateManager = TrackingStateManager(),
+                    overpassApi = fakeOverpass,
+                    photonApi = fakePhoton
+                )
+
+                // Empty Overpass mosque area must stay empty rather than triggering global bounded=0 random jump
+                val emptyMosques = repo.searchNearbyPoi(
+                    query = "mosque",
+                    centerLat = 36.77274,
+                    centerLon = 3.05884,
+                    languageCode = "ar",
+                    categoryKey = "mosque"
+                ).getOrThrow()
+                assertTrue(emptyMosques.isEmpty())
+                assertFalse("POI search must never fall back to bounded=0 global search", globalNominatimCalled)
+
+                // Typing "موقف سيارات" with bias coords uses Overpass tag query & returns localized nearby parking
+                val typedParking = repo.searchPlaces(
+                    query = "موقف سيارات",
+                    languageCode = "ar",
+                    biasLat = 36.77274,
+                    biasLon = 3.05884
+                ).getOrThrow()
+                assertEquals(1, typedParking.size)
+                assertEquals("موقف سيارات", typedParking.first().shortTitle())
+                assertTrue((typedParking.first().distanceMeters ?: 9999f) < 500f)
+            } finally {
+                db.close()
+            }
+        }
 }

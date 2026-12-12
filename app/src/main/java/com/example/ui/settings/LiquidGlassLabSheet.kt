@@ -77,7 +77,7 @@ object LiquidGlassLabSheet {
                 val isSelected = tab === selected
                 if (isSelected) {
                     tab.setBackgroundResource(R.drawable.bg_luxury_glass_pill_active)
-                    tab.setTextColor(ContextCompat.getColor(context, R.color.accent_emerald))
+                    tab.setTextColor(ContextCompat.getColor(context, R.color.uber_green))
                 } else {
                     tab.setBackgroundResource(R.drawable.bg_luxury_glass_pill)
                     tab.setTextColor(ContextCompat.getColor(context, R.color.text_primary))
@@ -99,7 +99,7 @@ object LiquidGlassLabSheet {
                 val active = opticsRoughlyMatches(current, preset.optics)
                 if (active) {
                     view.setBackgroundResource(R.drawable.bg_luxury_glass_pill_active)
-                    view.setTextColor(ContextCompat.getColor(context, R.color.accent_emerald))
+                    view.setTextColor(ContextCompat.getColor(context, R.color.uber_green))
                 } else {
                     view.setBackgroundResource(R.drawable.bg_luxury_glass_pill)
                     view.setTextColor(ContextCompat.getColor(context, R.color.text_primary))

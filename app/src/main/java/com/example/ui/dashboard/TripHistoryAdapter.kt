@@ -87,21 +87,21 @@ class TripHistoryAdapter(
                 TripOutcome.ARRIVED -> {
                     binding.tvHistoryOutcome.setBackgroundResource(R.drawable.bg_badge_emerald)
                     binding.tvHistoryOutcome.setTextColor(
-                        ContextCompat.getColor(ctx, R.color.accent_emerald)
+                        ContextCompat.getColor(ctx, R.color.uber_green)
                     )
                     binding.tvHistoryOutcome.setText(R.string.outcome_arrived)
                 }
                 TripOutcome.SNOOZED -> {
                     binding.tvHistoryOutcome.setBackgroundResource(R.drawable.bg_badge_amber)
                     binding.tvHistoryOutcome.setTextColor(
-                        ContextCompat.getColor(ctx, R.color.accent_amber)
+                        ContextCompat.getColor(ctx, R.color.uber_amber_ink)
                     )
                     binding.tvHistoryOutcome.setText(R.string.outcome_snoozed)
                 }
                 TripOutcome.CANCELLED -> {
                     binding.tvHistoryOutcome.setBackgroundResource(R.drawable.bg_badge_rose)
                     binding.tvHistoryOutcome.setTextColor(
-                        ContextCompat.getColor(ctx, R.color.accent_rose)
+                        ContextCompat.getColor(ctx, R.color.uber_red)
                     )
                     binding.tvHistoryOutcome.setText(R.string.outcome_cancelled)
                 }

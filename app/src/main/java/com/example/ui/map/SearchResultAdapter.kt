@@ -1,12 +1,14 @@
 package com.example.ui.map
 
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.example.data.remote.dto.NominatimPlaceDto
 import com.example.databinding.ItemSearchResultBinding
+import com.example.util.DistanceFormatter
 
 class SearchResultAdapter(
     private val onPlaceClick: (NominatimPlaceDto) -> Unit
@@ -32,6 +34,14 @@ class SearchResultAdapter(
         fun bind(item: NominatimPlaceDto) {
             binding.tvPlaceTitle.text = item.shortTitle()
             binding.tvPlaceAddress.text = NominatimPlaceDto.stripUnsupportedGlyphs(item.displayName)
+            val dist = item.distanceMeters
+            if (dist != null && dist.isFinite()) {
+                binding.tvPlaceDistance.text =
+                    DistanceFormatter.formatCompactDistance(binding.root.context, dist)
+                binding.tvPlaceDistance.visibility = View.VISIBLE
+            } else {
+                binding.tvPlaceDistance.visibility = View.GONE
+            }
             binding.root.setOnClickListener { onPlaceClick(item) }
         }
     }

@@ -63,7 +63,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
                     android:textAppearance="@style/TextAppearance.PinWake.Mono"
-                    android:textColor="@color/accent_cyan_glow"
+                    android:textColor="@color/uber_blue"
                     android:textDirection="ltr"
                     android:textSize="11sp"
                     tools:text="36.75380, 3.05880" />
@@ -135,10 +135,10 @@
                         android:layout_height="wrap_content"
                         android:text="@string/fav_work"
                         android:textColor="@color/text_primary"
-                        app:chipBackgroundColor="@color/bg_surface_input"
+                        app:chipBackgroundColor="@color/uber_tile_bg"
                         app:chipIcon="@drawable/ic_work"
-                        app:chipIconTint="@color/accent_amber"
-                        app:chipStrokeColor="@color/glass_stroke_subtle" />
+                        app:chipIconTint="@color/uber_amber_ink"
+                        app:chipStrokeColor="@color/uber_divider" />
 
                     <com.google.android.material.chip.Chip
                         android:id="@+id/chipAssignStation"
@@ -147,10 +147,10 @@
                         android:layout_height="wrap_content"
                         android:text="@string/fav_station"
                         android:textColor="@color/text_primary"
-                        app:chipBackgroundColor="@color/bg_surface_input"
+                        app:chipBackgroundColor="@color/uber_tile_bg"
                         app:chipIcon="@drawable/ic_train"
-                        app:chipIconTint="@color/accent_cyan_glow"
-                        app:chipStrokeColor="@color/glass_stroke_subtle" />
+                        app:chipIconTint="@color/uber_blue"
+                        app:chipStrokeColor="@color/uber_divider" />
 
                     <com.google.android.material.chip.Chip
                         android:id="@+id/chipAssignOther"
@@ -159,10 +159,10 @@
                         android:layout_height="wrap_content"
                         android:text="@string/quick_assign_other"
                         android:textColor="@color/text_primary"
-                        app:chipBackgroundColor="@color/bg_surface_input"
+                        app:chipBackgroundColor="@color/uber_tile_bg"
                         app:chipIcon="@drawable/ic_star"
-                        app:chipIconTint="@color/accent_cyan"
-                        app:chipStrokeColor="@color/glass_stroke_subtle" />
+                        app:chipIconTint="@color/uber_blue"
+                        app:chipStrokeColor="@color/uber_divider" />
 
                     <com.google.android.material.chip.Chip
                         android:id="@+id/chipAssignPin"
@@ -171,10 +171,10 @@
                         android:layout_height="wrap_content"
                         android:text="@string/fav_none"
                         android:textColor="@color/text_primary"
-                        app:chipBackgroundColor="@color/bg_surface_input"
+                        app:chipBackgroundColor="@color/uber_tile_bg"
                         app:chipIcon="@drawable/ic_alarm_bell"
-                        app:chipIconTint="@color/accent_cyan"
-                        app:chipStrokeColor="@color/glass_stroke_subtle" />
+                        app:chipIconTint="@color/text_primary"
+                        app:chipStrokeColor="@color/uber_divider" />
                 </com.google.android.material.chip.ChipGroup>
             </HorizontalScrollView>
 
@@ -186,13 +186,13 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
                 android:hint="@string/quick_assign_name_hint"
-                app:boxBackgroundColor="@color/bg_surface_input"
-                app:boxCornerRadiusBottomEnd="16dp"
-                app:boxCornerRadiusBottomStart="16dp"
-                app:boxCornerRadiusTopEnd="16dp"
-                app:boxCornerRadiusTopStart="16dp"
-                app:boxStrokeColor="@color/glass_stroke_bright"
-                app:hintTextColor="@color/accent_cyan_glow">
+                app:boxBackgroundColor="@color/uber_tile_bg"
+                app:boxCornerRadiusBottomEnd="12dp"
+                app:boxCornerRadiusBottomStart="12dp"
+                app:boxCornerRadiusTopEnd="12dp"
+                app:boxCornerRadiusTopStart="12dp"
+                app:boxStrokeColor="@color/uber_cta_bg"
+                app:hintTextColor="@color/text_secondary">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etQuickAssignTitle"
@@ -277,7 +277,7 @@
                         android:layout_marginEnd="10dp"
                         android:contentDescription="@null"
                         android:src="@drawable/ic_music_note"
-                        app:tint="@color/accent_cyan_glow" />
+                        app:tint="@color/uber_blue" />
 
                     <TextView
                         android:id="@+id/tvQuickAssignRingtone"
@@ -302,7 +302,7 @@
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
-                    android:background="@color/glass_stroke_subtle" />
+                    android:background="@color/uber_divider" />
 
                 <LinearLayout
                     android:id="@+id/rowQuickAssignVibrateToggle"
@@ -320,7 +320,7 @@
                         android:layout_marginEnd="10dp"
                         android:contentDescription="@null"
                         android:src="@drawable/ic_vibration"
-                        app:tint="@color/accent_cyan_glow" />
+                        app:tint="@color/uber_blue" />
 
                     <TextView
                         android:layout_width="0dp"
@@ -353,7 +353,7 @@
         android:focusable="true"
         android:gravity="center"
         android:text="@string/quick_assign_save"
-        android:textColor="@color/text_on_accent"
+        android:textColor="@color/uber_cta_ink"
         android:textSize="15sp"
         android:textStyle="bold"
         app:layout_constraintBottom_toBottomOf="parent"

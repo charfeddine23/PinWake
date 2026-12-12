@@ -62,12 +62,14 @@ class MapPickerViewModel(
 
     private val searchQueryFlow = MutableStateFlow("")
     private var currentLanguage = "en"
+    private var biasLat: Double? = null
+    private var biasLon: Double? = null
     private var reverseJob: Job? = null
 
     init {
         viewModelScope.launch {
             searchQueryFlow
-                .debounce(450L)
+                .debounce(400L)
                 .distinctUntilChanged()
                 .collectLatest { query ->
                     if (query.trim().length < 2) {
@@ -79,7 +81,14 @@ class MapPickerViewModel(
                         return@collectLatest
                     }
                     _uiState.value = _uiState.value.copy(isSearching = true, searchError = false)
-                    val result = repository.searchPlaces(query, currentLanguage)
+                    val refLat = biasLat ?: _uiState.value.latitude
+                    val refLon = biasLon ?: _uiState.value.longitude
+                    val result = repository.searchPlaces(
+                        query = query,
+                        languageCode = currentLanguage,
+                        biasLat = refLat,
+                        biasLon = refLon
+                    )
                     _uiState.value = _uiState.value.copy(
                         isSearching = false,
                         searchResults = result.getOrDefault(emptyList()),
@@ -103,6 +112,8 @@ class MapPickerViewModel(
         viewModelScope.launch {
             val existing = if (alarmId > 0L) repository.getAlarmById(alarmId) else null
             if (existing != null) {
+                biasLat = existing.latitude
+                biasLon = existing.longitude
                 _uiState.value = _uiState.value.copy(
                     existingAlarm = existing,
                     latitude = existing.latitude,
@@ -124,8 +135,17 @@ class MapPickerViewModel(
         }
     }
 
-    fun onSearchQueryChanged(query: String, languageCode: String) {
+    fun onSearchQueryChanged(
+        query: String,
+        languageCode: String,
+        referenceLat: Double? = null,
+        referenceLon: Double? = null
+    ) {
         currentLanguage = languageCode
+        if (referenceLat != null && referenceLon != null) {
+            biasLat = referenceLat
+            biasLon = referenceLon
+        }
         searchQueryFlow.value = query
     }
 
@@ -150,13 +170,21 @@ class MapPickerViewModel(
             onComplete(-1)
             return
         }
+        biasLat = centerLat
+        biasLon = centerLon
         _uiState.value = _uiState.value.copy(
             activePoiCategoryKey = categoryKey,
             isSearchingPoi = true,
             poiMarkers = emptyList()
         )
         viewModelScope.launch {
-            val result = repository.searchNearbyPoi(query, centerLat, centerLon, languageCode)
+            val result = repository.searchNearbyPoi(
+                query = query,
+                centerLat = centerLat,
+                centerLon = centerLon,
+                languageCode = languageCode,
+                categoryKey = categoryKey
+            )
             val list = result.getOrDefault(emptyList())
             _uiState.value = _uiState.value.copy(
                 isSearchingPoi = false,

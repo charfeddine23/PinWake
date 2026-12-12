@@ -50,7 +50,7 @@
             android:minWidth="86dp"
             android:paddingHorizontal="14dp"
             android:textAppearance="@style/TextAppearance.PinWake.Mono"
-            android:textColor="@color/accent_cyan_glow"
+            android:textColor="@color/uber_blue"
             android:textSize="13sp"
             android:textStyle="bold"
             tools:text="500 m" />
@@ -188,6 +188,7 @@
     <!-- Tier 2: Continuous Precision Slider (5m .. 5000m) -->
     <com.google.android.material.slider.Slider
         android:id="@+id/sliderSmartRadius"
+        style="@style/Widget.PinWake.Slider"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
@@ -195,8 +196,8 @@
         android:value="500.0"
         android:valueFrom="5.0"
         android:valueTo="5000.0"
-        app:haloColor="@color/accent_cyan_tint"
-        app:thumbColor="@color/slider_thumb_color"
-        app:trackColorActive="@color/accent_cyan"
-        app:trackColorInactive="@color/bg_surface_input" />
+        app:haloColor="@color/uber_blue_tint"
+        app:thumbColor="@color/uber_cta_bg"
+        app:trackColorActive="@color/uber_cta_bg"
+        app:trackColorInactive="@color/uber_tile_bg" />
 </LinearLayout>

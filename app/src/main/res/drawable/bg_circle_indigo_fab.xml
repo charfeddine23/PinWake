@@ -1,16 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ripple xmlns:android="http://schemas.android.com/apk/res/android"
-    android:color="@color/ripple_white_soft">
+    android:color="@color/ripple_glass_amber">
     <item>
         <shape android:shape="oval">
-            <gradient
-                android:angle="135"
-                android:endColor="@color/accent_amber_deep"
-                android:startColor="@color/accent_amber_bright"
-                android:type="linear" />
+            <solid android:color="@color/uber_cta_bg" />
             <stroke
-                android:width="2dp"
-                android:color="@color/bg_midnight" />
+                android:width="1dp"
+                android:color="@color/uber_divider" />
         </shape>
     </item>
 </ripple>

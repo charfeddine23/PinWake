@@ -133,7 +133,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
                         android:layout_marginVertical="6dp"
-                        android:background="@color/glass_stroke_subtle" />
+                        android:background="@color/uber_divider" />
 
                     <LinearLayout
                         android:id="@+id/rowForceSilentOverride"
@@ -181,7 +181,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
                         android:layout_marginVertical="6dp"
-                        android:background="@color/glass_stroke_subtle" />
+                        android:background="@color/uber_divider" />
 
                     <LinearLayout
                         android:id="@+id/rowBatterySaver"
@@ -248,7 +248,7 @@
                             android:contentDescription="@string/settings_section_pre_alert"
                             android:padding="8dp"
                             android:src="@drawable/ic_pre_alert"
-                            app:tint="@color/accent_cyan_glow" />
+                            app:tint="@color/uber_blue" />
 
                         <LinearLayout
                             android:layout_width="0dp"
@@ -352,7 +352,9 @@
                 android:layout_marginTop="6dp"
                 android:background="@drawable/bg_liquid_glass_card"
                 android:orientation="vertical"
-                android:padding="16dp">
+                android:padding="16dp"
+                android:visibility="gone"
+                tools:visibility="visible">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -439,7 +441,7 @@
                             android:maxLines="1"
                             android:minHeight="48dp"
                             android:paddingHorizontal="12dp"
-                            android:textColor="@color/accent_cyan_glow"
+                            android:textColor="@color/uber_blue"
                             android:textSize="11sp"
                             android:textStyle="bold"
                             tools:text="Show 4 ready items" />
@@ -453,7 +455,7 @@
                         android:max="6"
                         android:progress="6"
                         app:indicatorColor="@color/accent_emerald"
-                        app:trackColor="@color/glass_stroke_subtle"
+                        app:trackColor="@color/uber_divider"
                         app:trackCornerRadius="4dp"
                         app:trackThickness="6dp" />
 
@@ -495,7 +497,7 @@
                         android:minWidth="76dp"
                         android:paddingHorizontal="14dp"
                         android:text="@string/perm_status_grant"
-                        android:textColor="@color/accent_cyan_glow"
+                        android:textColor="@color/uber_blue"
                         android:textSize="12sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -527,7 +529,7 @@
                         android:minWidth="76dp"
                         android:paddingHorizontal="14dp"
                         android:text="@string/perm_status_grant"
-                        android:textColor="@color/accent_cyan_glow"
+                        android:textColor="@color/uber_blue"
                         android:textSize="12sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -559,7 +561,7 @@
                         android:minWidth="76dp"
                         android:paddingHorizontal="14dp"
                         android:text="@string/perm_status_grant"
-                        android:textColor="@color/accent_cyan_glow"
+                        android:textColor="@color/uber_blue"
                         android:textSize="12sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -591,7 +593,7 @@
                         android:minWidth="76dp"
                         android:paddingHorizontal="14dp"
                         android:text="@string/perm_status_grant"
-                        android:textColor="@color/accent_cyan_glow"
+                        android:textColor="@color/uber_blue"
                         android:textSize="12sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -623,7 +625,7 @@
                         android:minWidth="76dp"
                         android:paddingHorizontal="14dp"
                         android:text="@string/perm_status_grant"
-                        android:textColor="@color/accent_cyan_glow"
+                        android:textColor="@color/uber_blue"
                         android:textSize="12sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -655,7 +657,7 @@
                         android:minWidth="76dp"
                         android:paddingHorizontal="14dp"
                         android:text="@string/perm_status_grant"
-                        android:textColor="@color/accent_cyan_glow"
+                        android:textColor="@color/uber_blue"
                         android:textSize="12sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -791,7 +793,7 @@
                             android:contentDescription="@string/settings_section_theme"
                             android:padding="8dp"
                             android:src="@drawable/ic_layers"
-                            app:tint="@color/accent_cyan_glow" />
+                            app:tint="@color/uber_blue" />
 
                         <LinearLayout
                             android:layout_width="0dp"
@@ -877,7 +879,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
                         android:layout_marginVertical="10dp"
-                        android:background="@color/glass_stroke_subtle" />
+                        android:background="@color/uber_divider" />
 
                     <LinearLayout
                         android:id="@+id/rowSettingsLiquidGlass"
@@ -925,7 +927,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
                         android:layout_marginVertical="10dp"
-                        android:background="@color/glass_stroke_subtle" />
+                        android:background="@color/uber_divider" />
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -1083,7 +1085,7 @@
                             android:contentDescription="@string/optics_controls_title"
                             android:padding="8dp"
                             android:src="@drawable/ic_layers"
-                            app:tint="@color/accent_cyan_glow" />
+                            app:tint="@color/uber_blue" />
 
                         <LinearLayout
                             android:layout_width="0dp"
@@ -1107,7 +1109,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
                                 android:textAppearance="@style/TextAppearance.PinWake.Mono"
-                                android:textColor="@color/accent_cyan_glow"
+                                android:textColor="@color/uber_blue"
                                 android:textSize="10sp"
                                 tools:text="Falloff 28% · Zoom 1.04x · Curve 2.2 · RGB 8%" />
                         </LinearLayout>
@@ -1211,7 +1213,7 @@
                         android:focusable="true"
                         android:gravity="center"
                         android:text="@string/optics_open_studio"
-                        android:textColor="@color/text_on_accent"
+                        android:textColor="@color/uber_cta_ink"
                         android:textSize="13sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -1384,7 +1386,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
                                 android:textAppearance="@style/TextAppearance.PinWake.Mono"
-                                android:textColor="@color/accent_cyan_glow"
+                                android:textColor="@color/uber_blue"
                                 android:textDirection="ltr"
                                 android:textSize="11sp"
                                 tools:text="Installed version v1.0.0" />
@@ -1401,7 +1403,7 @@
                             android:minHeight="48dp"
                             android:paddingHorizontal="14dp"
                             android:text="@string/settings_btn_check_updates"
-                            android:textColor="@color/accent_cyan_glow"
+                            android:textColor="@color/uber_blue"
                             android:textSize="12sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -1446,7 +1448,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:textAppearance="@style/TextAppearance.PinWake.Mono"
-                                android:textColor="@color/accent_cyan_glow"
+                                android:textColor="@color/uber_blue"
                                 android:textDirection="ltr"
                                 android:textSize="11sp"
                                 tools:text="v1.0.1" />
@@ -1490,7 +1492,7 @@
                             android:max="100"
                             android:visibility="gone"
                             app:indicatorColor="@color/accent_cyan"
-                            app:trackColor="@color/glass_stroke_subtle"
+                            app:trackColor="@color/uber_divider"
                             app:trackCornerRadius="4dp"
                             app:trackThickness="6dp" />
 
@@ -1500,7 +1502,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
                             android:textAppearance="@style/TextAppearance.PinWake.Mono"
-                            android:textColor="@color/accent_cyan_glow"
+                            android:textColor="@color/uber_blue"
                             android:textSize="11sp"
                             android:visibility="gone" />
 
@@ -1521,7 +1523,7 @@
                                 android:focusable="true"
                                 android:gravity="center"
                                 android:text="@string/update_btn_download"
-                                android:textColor="@color/text_on_accent"
+                                android:textColor="@color/uber_cta_ink"
                                 android:textSize="13sp"
                                 android:textStyle="bold" />
 
@@ -1566,7 +1568,7 @@
                             android:contentDescription="@string/settings_section_backup"
                             android:padding="8dp"
                             android:src="@drawable/ic_backup"
-                            app:tint="@color/accent_cyan_glow" />
+                            app:tint="@color/uber_blue" />
 
                         <LinearLayout
                             android:layout_width="0dp"
@@ -1610,7 +1612,7 @@
                             android:focusable="true"
                             android:gravity="center"
                             android:text="@string/settings_btn_export_json"
-                            android:textColor="@color/accent_cyan_glow"
+                            android:textColor="@color/uber_blue"
                             android:textSize="13sp"
                             android:textStyle="bold" />
 
@@ -1699,17 +1701,17 @@
     </androidx.core.widget.NestedScrollView>
     </eightbitlab.com.blurview.BlurTarget>
 
-    <!-- Signature Curved Periwinkle-Violet Hero Header with Quick-Jump Navigation Tabs -->
+    <!-- Uber Clean Account & Settings Header with Quick-Jump Tabs -->
     <LinearLayout
         android:id="@+id/settingsTopBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="top"
         android:background="@drawable/bg_hero_violet_bar"
-        android:elevation="16dp"
+        android:elevation="8dp"
         android:orientation="vertical"
         android:paddingTop="12dp"
-        android:paddingBottom="14dp">
+        android:paddingBottom="12dp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -1723,29 +1725,21 @@
                 android:id="@+id/btnSettingsBack"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
-                android:background="@drawable/bg_circle_translucent_white"
+                android:background="@drawable/bg_icon_circle_dark"
                 android:contentDescription="@string/map_back_cd"
                 android:padding="12dp"
                 android:scaleType="centerInside"
                 android:src="@drawable/ic_back_arrow"
-                app:tint="@color/hero_text_on_violet" />
-
-            <ImageView
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                android:layout_marginStart="12dp"
-                android:contentDescription="@string/settings_title"
-                android:src="@drawable/ic_settings"
-                app:tint="@color/hero_text_on_violet" />
+                app:tint="@color/text_primary" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
+                android:layout_marginStart="12dp"
                 android:maxLines="1"
                 android:text="@string/settings_title"
-                android:textColor="@color/hero_text_on_violet"
-                android:textSize="18sp"
+                android:textColor="@color/text_primary"
+                android:textSize="22sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -1768,15 +1762,15 @@
                     android:layout_width="wrap_content"
                     android:layout_height="48dp"
                     android:layout_marginEnd="8dp"
-                    android:background="@drawable/bg_white_planner_card"
+                    android:background="@drawable/bg_pill_white_cta"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center"
                     android:maxLines="1"
                     android:minHeight="48dp"
-                    android:paddingHorizontal="14dp"
+                    android:paddingHorizontal="16dp"
                     android:text="@string/settings_tab_alerts"
-                    android:textColor="@color/accent_cyan"
+                    android:textColor="@color/uber_cta_ink"
                     android:textSize="12sp"
                     android:textStyle="bold" />
 
@@ -1785,15 +1779,15 @@
                     android:layout_width="wrap_content"
                     android:layout_height="48dp"
                     android:layout_marginEnd="8dp"
-                    android:background="@drawable/bg_circle_translucent_white"
+                    android:background="@drawable/bg_luxury_glass_pill"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center"
                     android:maxLines="1"
                     android:minHeight="48dp"
-                    android:paddingHorizontal="14dp"
+                    android:paddingHorizontal="16dp"
                     android:text="@string/settings_tab_permissions"
-                    android:textColor="@color/hero_text_on_violet"
+                    android:textColor="@color/text_primary"
                     android:textSize="12sp"
                     android:textStyle="bold" />
 
@@ -1802,15 +1796,15 @@
                     android:layout_width="wrap_content"
                     android:layout_height="48dp"
                     android:layout_marginEnd="8dp"
-                    android:background="@drawable/bg_circle_translucent_white"
+                    android:background="@drawable/bg_luxury_glass_pill"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center"
                     android:maxLines="1"
                     android:minHeight="48dp"
-                    android:paddingHorizontal="14dp"
+                    android:paddingHorizontal="16dp"
                     android:text="@string/settings_tab_appearance"
-                    android:textColor="@color/hero_text_on_violet"
+                    android:textColor="@color/text_primary"
                     android:textSize="12sp"
                     android:textStyle="bold" />
 
@@ -1818,15 +1812,15 @@
                     android:id="@+id/tabSettingsData"
                     android:layout_width="wrap_content"
                     android:layout_height="48dp"
-                    android:background="@drawable/bg_circle_translucent_white"
+                    android:background="@drawable/bg_luxury_glass_pill"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center"
                     android:maxLines="1"
                     android:minHeight="48dp"
-                    android:paddingHorizontal="14dp"
+                    android:paddingHorizontal="16dp"
                     android:text="@string/settings_tab_data"
-                    android:textColor="@color/hero_text_on_violet"
+                    android:textColor="@color/text_primary"
                     android:textSize="12sp"
                     android:textStyle="bold" />
             </LinearLayout>

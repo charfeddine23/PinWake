@@ -1,36 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ripple xmlns:android="http://schemas.android.com/apk/res/android"
-    android:color="@color/ripple_glass_cyan">
+    android:color="@color/ripple_glass_neutral">
     <item>
-        <layer-list>
-            <item>
-                <shape android:shape="rectangle">
-                    <gradient
-                        android:angle="270"
-                        android:endColor="@color/where_to_end"
-                        android:startColor="@color/where_to_start"
-                        android:type="linear" />
-                    <corners android:radius="18dp" />
-                    <stroke
-                        android:width="1dp"
-                        android:color="@color/where_to_stroke" />
-                </shape>
-            </item>
-            <item
-                android:bottom="1dp"
-                android:left="1dp"
-                android:right="1dp"
-                android:top="1dp">
-                <shape android:shape="rectangle">
-                    <gradient
-                        android:angle="270"
-                        android:centerColor="@color/glass_specular_mid"
-                        android:endColor="@color/glass_specular_end"
-                        android:startColor="@color/glass_specular_start"
-                        android:type="linear" />
-                    <corners android:radius="17dp" />
-                </shape>
-            </item>
-        </layer-list>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/where_to_start" />
+            <corners android:radius="999dp" />
+            <stroke
+                android:width="1dp"
+                android:color="@color/where_to_stroke" />
+        </shape>
     </item>
 </ripple>

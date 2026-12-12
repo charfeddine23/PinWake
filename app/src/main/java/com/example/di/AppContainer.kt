@@ -5,6 +5,8 @@ import com.example.data.local.AppDatabase
 import com.example.data.remote.GitHubReleaseApiService
 import com.example.data.remote.NominatimApiService
 import com.example.data.remote.OsrmRoutingApiService
+import com.example.data.remote.OverpassApiService
+import com.example.data.remote.PhotonApiService
 import com.example.data.repository.PinWakeRepository
 import com.example.data.repository.TrackingStateManager
 import com.example.util.ApkUpdateManager
@@ -16,6 +18,14 @@ class AppContainer(context: Context) {
 
     private val nominatimApi: NominatimApiService by lazy {
         NominatimApiService.create()
+    }
+
+    private val overpassApi: OverpassApiService by lazy {
+        OverpassApiService.create()
+    }
+
+    private val photonApi: PhotonApiService by lazy {
+        PhotonApiService.create()
     }
 
     private val osrmApi: OsrmRoutingApiService by lazy {
@@ -42,7 +52,9 @@ class AppContainer(context: Context) {
             trackingStateManager = trackingStateManager,
             osrmApi = osrmApi,
             roadAlertDao = database.roadAlertDao(),
-            routeCache = routeCache
+            routeCache = routeCache,
+            overpassApi = overpassApi,
+            photonApi = photonApi
         )
     }
 

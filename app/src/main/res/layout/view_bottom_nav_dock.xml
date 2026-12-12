@@ -3,14 +3,12 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/bottomNavDock"
     android:layout_width="match_parent"
-    android:layout_height="68dp"
+    android:layout_height="64dp"
     android:layout_gravity="bottom"
-    android:layout_marginHorizontal="16dp"
-    android:layout_marginBottom="14dp"
     android:background="@drawable/bg_bottom_nav_dock"
     android:clipChildren="false"
     android:clipToPadding="false"
-    android:elevation="14dp">
+    android:elevation="12dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -19,22 +17,24 @@
         android:clipToPadding="false"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="10dp">
+        android:paddingHorizontal="6dp">
 
-        <!-- Tab 1: Home / Dashboard -->
-        <FrameLayout
+        <!-- Tab 1: Home -->
+        <LinearLayout
             android:id="@+id/navTabHome"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
             android:clickable="true"
             android:contentDescription="@string/nav_tab_home"
-            android:focusable="true">
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="vertical">
 
             <FrameLayout
                 android:id="@+id/navTabHomeBg"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
+                android:layout_width="40dp"
+                android:layout_height="30dp"
                 android:layout_gravity="center">
 
                 <ImageView
@@ -46,22 +46,35 @@
                     android:src="@drawable/ic_home"
                     app:tint="@color/bottom_nav_icon_inactive" />
             </FrameLayout>
-        </FrameLayout>
 
-        <!-- Tab 2: GPS Wake Alarms -->
-        <FrameLayout
+            <TextView
+                android:id="@+id/tvNavTabHome"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/nav_tab_home"
+                android:textColor="@color/bottom_nav_icon_inactive"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Tab 2: Alarms -->
+        <LinearLayout
             android:id="@+id/navTabAlarms"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
             android:clickable="true"
             android:contentDescription="@string/section_gps_alarms"
-            android:focusable="true">
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="vertical">
 
             <FrameLayout
                 android:id="@+id/navTabAlarmsBg"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
+                android:layout_width="40dp"
+                android:layout_height="30dp"
                 android:layout_gravity="center">
 
                 <ImageView
@@ -73,53 +86,77 @@
                     android:src="@drawable/ic_alarm_bell"
                     app:tint="@color/bottom_nav_icon_inactive" />
             </FrameLayout>
-        </FrameLayout>
 
-        <!-- Tab 3: Center Coral-Pink Pin Action FAB (Image 2 Signature) -->
-        <FrameLayout
+            <TextView
+                android:id="@+id/tvNavTabAlarms"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/nav_tab_alarms"
+                android:textColor="@color/bottom_nav_icon_inactive"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Tab 3: Center Quick Pin Pill (Uber Style) -->
+        <LinearLayout
             android:id="@+id/navTabPinNew"
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_weight="1.15"
+            android:layout_weight="1"
             android:clickable="true"
-            android:clipChildren="false"
-            android:clipToPadding="false"
             android:contentDescription="@string/btn_new_alarm"
-            android:focusable="true">
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="vertical">
 
             <FrameLayout
                 android:id="@+id/navTabPinNewBg"
-                android:layout_width="54dp"
-                android:layout_height="54dp"
+                android:layout_width="40dp"
+                android:layout_height="32dp"
                 android:layout_gravity="center"
-                android:background="@drawable/bg_circle_coral_fab"
-                android:elevation="8dp">
+                android:background="@drawable/bg_pill_white_cta">
 
                 <ImageView
                     android:id="@+id/ivNavTabPinNew"
-                    android:layout_width="25dp"
-                    android:layout_height="25dp"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
                     android:layout_gravity="center"
                     android:importantForAccessibility="no"
                     android:src="@drawable/ic_pin_wake"
-                    app:tint="@color/text_on_accent" />
+                    app:tint="@color/uber_cta_ink" />
             </FrameLayout>
-        </FrameLayout>
 
-        <!-- Tab 4: Trips & History -->
-        <FrameLayout
+            <TextView
+                android:id="@+id/tvNavTabPinNew"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="1dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/nav_tab_pin"
+                android:textColor="@color/text_primary"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Tab 4: Activity / History -->
+        <LinearLayout
             android:id="@+id/navTabHistory"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
             android:clickable="true"
             android:contentDescription="@string/section_trip_history"
-            android:focusable="true">
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="vertical">
 
             <FrameLayout
                 android:id="@+id/navTabHistoryBg"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
+                android:layout_width="40dp"
+                android:layout_height="30dp"
                 android:layout_gravity="center">
 
                 <ImageView
@@ -131,22 +168,35 @@
                     android:src="@drawable/ic_replay"
                     app:tint="@color/bottom_nav_icon_inactive" />
             </FrameLayout>
-        </FrameLayout>
 
-        <!-- Tab 5: Settings -->
-        <FrameLayout
+            <TextView
+                android:id="@+id/tvNavTabHistory"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/section_trip_history"
+                android:textColor="@color/bottom_nav_icon_inactive"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Tab 5: Account / Settings -->
+        <LinearLayout
             android:id="@+id/navTabSettings"
             android:layout_width="0dp"
             android:layout_height="match_parent"
             android:layout_weight="1"
             android:clickable="true"
             android:contentDescription="@string/settings_title"
-            android:focusable="true">
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="vertical">
 
             <FrameLayout
                 android:id="@+id/navTabSettingsBg"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
+                android:layout_width="40dp"
+                android:layout_height="30dp"
                 android:layout_gravity="center">
 
                 <ImageView
@@ -158,6 +208,17 @@
                     android:src="@drawable/ic_settings"
                     app:tint="@color/bottom_nav_icon_inactive" />
             </FrameLayout>
-        </FrameLayout>
+
+            <TextView
+                android:id="@+id/tvNavTabSettings"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/settings_title"
+                android:textColor="@color/bottom_nav_icon_inactive"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+        </LinearLayout>
     </LinearLayout>
 </eightbitlab.com.blurview.BlurView>
