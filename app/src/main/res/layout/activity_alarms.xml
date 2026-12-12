@@ -90,7 +90,7 @@
             android:id="@+id/alarmsTopBar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@drawable/bg_hero_violet_bar"
+            android:background="@drawable/bg_uber_header_bar"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingHorizontal="16dp"

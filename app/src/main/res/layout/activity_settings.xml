@@ -1491,7 +1491,7 @@
                             android:layout_marginTop="12dp"
                             android:max="100"
                             android:visibility="gone"
-                            app:indicatorColor="@color/accent_cyan"
+                            app:indicatorColor="@color/uber_blue"
                             app:trackColor="@color/uber_divider"
                             app:trackCornerRadius="4dp"
                             app:trackThickness="6dp" />
@@ -1707,7 +1707,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="top"
-        android:background="@drawable/bg_hero_violet_bar"
+        android:background="@drawable/bg_uber_header_bar"
         android:elevation="8dp"
         android:orientation="vertical"
         android:paddingTop="12dp"

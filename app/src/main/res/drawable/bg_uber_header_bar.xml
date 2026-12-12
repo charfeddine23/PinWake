@@ -7,7 +7,7 @@
     </item>
     <item android:bottom="1dp">
         <shape android:shape="rectangle">
-            <solid android:color="@color/bg_surface_deep" />
+            <solid android:color="@color/bg_midnight" />
         </shape>
     </item>
 </layer-list>

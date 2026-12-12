@@ -22,14 +22,7 @@
     <color name="uber_tile_bg">#F3F3F3</color>
     <color name="uber_divider">#E6E6E6</color>
 
-    <!-- Uber Flat Header & Map Scrims (Day - Zero Violet Gradient) -->
-    <color name="hero_violet_start">#FFFFFF</color>
-    <color name="hero_violet_mid">#FFFFFF</color>
-    <color name="hero_violet_end">#FFFFFF</color>
-    <color name="hero_violet_wave">#0A000000</color>
-    <color name="hero_violet_wave_soft">#00FFFFFF</color>
-    <color name="hero_text_on_violet">#000000</color>
-    <color name="hero_subtext_on_violet">#545454</color>
+    <!-- Uber Flat Header & Map Scrims (Day) -->
     <color name="hero_canopy_start">#F7FFFFFF</color>
     <color name="hero_canopy_mid">#C8FFFFFF</color>
     <color name="hero_canopy_end">#00FFFFFF</color>
@@ -113,9 +106,6 @@
     <color name="ripple_glass_amber">#29FFFFFF</color>
     <color name="ripple_white_soft">#33FFFFFF</color>
 
-    <color name="ambient_glow_start">#14276EF1</color>
-    <color name="ambient_glow_mid">#08000000</color>
-    <color name="ambient_glow_end">#00FFFFFF</color>
     <color name="radar_halo_fill">#1F276EF1</color>
     <color name="radar_halo_stroke">#99276EF1</color>
 

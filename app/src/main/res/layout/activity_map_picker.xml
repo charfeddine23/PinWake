@@ -452,7 +452,7 @@
                     android:layout_height="14dp"
                     android:importantForAccessibility="no"
                     android:src="@drawable/ic_restaurant"
-                    app:tint="@color/accent_coral" />
+                    app:tint="@color/uber_red" />
 
                 <TextView
                     android:id="@+id/tvPoiRestaurant"
@@ -483,7 +483,7 @@
                     android:layout_height="14dp"
                     android:importantForAccessibility="no"
                     android:src="@drawable/ic_mosque"
-                    app:tint="@color/accent_emerald" />
+                    app:tint="@color/uber_green" />
 
                 <TextView
                     android:id="@+id/tvPoiMosque"
@@ -514,7 +514,7 @@
                     android:layout_height="14dp"
                     android:importantForAccessibility="no"
                     android:src="@drawable/ic_local_parking"
-                    app:tint="@color/accent_cyan_glow" />
+                    app:tint="@color/uber_blue" />
 
                 <TextView
                     android:id="@+id/tvPoiParking"
@@ -588,7 +588,7 @@
                 android:layout_height="16dp"
                 android:contentDescription="@null"
                 android:src="@drawable/ic_navigation"
-                app:tint="@color/accent_cyan_glow" />
+                app:tint="@color/uber_blue" />
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -618,7 +618,7 @@
                     android:layout_marginTop="1dp"
                     android:text="@string/nav_assist_eta_unknown"
                     android:textAppearance="@style/TextAppearance.PinWake.Mono"
-                    android:textColor="@color/accent_cyan_glow"
+                    android:textColor="@color/uber_blue"
                     android:textSize="10sp"
                     android:textStyle="bold"
                     tools:text="~3 min" />
@@ -661,7 +661,7 @@
                 android:id="@+id/btnPickerNavigate"
                 android:layout_width="wrap_content"
                 android:layout_height="48dp"
-                android:background="@drawable/bg_cyan_gradient_button"
+                android:background="@drawable/bg_uber_cta_button"
                 android:clickable="true"
                 android:contentDescription="@string/cd_launch_navigation"
                 android:focusable="true"
@@ -783,7 +783,7 @@
                         android:layout_height="13dp"
                         android:importantForAccessibility="no"
                         android:src="@drawable/ic_content_copy"
-                        app:tint="@color/accent_cyan_glow" />
+                        app:tint="@color/uber_blue" />
 
                     <TextView
                         android:id="@+id/tvCoordinatesMono"
@@ -791,7 +791,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginStart="5dp"
                         android:textAppearance="@style/TextAppearance.PinWake.Mono"
-                        android:textColor="@color/accent_cyan_glow"
+                        android:textColor="@color/uber_blue"
                         android:textDirection="ltr"
                         android:textSize="10sp"
                         tools:text="36.77274, 3.05884" />
@@ -824,7 +824,7 @@
                     android:padding="13dp"
                     android:scaleType="centerInside"
                     android:src="@drawable/ic_share"
-                    app:tint="@color/accent_cyan_glow" />
+                    app:tint="@color/uber_blue" />
             </LinearLayout>
 
             <TextView
@@ -862,7 +862,7 @@
                 android:gravity="center"
                 android:paddingHorizontal="14dp"
                 android:textAppearance="@style/TextAppearance.PinWake.Mono"
-                android:textColor="@color/accent_cyan_glow"
+                android:textColor="@color/uber_blue"
                 android:textSize="12sp"
                 android:textStyle="bold"
                 tools:text="500 m" />
@@ -951,7 +951,7 @@
                             android:checked="true"
                             android:text="@string/fav_none"
                             app:chipIcon="@drawable/ic_alarm_bell"
-                            app:chipIconTint="@color/accent_coral" />
+                            app:chipIconTint="@color/text_primary" />
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/chipHome"
@@ -960,7 +960,7 @@
                             android:layout_height="wrap_content"
                             android:text="@string/fav_home"
                             app:chipIcon="@drawable/ic_home"
-                            app:chipIconTint="@color/accent_coral" />
+                            app:chipIconTint="@color/uber_green" />
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/chipWork"
@@ -969,7 +969,7 @@
                             android:layout_height="wrap_content"
                             android:text="@string/fav_work"
                             app:chipIcon="@drawable/ic_work"
-                            app:chipIconTint="@color/accent_violet" />
+                            app:chipIconTint="@color/uber_amber_ink" />
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/chipStation"
@@ -978,7 +978,7 @@
                             android:layout_height="wrap_content"
                             android:text="@string/fav_station"
                             app:chipIcon="@drawable/ic_train"
-                            app:chipIconTint="@color/accent_cyan" />
+                            app:chipIconTint="@color/uber_blue" />
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/chipCustom"
@@ -987,7 +987,7 @@
                             android:layout_height="wrap_content"
                             android:text="@string/fav_custom"
                             app:chipIcon="@drawable/ic_star"
-                            app:chipIconTint="@color/accent_emerald" />
+                            app:chipIconTint="@color/uber_blue" />
                     </com.google.android.material.chip.ChipGroup>
                 </HorizontalScrollView>
 
@@ -1026,7 +1026,7 @@
                             android:layout_height="17dp"
                             android:contentDescription="@null"
                             android:src="@drawable/ic_music_note"
-                            app:tint="@color/accent_cyan_glow" />
+                            app:tint="@color/uber_blue" />
 
                         <TextView
                             android:id="@+id/tvSelectedRingtone"
@@ -1070,7 +1070,7 @@
                             android:layout_height="16dp"
                             android:contentDescription="@null"
                             android:src="@drawable/ic_vibration"
-                            app:tint="@color/accent_cyan_glow" />
+                            app:tint="@color/uber_blue" />
 
                         <TextView
                             android:layout_width="0dp"

@@ -23,13 +23,6 @@
     <color name="uber_divider">#2E2E2E</color>
 
     <!-- Uber Flat Header & Map Scrims (Night - Pure Black OLED) -->
-    <color name="hero_violet_start">#000000</color>
-    <color name="hero_violet_mid">#000000</color>
-    <color name="hero_violet_end">#000000</color>
-    <color name="hero_violet_wave">#14FFFFFF</color>
-    <color name="hero_violet_wave_soft">#00000000</color>
-    <color name="hero_text_on_violet">#FFFFFF</color>
-    <color name="hero_subtext_on_violet">#A6A6A6</color>
     <color name="hero_canopy_start">#F2000000</color>
     <color name="hero_canopy_mid">#B3000000</color>
     <color name="hero_canopy_end">#00000000</color>
@@ -113,9 +106,6 @@
     <color name="ripple_glass_amber">#29000000</color>
     <color name="ripple_white_soft">#33FFFFFF</color>
 
-    <color name="ambient_glow_start">#1F4A88F5</color>
-    <color name="ambient_glow_mid">#10FFFFFF</color>
-    <color name="ambient_glow_end">#00000000</color>
     <color name="radar_halo_fill">#244A88F5</color>
     <color name="radar_halo_stroke">#994A88F5</color>
 

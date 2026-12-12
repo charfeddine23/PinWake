@@ -352,7 +352,7 @@ class InAppNavigationActivity : AppCompatActivity() {
         binding.cardNavBottomHud.apply {
             outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
             clipToOutline = true
-            setBackgroundResource(R.drawable.bg_nav_cobalt_wave_hud)
+            setBackgroundResource(R.drawable.bg_uber_nav_sheet)
             if (!isRobolectric()) setBlurEnabled(false)
         }
         binding.btnNavShareEta.apply {

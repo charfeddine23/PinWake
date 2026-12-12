@@ -1152,12 +1152,12 @@ object MapStyleHelper {
         val imgId = "pinwake-poi-${categoryKey.ifBlank { "default" }}"
         if (style.getImage(imgId) == null) {
             val accentColor = when (categoryKey) {
-                "fuel" -> Color.parseColor("#F59E0B")
-                "restaurant" -> Color.parseColor("#F97316")
-                "mosque" -> Color.parseColor("#10B981")
-                "parking" -> Color.parseColor("#3B82F6")
-                "pharmacy", "hospital" -> Color.parseColor("#EF4444")
-                else -> Color.parseColor("#5CE1E6")
+                "fuel" -> Color.parseColor("#FFC043")
+                "restaurant" -> Color.parseColor("#EA580C")
+                "mosque" -> Color.parseColor("#05944F")
+                "parking" -> Color.parseColor("#276EF1")
+                "pharmacy", "hospital" -> Color.parseColor("#E11900")
+                else -> Color.parseColor("#276EF1")
             }
             style.addImage(
                 imgId,
@@ -1257,7 +1257,7 @@ object MapStyleHelper {
                 buildCircularBadgeBitmap(
                     context = context,
                     drawableRes = R.drawable.ic_add_stop,
-                    fillColor = Color.parseColor("#3B82F6"),
+                    fillColor = Color.parseColor("#276EF1"),
                     iconTint = Color.WHITE,
                     strokeColor = Color.WHITE,
                     sizeDp = 32f
@@ -1563,11 +1563,11 @@ object MapStyleHelper {
 
     private fun registerAlertMarkerImages(context: Context, style: Style) {
         val specs = listOf(
-            Triple(MARKER_ALERT_TRAFFIC, R.drawable.ic_traffic, Color.parseColor("#F97316")),
-            Triple(MARKER_ALERT_POLICE, R.drawable.ic_shield_police, Color.parseColor("#2563EB")),
-            Triple(MARKER_ALERT_ACCIDENT, R.drawable.ic_warning_amber, Color.parseColor("#EF4444")),
-            Triple(MARKER_ALERT_ROADWORK, R.drawable.ic_construction, Color.parseColor("#F59E0B")),
-            Triple(MARKER_ALERT_HAZARD, R.drawable.ic_warning_amber, Color.parseColor("#9333EA"))
+            Triple(MARKER_ALERT_TRAFFIC, R.drawable.ic_traffic, Color.parseColor("#EA580C")),
+            Triple(MARKER_ALERT_POLICE, R.drawable.ic_shield_police, Color.parseColor("#276EF1")),
+            Triple(MARKER_ALERT_ACCIDENT, R.drawable.ic_warning_amber, Color.parseColor("#E11900")),
+            Triple(MARKER_ALERT_ROADWORK, R.drawable.ic_construction, Color.parseColor("#FFC043")),
+            Triple(MARKER_ALERT_HAZARD, R.drawable.ic_warning_amber, Color.parseColor("#996200"))
         )
         specs.forEach { (id, drawableRes, fillColor) ->
             if (style.getImage(id) == null) {

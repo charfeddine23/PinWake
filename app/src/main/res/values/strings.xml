@@ -130,8 +130,8 @@
     <!-- Google-Style Free Vector Map Layers (OpenFreeMap) -->
     <string name="cd_map_layers">Map style and 3D layers</string>
     <string name="map_layers_title">Map Appearance</string>
-    <string name="map_style_dark">Google Dark</string>
-    <string name="map_style_light">Google Light</string>
+    <string name="map_style_dark">Uber Dark</string>
+    <string name="map_style_light">Uber Light</string>
     <string name="map_3d_buildings">3D Buildings</string>
 
     <!-- Mobility Home & Sheet Copy -->
@@ -331,7 +331,7 @@
 
     <!-- App Theme & Liquid Glass Blur Settings -->
     <string name="settings_section_theme">App Theme</string>
-    <string name="settings_theme_subtitle">Switch between Night Liquid Glass, Daylight Indigo Mode, or follow system</string>
+    <string name="settings_theme_subtitle">Switch between Uber Classic White (Day), Uber Obsidian (Night), or follow system</string>
     <string name="theme_dark">Night</string>
     <string name="theme_light">Day</string>
     <string name="theme_system">Auto</string>

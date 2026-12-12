@@ -471,8 +471,8 @@ class MainActivity : AppCompatActivity() {
         )
         binding.btnMyLocationFullMap.setupLiquidGlass(
             blurTarget = binding.blurTargetMain,
-            glassBackgroundRes = R.drawable.bg_circle_indigo_fab,
-            fallbackBackgroundRes = R.drawable.bg_circle_indigo_fab
+            glassBackgroundRes = R.drawable.bg_uber_cta_circle,
+            fallbackBackgroundRes = R.drawable.bg_uber_cta_circle
         )
         binding.btnQuickWorkFullMap.setupLiquidGlass(
             blurTarget = binding.blurTargetMain,
@@ -1632,7 +1632,7 @@ class MainActivity : AppCompatActivity() {
 
             binding.btnHeroQuickPin.setImageResource(R.drawable.ic_close)
             binding.btnHeroQuickPin.backgroundTintList = null
-            binding.btnHeroQuickPin.setBackgroundResource(R.drawable.bg_circle_coral_fab)
+            binding.btnHeroQuickPin.setBackgroundResource(R.drawable.bg_uber_cta_circle)
             ImageViewCompat.setImageTintList(
                 binding.btnHeroQuickPin,
                 ColorStateList.valueOf(ContextCompat.getColor(this, R.color.text_on_accent))
@@ -1670,7 +1670,7 @@ class MainActivity : AppCompatActivity() {
             binding.progressHeroProximity.visibility = View.GONE
             binding.btnHeroQuickPin.setImageResource(R.drawable.ic_pin_wake)
             binding.btnHeroQuickPin.backgroundTintList = null
-            binding.btnHeroQuickPin.setBackgroundResource(R.drawable.bg_circle_coral_fab)
+            binding.btnHeroQuickPin.setBackgroundResource(R.drawable.bg_uber_cta_circle)
             ImageViewCompat.setImageTintList(
                 binding.btnHeroQuickPin,
                 ColorStateList.valueOf(ContextCompat.getColor(this, R.color.text_on_accent))

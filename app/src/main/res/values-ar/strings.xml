@@ -130,8 +130,8 @@
     <!-- أنماط الخريطة المجانية (OpenFreeMap) -->
     <string name="cd_map_layers">مظهر الخريطة والمباني ثلاثية الأبعاد</string>
     <string name="map_layers_title">مظهر الخريطة</string>
-    <string name="map_style_dark">الوضع الداكن (Google Dark)</string>
-    <string name="map_style_light">الوضع الفاتح (Google Light)</string>
+    <string name="map_style_dark">خريطة Uber الداكنة</string>
+    <string name="map_style_light">خريطة Uber الفاتحة</string>
     <string name="map_3d_buildings">المباني ثلاثية الأبعاد (3D)</string>
 
     <!-- Mobility Home & Sheet Copy -->
@@ -331,7 +331,7 @@
 
     <!-- مظهر التطبيق والزجاج السائل -->
     <string name="settings_section_theme">مظهر التطبيق</string>
-    <string name="settings_theme_subtitle">التبديل بين الوضع الليلي، الوضع النهاري، أو حسب النظام</string>
+    <string name="settings_theme_subtitle">التبديل بين الوضع النهاري الكلاسيكي، الوضع الليلي الداكن، أو حسب النظام</string>
     <string name="theme_dark">ليلي</string>
     <string name="theme_light">نهاري</string>
     <string name="theme_system">تلقائي</string>

@@ -88,7 +88,7 @@ half4 main(float2 fragCoord) {
     half4 glassColor = half4(r, g, b, a);
 
     // Soft glass tint scrim, perimeter accent glow, and directional specular sheen on backdrop only
-    glassColor.rgb = mix(glassColor.rgb, half3(0.95, 0.98, 1.0), half(clamp(uTintScrim, 0.0, 0.55)));
+    glassColor.rgb = mix(glassColor.rgb, half3(1.0, 1.0, 1.0), half(clamp(uTintScrim, 0.0, 0.55)));
 
     float glowMask = (edgeFactor > 0.0001) ? pow(edgeFactor, 1.45) : 0.0;
     glassColor.rgb += half3(uAccentColor.rgb) * half(uAccentGlow * 0.24 * glowMask);
@@ -131,7 +131,7 @@ fun BlurView.setupLiquidGlass(
     @Suppress("UNUSED_PARAMETER") useDynamicCornerOutline: Boolean = false,
     isPureBackdropLens: Boolean = false,
     optics: LiquidGlassOptics = PreAlertPreferences.getLiquidGlassOptics(context),
-    accentColorInt: Int = ContextCompat.getColor(context, R.color.accent_cyan)
+    accentColorInt: Int = ContextCompat.getColor(context, R.color.uber_blue)
 ): BlurView {
     val effectiveBlur = if (blurRadius == LIQUID_GLASS_BLUR_RADIUS) {
         optics.blurIntensityDp
@@ -217,7 +217,7 @@ fun BlurView.updateLiquidGlassOptics(
     enabled: Boolean = PreAlertPreferences.isLiquidGlassEnabled(context),
     @Suppress("UNUSED_PARAMETER") useDynamicCornerOutline: Boolean = false,
     isPureBackdropLens: Boolean = false,
-    accentColorInt: Int = ContextCompat.getColor(context, R.color.accent_cyan)
+    accentColorInt: Int = ContextCompat.getColor(context, R.color.uber_blue)
 ) {
     val isRobolectric = "robolectric".equals(Build.FINGERPRINT, ignoreCase = true)
 
@@ -457,7 +457,7 @@ private fun BlurView.applyAgslUniformsAndEffect() {
             fallbackBackgroundRes = R.drawable.glass_pill_fallback,
             overlayColor = Color.TRANSPARENT,
             isPureBackdropLens = false,
-            accentColorInt = ContextCompat.getColor(context, R.color.accent_cyan)
+            accentColorInt = ContextCompat.getColor(context, R.color.uber_blue)
         )
     val optics = config.optics
 

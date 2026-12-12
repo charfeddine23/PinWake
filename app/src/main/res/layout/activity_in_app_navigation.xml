@@ -338,7 +338,7 @@
                 android:layout_height="18dp"
                 android:contentDescription="@null"
                 android:src="@drawable/ic_my_location"
-                app:tint="@color/accent_cyan_glow" />
+                app:tint="@color/uber_blue" />
 
             <TextView
                 android:id="@+id/tvRecenterLabel"
@@ -346,7 +346,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
                 android:text="@string/nav_recenter"
-                android:textColor="@color/accent_cyan_glow"
+                android:textColor="@color/uber_blue"
                 android:textSize="12sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -380,7 +380,7 @@
                 android:maxLines="1"
                 android:paddingHorizontal="14dp"
                 android:textAppearance="@style/TextAppearance.PinWake.Mono"
-                android:textColor="@color/accent_cyan_glow"
+                android:textColor="@color/uber_blue"
                 android:textSize="13sp"
                 android:textStyle="bold"
                 tools:text="42 km/h" />
@@ -402,7 +402,7 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
                 android:textAppearance="@style/TextAppearance.PinWake.Mono"
-                android:textColor="#181B2C"
+                android:textColor="#000000"
                 android:textDirection="ltr"
                 android:textSize="14sp"
                 android:textStyle="bold"
@@ -439,8 +439,7 @@
                 android:layout_height="22dp"
                 android:layout_gravity="center"
                 android:contentDescription="@string/cd_nav_compass"
-                android:src="@drawable/ic_compass"
-                app:tint="@color/text_primary" />
+                android:src="@drawable/ic_compass" />
         </eightbitlab.com.blurview.BlurView>
 
         <eightbitlab.com.blurview.BlurView
@@ -468,7 +467,7 @@
                     android:layout_height="17dp"
                     android:contentDescription="@null"
                     android:src="@drawable/ic_overview_route"
-                    app:tint="@color/accent_cyan_glow" />
+                    app:tint="@color/uber_blue" />
 
                 <TextView
                     android:id="@+id/tvNavOverviewLabel"
@@ -507,7 +506,7 @@
                     android:layout_height="17dp"
                     android:contentDescription="@null"
                     android:src="@drawable/ic_directions_car"
-                    app:tint="@color/accent_cyan_glow" />
+                    app:tint="@color/uber_blue" />
 
                 <TextView
                     android:id="@+id/tvNavProfileLabel"
@@ -547,7 +546,7 @@
         android:id="@+id/cardNavBottomHud"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:background="@drawable/bg_nav_cobalt_wave_hud"
+        android:background="@drawable/bg_uber_nav_sheet"
         android:elevation="14dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"

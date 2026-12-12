@@ -62,7 +62,7 @@
         android:layout_gravity="top"
         android:layout_marginHorizontal="16dp"
         android:layout_marginTop="66dp"
-        android:background="@drawable/bg_frosted_slate_panel"
+        android:background="@drawable/bg_uber_route_panel"
         android:clipChildren="false"
         android:clipToPadding="false"
         android:elevation="6dp"
@@ -92,7 +92,7 @@
                 android:id="@+id/btnHeroQuickPin"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
-                android:background="@drawable/bg_circle_coral_fab"
+                android:background="@drawable/bg_uber_cta_circle"
                 android:contentDescription="@string/btn_new_alarm"
                 android:elevation="2dp"
                 android:padding="10dp"
@@ -641,7 +641,7 @@
                         android:layout_width="30dp"
                         android:layout_height="30dp"
                         android:layout_gravity="center"
-                        android:background="@drawable/bg_circle_coral_fab"
+                        android:background="@drawable/bg_uber_cta_circle"
                         android:contentDescription="@string/app_name"
                         android:padding="6dp"
                         android:src="@drawable/ic_pin_wake"
@@ -1307,7 +1307,7 @@
                 android:layout_gravity="center"
                 android:contentDescription="@string/map_current_location_cd"
                 android:src="@drawable/ic_my_location"
-                app:tint="@color/text_primary" />
+                app:tint="@color/uber_cta_ink" />
         </eightbitlab.com.blurview.BlurView>
 
         <eightbitlab.com.blurview.BlurView
