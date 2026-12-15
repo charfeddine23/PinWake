@@ -8,9 +8,9 @@
     android:background="@color/bg_midnight"
     tools:context=".ui.nav.InAppNavigationActivity">
 
-    <!-- Full-Screen Minimalist Navigation Map Canvas inside BlurTarget -->
-    <eightbitlab.com.blurview.BlurTarget
-        android:id="@+id/blurTargetNav"
+    <!-- Full-Screen Minimalist Navigation Map Canvas -->
+    <FrameLayout
+        android:id="@+id/contentNav"
         android:layout_width="0dp"
         android:layout_height="0dp"
         app:layout_constraintBottom_toBottomOf="parent"
@@ -18,36 +18,32 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
-        <FrameLayout
+        <org.maplibre.android.maps.MapView
+            android:id="@+id/navMapView"
             android:layout_width="match_parent"
-            android:layout_height="match_parent">
+            android:layout_height="match_parent"
+            app:maplibre_renderTextureMode="true" />
 
-            <org.maplibre.android.maps.MapView
-                android:id="@+id/navMapView"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                app:maplibre_renderTextureMode="true" />
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="120dp"
+            android:layout_gravity="bottom"
+            android:background="@drawable/bg_map_scrim_bottom" />
+    </FrameLayout>
 
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="120dp"
-                android:layout_gravity="bottom"
-                android:background="@drawable/bg_map_scrim_bottom" />
-        </FrameLayout>
-    </eightbitlab.com.blurview.BlurTarget>
-
-    <!-- Top Edge Liquid Glass Scrim -->
-    <com.example.ui.widget.LiquidGlassTopFadeView
-        android:id="@+id/navTopLiquidBlur"
+    <!-- Top Edge Map Scrim -->
+    <View
+        android:id="@+id/navTopScrim"
         android:layout_width="0dp"
         android:layout_height="124dp"
+        android:background="@drawable/bg_map_scrim_top"
         android:elevation="4dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
-    <!-- High-Contrast Emerald Driving Cockpit Header (Google Maps Inspired) -->
-    <eightbitlab.com.blurview.BlurView
+    <!-- High-Contrast Dark Uber Driving Cockpit Header -->
+    <FrameLayout
         android:id="@+id/cardManeuverHud"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
@@ -77,7 +73,7 @@
                     android:layout_width="48dp"
                     android:layout_height="48dp"
                     android:layout_marginEnd="8dp"
-                    android:background="#262626"
+                    android:background="@drawable/bg_nav_hud_action"
                     android:contentDescription="@string/cd_nav_back"
                     android:minWidth="48dp"
                     android:minHeight="48dp"
@@ -89,7 +85,7 @@
                 <FrameLayout
                     android:layout_width="48dp"
                     android:layout_height="48dp"
-                    android:background="#262626">
+                    android:background="@drawable/bg_nav_hud_icon_box">
 
                     <ImageView
                         android:id="@+id/ivManeuverIcon"
@@ -245,16 +241,16 @@
                 app:trackCornerRadius="4dp"
                 app:trackThickness="3.5dp" />
         </LinearLayout>
-    </eightbitlab.com.blurview.BlurView>
+    </FrameLayout>
 
     <!-- Proximity Road Alert Warning Banner -->
-    <eightbitlab.com.blurview.BlurView
+    <FrameLayout
         android:id="@+id/cardNavAlertBanner"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="14dp"
         android:layout_marginTop="8dp"
-        android:background="@drawable/glass_card"
+        android:background="@drawable/glass_card_fallback"
         android:elevation="9dp"
         android:visibility="gone"
         app:layout_constraintEnd_toEndOf="@+id/cardManeuverHud"
@@ -305,16 +301,16 @@
                 android:src="@drawable/ic_close"
                 app:tint="@color/text_secondary" />
         </LinearLayout>
-    </eightbitlab.com.blurview.BlurView>
+    </FrameLayout>
 
     <!-- Smart Floating Recenter Pill (Appears on map only when user pans away) -->
-    <eightbitlab.com.blurview.BlurView
+    <FrameLayout
         android:id="@+id/btnRecenterNav"
         android:layout_width="wrap_content"
         android:layout_height="48dp"
         android:layout_marginStart="14dp"
         android:layout_marginBottom="8dp"
-        android:background="@drawable/glass_pill"
+        android:background="@drawable/glass_pill_fallback"
         android:clickable="true"
         android:contentDescription="@string/cd_nav_recenter"
         android:elevation="10dp"
@@ -350,9 +346,9 @@
                 android:textSize="12sp"
                 android:textStyle="bold" />
         </LinearLayout>
-    </eightbitlab.com.blurview.BlurView>
+    </FrameLayout>
 
-    <!-- Floating Live Speed + Circular Speed Limit Sign above Cobalt Wave HUD -->
+    <!-- Floating Live Speed above Uber Bottom HUD -->
     <LinearLayout
         android:id="@+id/layoutNavSpeedGroup"
         android:layout_width="wrap_content"
@@ -365,11 +361,11 @@
         app:layout_constraintBottom_toTopOf="@+id/cardNavBottomHud"
         app:layout_constraintStart_toStartOf="parent">
 
-        <eightbitlab.com.blurview.BlurView
+        <FrameLayout
             android:id="@+id/pillNavSpeed"
             android:layout_width="wrap_content"
             android:layout_height="44dp"
-            android:background="@drawable/glass_pill"
+            android:background="@drawable/glass_pill_fallback"
             android:elevation="9dp">
 
             <TextView
@@ -384,29 +380,6 @@
                 android:textSize="13sp"
                 android:textStyle="bold"
                 tools:text="42 km/h" />
-        </eightbitlab.com.blurview.BlurView>
-
-        <FrameLayout
-            android:id="@+id/cardSpeedLimit"
-            android:layout_width="46dp"
-            android:layout_height="46dp"
-            android:layout_marginStart="8dp"
-            android:background="@drawable/bg_speed_limit_sign"
-            android:elevation="9dp"
-            android:visibility="gone"
-            tools:visibility="visible">
-
-            <TextView
-                android:id="@+id/tvSpeedLimitValue"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:textAppearance="@style/TextAppearance.PinWake.Mono"
-                android:textColor="#000000"
-                android:textDirection="ltr"
-                android:textSize="14sp"
-                android:textStyle="bold"
-                tools:text="80" />
         </FrameLayout>
     </LinearLayout>
 
@@ -423,11 +396,11 @@
         app:layout_constraintBottom_toTopOf="@+id/cardNavBottomHud"
         app:layout_constraintEnd_toEndOf="parent">
 
-        <eightbitlab.com.blurview.BlurView
+        <FrameLayout
             android:id="@+id/btnNavCompass"
             android:layout_width="48dp"
             android:layout_height="48dp"
-            android:background="@drawable/glass_circle"
+            android:background="@drawable/glass_circle_fallback"
             android:clickable="true"
             android:contentDescription="@string/cd_nav_compass"
             android:elevation="8dp"
@@ -440,14 +413,14 @@
                 android:layout_gravity="center"
                 android:contentDescription="@string/cd_nav_compass"
                 android:src="@drawable/ic_compass" />
-        </eightbitlab.com.blurview.BlurView>
+        </FrameLayout>
 
-        <eightbitlab.com.blurview.BlurView
+        <FrameLayout
             android:id="@+id/btnNavOverview"
             android:layout_width="wrap_content"
             android:layout_height="48dp"
             android:layout_marginTop="8dp"
-            android:background="@drawable/glass_pill"
+            android:background="@drawable/glass_pill_fallback"
             android:clickable="true"
             android:contentDescription="@string/cd_nav_overview"
             android:elevation="8dp"
@@ -479,14 +452,14 @@
                     android:textSize="11sp"
                     android:textStyle="bold" />
             </LinearLayout>
-        </eightbitlab.com.blurview.BlurView>
+        </FrameLayout>
 
-        <eightbitlab.com.blurview.BlurView
+        <FrameLayout
             android:id="@+id/btnToggleProfile"
             android:layout_width="wrap_content"
             android:layout_height="48dp"
             android:layout_marginTop="8dp"
-            android:background="@drawable/glass_pill"
+            android:background="@drawable/glass_pill_fallback"
             android:clickable="true"
             android:contentDescription="@string/cd_nav_profile_toggle_all"
             android:elevation="8dp"
@@ -518,7 +491,7 @@
                     android:textSize="11sp"
                     android:textStyle="bold" />
             </LinearLayout>
-        </eightbitlab.com.blurview.BlurView>
+        </FrameLayout>
 
         <LinearLayout
             android:id="@+id/btnNavReportAlert"
@@ -541,8 +514,8 @@
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Signature Sweeping Cobalt-Blue Curved Wave Bottom HUD (Image 1 Inspiration) -->
-    <eightbitlab.com.blurview.BlurView
+    <!-- Uber Bottom HUD -->
+    <FrameLayout
         android:id="@+id/cardNavBottomHud"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
@@ -733,7 +706,7 @@
                     </LinearLayout>
                 </LinearLayout>
 
-                <eightbitlab.com.blurview.BlurView
+                <FrameLayout
                     android:id="@+id/btnNavShareEta"
                     android:layout_width="48dp"
                     android:layout_height="48dp"
@@ -750,9 +723,9 @@
                         android:contentDescription="@string/cd_nav_share_eta"
                         android:src="@drawable/ic_share"
                         app:tint="@color/text_primary" />
-                </eightbitlab.com.blurview.BlurView>
+                </FrameLayout>
 
-                <eightbitlab.com.blurview.BlurView
+                <FrameLayout
                     android:id="@+id/btnToggleVoice"
                     android:layout_width="48dp"
                     android:layout_height="48dp"
@@ -770,7 +743,7 @@
                         android:contentDescription="@string/cd_nav_voice_toggle"
                         android:src="@drawable/ic_volume_on"
                         app:tint="@color/text_primary" />
-                </eightbitlab.com.blurview.BlurView>
+                </FrameLayout>
 
                 <LinearLayout
                     android:id="@+id/btnEndNavigation"
@@ -792,6 +765,6 @@
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>
-    </eightbitlab.com.blurview.BlurView>
+    </FrameLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

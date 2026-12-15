@@ -10,9 +10,9 @@
     android:clipToPadding="false"
     tools:context=".MainActivity">
 
-    <!-- Fullscreen Uber-Styled Map Canvas inside BlurTarget -->
-    <eightbitlab.com.blurview.BlurTarget
-        android:id="@+id/blurTargetMain"
+    <!-- Fullscreen Uber-Styled Map Canvas -->
+    <FrameLayout
+        android:id="@+id/contentMain"
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
@@ -44,14 +44,15 @@
                 android:contentDescription="@string/btn_new_alarm"
                 android:focusable="true" />
         </FrameLayout>
-    </eightbitlab.com.blurview.BlurTarget>
+    </FrameLayout>
 
     <!-- Subtle Monochrome Top Edge Fade -->
-    <com.example.ui.widget.LiquidGlassTopFadeView
-        android:id="@+id/topLiquidGlassBlur"
+    <View
+        android:id="@+id/topMapScrim"
         android:layout_width="match_parent"
         android:layout_height="96dp"
         android:layout_gravity="top"
+        android:background="@drawable/bg_map_scrim_top"
         android:elevation="4dp" />
 
     <!-- Uber Floating Origin -> "Where to?" Route Card -->
@@ -304,13 +305,13 @@
     </LinearLayout>
 
     <!-- Live Status Pill anchored dynamically above Sheet Edge -->
-    <eightbitlab.com.blurview.BlurView
+    <FrameLayout
         android:id="@+id/pillLiveRadar"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="top|start"
         android:layout_marginStart="16dp"
-        android:background="@drawable/glass_pill"
+        android:background="@drawable/glass_pill_fallback"
         android:elevation="6dp"
         android:visibility="invisible">
 
@@ -339,7 +340,7 @@
                 android:textSize="10sp"
                 android:textStyle="bold" />
         </LinearLayout>
-    </eightbitlab.com.blurview.BlurView>
+    </FrameLayout>
 
     <!-- Full-Map Quick Nearby POI Filter Bar -->
     <HorizontalScrollView
@@ -527,11 +528,11 @@
         android:visibility="gone"
         tools:visibility="visible">
 
-        <eightbitlab.com.blurview.BlurView
+        <FrameLayout
             android:id="@+id/btnSearchThisArea"
             android:layout_width="wrap_content"
             android:layout_height="48dp"
-            android:background="@drawable/glass_pill"
+            android:background="@drawable/glass_pill_fallback"
             android:clickable="true"
             android:contentDescription="@string/btn_search_this_area"
             android:elevation="6dp"
@@ -561,14 +562,14 @@
                     android:textSize="12sp"
                     android:textStyle="bold" />
             </LinearLayout>
-        </eightbitlab.com.blurview.BlurView>
+        </FrameLayout>
 
-        <eightbitlab.com.blurview.BlurView
+        <FrameLayout
             android:id="@+id/btnHeroRecenterMap"
             android:layout_width="wrap_content"
             android:layout_height="48dp"
             android:layout_marginStart="8dp"
-            android:background="@drawable/glass_pill"
+            android:background="@drawable/glass_pill_fallback"
             android:clickable="true"
             android:contentDescription="@string/nav_recenter"
             android:elevation="6dp"
@@ -598,7 +599,7 @@
                     android:textSize="12sp"
                     android:textStyle="bold" />
             </LinearLayout>
-        </eightbitlab.com.blurview.BlurView>
+        </FrameLayout>
     </LinearLayout>
 
     <!-- Slim Uber Floating Top Brand Pill + Circular Menu Button -->
@@ -614,11 +615,11 @@
         android:paddingTop="10dp"
         android:paddingBottom="4dp">
 
-        <eightbitlab.com.blurview.BlurView
+        <FrameLayout
             android:id="@+id/pillBrandHeader"
             android:layout_width="wrap_content"
             android:layout_height="44dp"
-            android:background="@drawable/glass_pill"
+            android:background="@drawable/bg_luxury_glass_pill"
             android:clickable="false"
             android:elevation="4dp"
             android:focusable="false">
@@ -700,20 +701,20 @@
                     android:textColor="@color/uber_blue"
                     android:textSize="10sp"
                     android:textStyle="bold"
-                    tools:text="v1.0.24" />
+                    tools:text="v1.0.13" />
             </LinearLayout>
-        </eightbitlab.com.blurview.BlurView>
+        </FrameLayout>
 
         <View
             android:layout_width="0dp"
             android:layout_height="0dp"
             android:layout_weight="1" />
 
-        <eightbitlab.com.blurview.BlurView
+        <FrameLayout
             android:id="@+id/btnSettings"
             android:layout_width="48dp"
             android:layout_height="48dp"
-            android:background="@drawable/glass_circle"
+            android:background="@drawable/glass_circle_fallback"
             android:clickable="true"
             android:contentDescription="@string/cd_settings"
             android:elevation="4dp"
@@ -736,7 +737,7 @@
                 android:layout_marginEnd="9dp"
                 android:background="@drawable/bg_badge_emerald"
                 android:visibility="visible" />
-        </eightbitlab.com.blurview.BlurView>
+        </FrameLayout>
     </LinearLayout>
 
     <!-- Authentic Uber Flush Bottom Sheet (Suggestions Grid + Active Alarms + Full-Width Black/White CTA) -->
@@ -759,11 +760,11 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content">
 
-            <eightbitlab.com.blurview.BlurView
-                android:id="@+id/blurDashboardSheet"
+            <View
+                android:id="@+id/sheetBackground"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:background="@drawable/glass_sheet"
+                android:background="@drawable/glass_sheet_fallback"
                 android:elevation="2dp" />
 
             <LinearLayout
@@ -1291,11 +1292,11 @@
         android:visibility="invisible"
         tools:visibility="visible">
 
-        <eightbitlab.com.blurview.BlurView
+        <FrameLayout
             android:id="@+id/btnMyLocationFullMap"
             android:layout_width="48dp"
             android:layout_height="48dp"
-            android:background="@drawable/glass_circle"
+            android:background="@drawable/bg_uber_cta_circle"
             android:clickable="true"
             android:contentDescription="@string/map_current_location_cd"
             android:elevation="6dp"
@@ -1308,14 +1309,66 @@
                 android:contentDescription="@string/map_current_location_cd"
                 android:src="@drawable/ic_my_location"
                 app:tint="@color/uber_cta_ink" />
-        </eightbitlab.com.blurview.BlurView>
+        </FrameLayout>
 
-        <eightbitlab.com.blurview.BlurView
+        <FrameLayout
+            android:id="@+id/btnQuickStationFullMap"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/glass_pill_fallback"
+            android:clickable="true"
+            android:contentDescription="@string/fav_station"
+            android:elevation="6dp"
+            android:focusable="true">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical"
+                android:minWidth="136dp"
+                android:orientation="horizontal"
+                android:paddingStart="8dp"
+                android:paddingEnd="14dp">
+
+                <ImageView
+                    android:id="@+id/ivQuickStationFullMap"
+                    android:layout_width="30dp"
+                    android:layout_height="30dp"
+                    android:background="@drawable/bg_badge_cyan"
+                    android:contentDescription="@string/fav_station"
+                    android:padding="6dp"
+                    android:src="@drawable/ic_train"
+                    app:tint="@color/uber_blue" />
+
+                <TextView
+                    android:id="@+id/tvQuickStationFullMap"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_marginEnd="8dp"
+                    android:layout_weight="1"
+                    android:text="@string/fav_station"
+                    android:textAppearance="@style/TextAppearance.PinWake.Title"
+                    android:textColor="@color/text_primary"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <View
+                    android:id="@+id/dotQuickStationFullMap"
+                    android:layout_width="8dp"
+                    android:layout_height="8dp"
+                    android:alpha="0.45"
+                    android:background="@drawable/bg_badge_cyan" />
+            </LinearLayout>
+        </FrameLayout>
+
+        <FrameLayout
             android:id="@+id/btnQuickWorkFullMap"
             android:layout_width="wrap_content"
             android:layout_height="48dp"
             android:layout_marginTop="10dp"
-            android:background="@drawable/glass_pill"
+            android:background="@drawable/glass_pill_fallback"
             android:clickable="true"
             android:contentDescription="@string/fav_work"
             android:elevation="6dp"
@@ -1360,14 +1413,14 @@
                     android:alpha="0.45"
                     android:background="@drawable/bg_badge_cyan" />
             </LinearLayout>
-        </eightbitlab.com.blurview.BlurView>
+        </FrameLayout>
 
-        <eightbitlab.com.blurview.BlurView
+        <FrameLayout
             android:id="@+id/btnQuickHomeFullMap"
             android:layout_width="wrap_content"
             android:layout_height="48dp"
             android:layout_marginTop="10dp"
-            android:background="@drawable/glass_pill"
+            android:background="@drawable/glass_pill_fallback"
             android:clickable="true"
             android:contentDescription="@string/fav_home"
             android:elevation="6dp"
@@ -1412,18 +1465,18 @@
                     android:alpha="0.45"
                     android:background="@drawable/bg_badge_emerald" />
             </LinearLayout>
-        </eightbitlab.com.blurview.BlurView>
+        </FrameLayout>
     </LinearLayout>
 
     <!-- Uber-Style Route Mode & Alternative Route Card -->
-    <eightbitlab.com.blurview.BlurView
+    <FrameLayout
         android:id="@+id/cardRoutePreviewContainer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
         android:layout_marginHorizontal="16dp"
         android:layout_marginBottom="100dp"
-        android:background="@drawable/glass_card"
+        android:background="@drawable/glass_card_fallback"
         android:elevation="12dp"
         android:visibility="gone"
         tools:visibility="visible">
@@ -1627,7 +1680,7 @@
                     android:orientation="horizontal" />
             </HorizontalScrollView>
         </LinearLayout>
-    </eightbitlab.com.blurview.BlurView>
+    </FrameLayout>
 
     <!-- Flush Edge-to-Edge Uber Bottom Navigation Bar -->
     <include layout="@layout/view_bottom_nav_dock" />

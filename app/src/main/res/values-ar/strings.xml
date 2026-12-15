@@ -201,6 +201,7 @@
     <string name="backup_export_empty">لا توجد منبهات أو أماكن محفوظة للتصدير</string>
     <string name="backup_import_success">تمت استعادة %1$d نقطة من النسخة الاحتياطية</string>
     <string name="backup_import_failed">تعذّرت قراءة ملف نسخ احتياطي صالح</string>
+    <string name="backup_import_needs_location">تمت استعادة النسخة. امنح صلاحية الموقع لتفعيل المنبهات المستعادة.</string>
     <string name="backup_file_too_large">حجم ملف النسخ الاحتياطي كبير جداً (الحد الأقصى 2 م.ب)</string>
     <string name="map_search_failed">البحث غير متاح حالياً. تأكد من الاتصال وحاول مجدداً.</string>
     <string name="perm_location_needed_to_arm">يرجى منح صلاحية الموقع أولاً لتفعيل مراقبة الوصول.</string>
@@ -329,14 +330,12 @@
     <string name="cd_open_alarms">فتح صفحة منبهات GPS</string>
     <string name="cd_open_history">فتح صفحة الرحلات والسجل</string>
 
-    <!-- مظهر التطبيق والزجاج السائل -->
+    <!-- مظهر التطبيق -->
     <string name="settings_section_theme">مظهر التطبيق</string>
     <string name="settings_theme_subtitle">التبديل بين الوضع النهاري الكلاسيكي، الوضع الليلي الداكن، أو حسب النظام</string>
     <string name="theme_dark">ليلي</string>
     <string name="theme_light">نهاري</string>
     <string name="theme_system">تلقائي</string>
-    <string name="settings_liquid_glass_title">تأثير الزجاج السائل</string>
-    <string name="settings_liquid_glass_subtitle">ضبابية زجاجية حقيقية للخلفية في القوائم والأزرار والبطاقات العائمة</string>
 
     <!-- عناوين التصميم الجديد للمخطط وشريط التنقل والملاحة -->
     <string name="nav_tab_home">الرئيسية</string>
@@ -419,16 +418,12 @@
     <string name="trip_deleted_undo">تم حذف الرحلة من السجل</string>
     <string name="cd_trip_more">إجراءات إضافية للرحلة</string>
 
-    <!-- درجة جاهزية الأذونات والمعاينة المباشرة بالإعدادات -->
+    <!-- درجة جاهزية الأذونات بالإعدادات -->
     <string name="settings_perm_score_format">جاهز %1$d / %2$d</string>
     <string name="settings_perm_score_subtitle_missing">فعّل العناصر المميّزة لضمان العمل على شاشة القفل وبدون إنترنت</string>
     <string name="settings_perm_score_subtitle_ok">جميع أذونات الخلفية الحرجة مفعّلة وجاهزة</string>
     <string name="settings_perm_show_granted">عرض العناصر الجاهزة (%1$d)</string>
     <string name="settings_perm_hide_granted">إخفاء العناصر الجاهزة</string>
-    <string name="settings_preview_label">معاينة مباشرة للمظهر</string>
-    <string name="settings_preview_sample_title">المحطة المركزية</string>
-    <string name="settings_preview_sample_sub">500 م · الزجاج السائل مفعّل</string>
-    <string name="settings_preview_sample_sub_solid">500 م · خلفية صلبة</string>
 
     <!-- درج خطوات المسار القادمة أثناء الملاحة -->
     <string name="nav_steps_header">خطوات المسار القادمة (%1$d)</string>
@@ -441,41 +436,6 @@
     <string name="fav_recent_trip">الأخيرة</string>
     <string name="fav_quick_replay">اضغط للتفعيل</string>
     <string name="fav_long_press_hint">اضغط مطولاً للتعديل السريع</string>
-
-    <!-- عناصر التحكم البصري ومُظلّل AGSL -->
-    <string name="optics_controls_title">عناصر البصريات والمُظلّل</string>
-    <string name="optics_controls_subtitle">انكسار وتكبير وتشتت لوني AGSL بالوقت الحقيقي</string>
-    <string name="optics_reset">إعادة ضبط</string>
-    <string name="optics_reset_toast">تمت إعادة ضبط إعدادات البصريات إلى الافتراضي</string>
-    <string name="optics_corner_radius">تدوير الزوايا</string>
-    <string name="optics_blur_intensity">شدة الضبابية</string>
-    <string name="optics_refraction">انكسار AGSL</string>
-    <string name="optics_specular_rim">اللمعان المحيطي</string>
-    <string name="optics_tint_scrim">تظليل الزجاج</string>
-    <string name="optics_accent_glow">التوهج اللوني</string>
-    <string name="optics_edge_falloff">تدرج الحافة</string>
-    <string name="optics_lens_zoom">تكبير العدسة</string>
-    <string name="optics_refraction_curve">منحنى الانكسار</string>
-    <string name="optics_dispersion">التشتت اللوني RGB</string>
-    <string name="optics_val_dp">%1$d dp</string>
-    <string name="optics_val_percent">%1$d%%</string>
-    <string name="optics_val_zoom">%1$.2fx</string>
-    <string name="optics_val_curve">%1$.1f</string>
-    <string name="optics_preview_disabled_note">فعّل الزجاج السائل بالأعلى لضبط خصائص البصريات</string>
-    <string name="optics_open_studio">استوديو الضبط</string>
-    <string name="optics_studio_title">مختبر الزجاج السائل</string>
-    <string name="optics_studio_drag_hint">اسحب المعاينة يميناً ويساراً لاختبار التشتت اللوني</string>
-    <string name="optics_preset_natural">طبيعي</string>
-    <string name="optics_preset_thick">عدسة سميكة</string>
-    <string name="optics_preset_prism">منشور RGB</string>
-    <string name="optics_preset_frost">صقيع ناعم</string>
-    <string name="optics_tab_refraction">بصريات AGSL</string>
-    <string name="optics_tab_geometry">الشكل والضبابية</string>
-    <string name="optics_tab_finish">اللمعان واللون</string>
-    <string name="optics_summary_format">تدرج %1$d%% · تكبير %2$.2fx · منحنى %3$.1f · RGB %4$d%%</string>
-    <string name="optics_done">تم</string>
-    <string name="cd_optics_decrease">إنقاص القيمة البصرية</string>
-    <string name="cd_optics_increase">زيادة القيمة البصرية</string>
 
     <!-- البطاقات الانسيابية وشريط الملاحة الموجي -->
     <string name="carousel_section_title">نقاط التنبيه السريعة</string>
@@ -534,7 +494,6 @@
     <string name="cd_nav_compass">إعادة توجيه الخريطة للشمال</string>
     <string name="cd_nav_overview">عرض كامل المسار</string>
     <string name="cd_nav_share_eta">مشاركة وقت الوصول المباشر</string>
-    <string name="nav_speed_limit_unit">الحد</string>
     <string name="nav_lane_guidance_label">المسارب</string>
     <string name="nav_report_alert">إبلاغ</string>
     <string name="cd_nav_report_alert">الإبلاغ عن حالة الطريق</string>

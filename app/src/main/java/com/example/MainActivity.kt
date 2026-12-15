@@ -88,9 +88,6 @@ import com.example.util.SafeMapLocationEngine
 import com.example.util.ThemeManager
 import com.example.util.TransitionHelper
 import com.example.util.TravelProfile
-import com.example.util.setupLiquidGlass
-import com.example.util.updateLiquidGlassState
-import eightbitlab.com.blurview.BlurView
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.maplibre.android.MapLibre
@@ -303,7 +300,6 @@ class MainActivity : AppCompatActivity() {
 
         val initialStyle = OpenFreeMapStyles.getSavedStyle(this)
         ThemeManager.applySystemBarIcons(this, !initialStyle.isDark)
-        binding.topLiquidGlassBlur.setUseDarkGlass(initialStyle.isDark)
 
         binding.dashboardMapView.onCreate(savedInstanceState)
 
@@ -312,7 +308,7 @@ class MainActivity : AppCompatActivity() {
             getString(R.string.update_pill_version, BuildConfig.VERSION_NAME)
         setupBottomSheet(savedInstanceState == null)
         applyEdgeToEdgeInsets()
-        setupLiquidGlassUi()
+        renderHeroPoiFilterChips()
         setupBottomNav()
         setupHeroMap()
         setupClicks()
@@ -409,7 +405,9 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         isResumedForNavAssist = true
         binding.dashboardMapView.onResume()
-        setupLiquidGlassUi()
+        renderHeroPoiFilterChips()
+        renderFullMapQuickDockStates(viewModel.uiState.value)
+        renderBrandUpdateIndicator(viewModel.updateState.value)
         setupBottomNav()
         refreshSettingsAttentionDot()
         syncTrackingServiceIfPossible()
@@ -420,7 +418,6 @@ class MainActivity : AppCompatActivity() {
         val savedStyle = OpenFreeMapStyles.getSavedStyle(this)
         val saved3d = OpenFreeMapStyles.is3dBuildingsEnabled(this)
         ThemeManager.applySystemBarIcons(this, !savedStyle.isDark)
-        binding.topLiquidGlassBlur.setUseDarkGlass(savedStyle.isDark)
 
         val map = heroMap
         val currentStyle = map?.style
@@ -443,67 +440,10 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun setupLiquidGlassUi() {
-        binding.pillBrandHeader.setupLiquidGlass(
-            blurTarget = binding.blurTargetMain,
-            glassBackgroundRes = R.drawable.glass_pill,
-            fallbackBackgroundRes = R.drawable.glass_pill_fallback
-        )
-        binding.btnSettings.setupLiquidGlass(
-            blurTarget = binding.blurTargetMain,
-            glassBackgroundRes = R.drawable.glass_circle,
-            fallbackBackgroundRes = R.drawable.glass_circle_fallback
-        )
-        binding.pillLiveRadar.setupLiquidGlass(
-            blurTarget = binding.blurTargetMain,
-            glassBackgroundRes = R.drawable.glass_pill,
-            fallbackBackgroundRes = R.drawable.glass_pill_fallback
-        )
-        binding.btnSearchThisArea.setupLiquidGlass(
-            blurTarget = binding.blurTargetMain,
-            glassBackgroundRes = R.drawable.glass_pill,
-            fallbackBackgroundRes = R.drawable.glass_pill_fallback
-        )
-        binding.btnHeroRecenterMap.setupLiquidGlass(
-            blurTarget = binding.blurTargetMain,
-            glassBackgroundRes = R.drawable.glass_pill,
-            fallbackBackgroundRes = R.drawable.glass_pill_fallback
-        )
-        binding.btnMyLocationFullMap.setupLiquidGlass(
-            blurTarget = binding.blurTargetMain,
-            glassBackgroundRes = R.drawable.bg_uber_cta_circle,
-            fallbackBackgroundRes = R.drawable.bg_uber_cta_circle
-        )
-        binding.btnQuickWorkFullMap.setupLiquidGlass(
-            blurTarget = binding.blurTargetMain,
-            glassBackgroundRes = R.drawable.glass_pill,
-            fallbackBackgroundRes = R.drawable.glass_pill_fallback
-        )
-        binding.btnQuickHomeFullMap.setupLiquidGlass(
-            blurTarget = binding.blurTargetMain,
-            glassBackgroundRes = R.drawable.glass_pill,
-            fallbackBackgroundRes = R.drawable.glass_pill_fallback
-        )
-        binding.blurDashboardSheet.setupLiquidGlass(
-            blurTarget = binding.blurTargetMain,
-            glassBackgroundRes = R.drawable.glass_sheet,
-            fallbackBackgroundRes = R.drawable.glass_sheet_fallback
-        )
-        binding.cardRoutePreviewContainer.setupLiquidGlass(
-            blurTarget = binding.blurTargetMain,
-            glassBackgroundRes = R.drawable.glass_card,
-            fallbackBackgroundRes = R.drawable.glass_card_fallback
-        )
-        renderHeroPoiFilterChips()
-        renderFullMapQuickDockStates(viewModel.uiState.value)
-        renderBrandUpdateIndicator(viewModel.updateState.value)
-    }
-
     private fun setupBottomNav() {
         BottomNavHelper.bind(
             activity = this,
             rootView = binding.root,
-            blurTarget = binding.blurTargetMain,
             activeTab = BottomNavTab.HOME,
             onPinNewClick = { openMapPicker() },
             onHomeReclicked = {
@@ -598,13 +538,13 @@ class MainActivity : AppCompatActivity() {
 
             BottomNavHelper.applyBottomInset(binding.root, sysBars.bottom)
 
-            val targetBlurHeight = (94f * density).toInt() + sysBars.top
-            val blurParams = binding.topLiquidGlassBlur.layoutParams
-            if (blurParams.height != targetBlurHeight) {
-                blurParams.height = targetBlurHeight
-                binding.topLiquidGlassBlur.layoutParams = blurParams
+            val targetScrimHeight = (94f * density).toInt() + sysBars.top
+            val scrimParams = binding.topMapScrim.layoutParams
+            if (scrimParams.height != targetScrimHeight) {
+                scrimParams.height = targetScrimHeight
+                binding.topMapScrim.layoutParams = scrimParams
             }
-            binding.topLiquidGlassBlur.pivotY = 0f
+            binding.topMapScrim.pivotY = 0f
 
             updateBottomSheetGeometry()
             insets
@@ -678,14 +618,14 @@ class MainActivity : AppCompatActivity() {
             binding.heroVioletHeader.visibility = heroVis
         }
 
-        // Top command bar stays visible in all modes; top blur fade activates in Full Map Mode
+        // Top command bar stays visible in all modes; top scrim fade activates in Full Map Mode
         if (binding.topFloatingBar.visibility != View.VISIBLE) {
             binding.topFloatingBar.visibility = View.VISIBLE
         }
         binding.topFloatingBar.alpha = 1f
         binding.topFloatingBar.translationY = 0f
-        binding.topLiquidGlassBlur.alpha = 1f - heroAlpha
-        binding.topLiquidGlassBlur.scaleY = 1f
+        binding.topMapScrim.alpha = 1f - heroAlpha
+        binding.topMapScrim.scaleY = 1f
         binding.mapScrimBottom.alpha = collapseFactor
 
         val measuredSheetTop = binding.scrollDashboard.top
@@ -759,12 +699,14 @@ class MainActivity : AppCompatActivity() {
             else -> 1f
         }
 
-        val tHome = ((fullMapQuickAlpha - 0.00f) / 0.72f).coerceIn(0f, 1f)
-        val tWork = ((fullMapQuickAlpha - 0.14f) / 0.72f).coerceIn(0f, 1f)
-        val tLoc = ((fullMapQuickAlpha - 0.28f) / 0.72f).coerceIn(0f, 1f)
+        val tHome = ((fullMapQuickAlpha - 0.00f) / 0.65f).coerceIn(0f, 1f)
+        val tWork = ((fullMapQuickAlpha - 0.12f) / 0.65f).coerceIn(0f, 1f)
+        val tStation = ((fullMapQuickAlpha - 0.22f) / 0.65f).coerceIn(0f, 1f)
+        val tLoc = ((fullMapQuickAlpha - 0.32f) / 0.65f).coerceIn(0f, 1f)
 
         applyStaggeredDockItem(binding.btnQuickHomeFullMap, tHome, 16f * density, dockInteractive)
-        applyStaggeredDockItem(binding.btnQuickWorkFullMap, tWork, 22f * density, dockInteractive)
+        applyStaggeredDockItem(binding.btnQuickWorkFullMap, tWork, 20f * density, dockInteractive)
+        applyStaggeredDockItem(binding.btnQuickStationFullMap, tStation, 24f * density, dockInteractive)
         applyStaggeredDockItem(binding.btnMyLocationFullMap, tLoc, 28f * density, dockInteractive)
     }
 
@@ -871,11 +813,7 @@ class MainActivity : AppCompatActivity() {
                 if (tappedRouteIdx != null && tappedRouteIdx in previewRoutes.indices) {
                     selectedPreviewRouteIndex = tappedRouteIdx
                     renderAlternativeRouteChips()
-                    val targetAlarm = when (selectedQuickNavCategory) {
-                        FavoriteCategory.HOME -> viewModel.uiState.value.homeFavorite
-                        FavoriteCategory.WORK -> viewModel.uiState.value.workFavorite
-                        else -> null
-                    }
+                    val targetAlarm = resolveQuickNavTarget(viewModel.uiState.value)
                     if (targetAlarm != null) {
                         val chosen = previewRoutes[tappedRouteIdx]
                         val etaStr = NavigationAssistCalculator.formatEtaCompact(
@@ -935,7 +873,6 @@ class MainActivity : AppCompatActivity() {
         val enable3d = OpenFreeMapStyles.is3dBuildingsEnabled(this)
         loadedHeroStyle = styleOption
         loadedHero3dState = enable3d
-        binding.topLiquidGlassBlur.setUseDarkGlass(styleOption.isDark)
         ThemeManager.applySystemBarIcons(this, !styleOption.isDark)
 
         map.setStyle(Style.Builder().fromUri(styleOption.styleUrl)) { loadedStyle ->
@@ -1107,10 +1044,11 @@ class MainActivity : AppCompatActivity() {
 
         if (forceRefresh || lastHeroCameraKey == null) {
             lastHeroCameraKey = "default"
+            val (fallbackLat, fallbackLon) = GpsEnforcementHelper.resolveFallbackStartCoordinates(this)
             moveHeroCameraWithSheetPadding(
                 map = map,
-                lat = 36.77274,
-                lon = 3.05884,
+                lat = fallbackLat,
+                lon = fallbackLon,
                 zoom = 12.5,
                 animate = animate
             )
@@ -1220,6 +1158,7 @@ class MainActivity : AppCompatActivity() {
             binding.cardFavWork,
             binding.btnPrimaryAmberCta,
             binding.btnMyLocationFullMap,
+            binding.btnQuickStationFullMap,
             binding.btnQuickWorkFullMap,
             binding.btnQuickHomeFullMap,
             binding.btnSettings,
@@ -1572,6 +1511,13 @@ class MainActivity : AppCompatActivity() {
 
     private fun renderFullMapQuickDockStates(state: DashboardUiState) {
         renderFullMapQuickButton(
+            button = binding.btnQuickStationFullMap,
+            labelView = binding.tvQuickStationFullMap,
+            dotView = binding.dotQuickStationFullMap,
+            favorite = state.stationFavorite,
+            category = FavoriteCategory.STATION
+        )
+        renderFullMapQuickButton(
             button = binding.btnQuickWorkFullMap,
             labelView = binding.tvQuickWorkFullMap,
             dotView = binding.dotQuickWorkFullMap,
@@ -1847,7 +1793,10 @@ class MainActivity : AppCompatActivity() {
             }
             card.setOnClickListener {
                 val nextActive = !favorite.isActive
-                if (category == FavoriteCategory.HOME || category == FavoriteCategory.WORK) {
+                if (category == FavoriteCategory.HOME ||
+                    category == FavoriteCategory.WORK ||
+                    category == FavoriteCategory.STATION
+                ) {
                     val prevCategory = selectedQuickNavCategory
                     if (nextActive) {
                         if (prevCategory != category) {
@@ -1889,19 +1838,24 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun resolveQuickNavTarget(state: DashboardUiState): GeoAlarmEntity? {
+        return when (selectedQuickNavCategory) {
+            FavoriteCategory.HOME -> state.homeFavorite
+            FavoriteCategory.WORK -> state.workFavorite
+            FavoriteCategory.STATION -> state.stationFavorite
+            else -> null
+        }
+    }
+
     private fun renderFullMapQuickButton(
-        button: BlurView,
+        button: View,
         labelView: TextView,
         dotView: View,
         favorite: GeoAlarmEntity?,
         category: FavoriteCategory
     ) {
         if (favorite == null) {
-            button.updateLiquidGlassState(
-                glassBackgroundRes = R.drawable.glass_pill,
-                fallbackBackgroundRes = R.drawable.bg_luxury_glass_pill,
-                overlayColor = Color.TRANSPARENT
-            )
+            button.setBackgroundResource(R.drawable.glass_pill_fallback)
             labelView.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
             dotView.setBackgroundResource(
                 if (category == FavoriteCategory.HOME) R.drawable.bg_badge_emerald
@@ -1916,20 +1870,12 @@ class MainActivity : AppCompatActivity() {
             val isNavSelected = selectedQuickNavCategory == category
             val isHighlighted = favorite.isActive || favorite.id == focusedPlaceLockId || isNavSelected
             if (isHighlighted) {
-                button.updateLiquidGlassState(
-                    glassBackgroundRes = R.drawable.glass_pill,
-                    fallbackBackgroundRes = R.drawable.bg_luxury_glass_pill_active,
-                    overlayColor = ContextCompat.getColor(this, R.color.accent_emerald_tint)
-                )
-                labelView.setTextColor(ContextCompat.getColor(this, R.color.accent_emerald))
+                button.setBackgroundResource(R.drawable.bg_luxury_glass_pill_active)
+                labelView.setTextColor(ContextCompat.getColor(this, R.color.uber_cta_ink))
                 dotView.setBackgroundResource(R.drawable.bg_badge_emerald)
                 dotView.alpha = 1f
             } else {
-                button.updateLiquidGlassState(
-                    glassBackgroundRes = R.drawable.glass_pill,
-                    fallbackBackgroundRes = R.drawable.bg_luxury_glass_pill,
-                    overlayColor = Color.TRANSPARENT
-                )
+                button.setBackgroundResource(R.drawable.glass_pill_fallback)
                 labelView.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
                 dotView.setBackgroundResource(
                     if (category == FavoriteCategory.HOME) R.drawable.bg_badge_emerald
@@ -1938,7 +1884,7 @@ class MainActivity : AppCompatActivity() {
                 dotView.alpha = 0.9f
             }
 
-            // First tap selects Home / Work and shows Navigate; second tap on the same button hides Navigate
+            // First tap selects favorite and shows Navigate; second tap on the same button hides Navigate
             button.setOnClickListener {
                 if (selectedQuickNavCategory == category) {
                     selectedQuickNavCategory = null
@@ -1976,11 +1922,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun renderNavigationAssist(state: DashboardUiState) {
-        val targetAlarm = when (selectedQuickNavCategory) {
-            FavoriteCategory.HOME -> state.homeFavorite
-            FavoriteCategory.WORK -> state.workFavorite
-            else -> null
-        }
+        val targetAlarm = resolveQuickNavTarget(state)
 
         val wasNavMode = binding.layoutWhereToNavActions.visibility == View.VISIBLE
         val willBeNavMode = targetAlarm != null
@@ -2029,18 +1971,17 @@ class MainActivity : AppCompatActivity() {
             TransitionHelper.animateLayoutChange(binding.heroVioletHeader, 200L)
         }
 
-        val isHome = targetAlarm.favoriteCategory == FavoriteCategory.HOME
-        binding.ivWhereToLeading.setImageResource(
-            if (isHome) R.drawable.ic_home else R.drawable.ic_work
-        )
+        val (leadIconRes, leadTintRes) = when (targetAlarm.favoriteCategory) {
+            FavoriteCategory.HOME -> R.drawable.ic_home to R.color.uber_green
+            FavoriteCategory.WORK -> R.drawable.ic_work to R.color.uber_amber_ink
+            FavoriteCategory.STATION -> R.drawable.ic_train to R.color.uber_blue
+            FavoriteCategory.CUSTOM -> R.drawable.ic_star to R.color.uber_blue
+            FavoriteCategory.NONE -> R.drawable.ic_pin_wake to R.color.uber_blue
+        }
+        binding.ivWhereToLeading.setImageResource(leadIconRes)
         ImageViewCompat.setImageTintList(
             binding.ivWhereToLeading,
-            ColorStateList.valueOf(
-                ContextCompat.getColor(
-                    this,
-                    if (isHome) R.color.uber_green else R.color.uber_amber_ink
-                )
-            )
+            ColorStateList.valueOf(ContextCompat.getColor(this, leadTintRes))
         )
         binding.ivWhereToLeading.contentDescription = targetAlarm.title
         binding.tvWhereToTitle.text = targetAlarm.title
@@ -2219,11 +2160,7 @@ class MainActivity : AppCompatActivity() {
             previewRoutes = routes
             selectedPreviewRouteIndex = selectedPreviewRouteIndex.coerceIn(0, (routes.size - 1).coerceAtLeast(0))
             renderAlternativeRouteChips()
-            val targetAlarm = when (selectedQuickNavCategory) {
-                FavoriteCategory.HOME -> viewModel.uiState.value.homeFavorite
-                FavoriteCategory.WORK -> viewModel.uiState.value.workFavorite
-                else -> null
-            } ?: return@launch
+            val targetAlarm = resolveQuickNavTarget(viewModel.uiState.value) ?: return@launch
             val activeRoute = routes.getOrNull(selectedPreviewRouteIndex)
             if (activeRoute != null && !activeRoute.isOfflineDirectFallback) {
                 val routeEta = NavigationAssistCalculator.formatEtaCompact(
@@ -2314,11 +2251,7 @@ class MainActivity : AppCompatActivity() {
                 setOnClickListener {
                     selectedPreviewRouteIndex = idx
                     renderAlternativeRouteChips()
-                    val targetAlarm = when (selectedQuickNavCategory) {
-                        FavoriteCategory.HOME -> viewModel.uiState.value.homeFavorite
-                        FavoriteCategory.WORK -> viewModel.uiState.value.workFavorite
-                        else -> null
-                    } ?: return@setOnClickListener
+                    val targetAlarm = resolveQuickNavTarget(viewModel.uiState.value) ?: return@setOnClickListener
                     val distStr = DistanceFormatter.formatCompactDistance(this@MainActivity, route.totalDistanceMeters.toFloat())
                     binding.tvWhereToSubtitle.text = "$distStr · $etaStr"
                     renderPreviewRoutesOnHeroMap(null, null, targetAlarm, fitBounds = true)
@@ -2521,7 +2454,8 @@ class MainActivity : AppCompatActivity() {
                 }
                 val center = heroMap?.cameraPosition?.target
                     ?: GpsEnforcementHelper.getBestLocation(this)?.let { LatLng(it.latitude, it.longitude) }
-                    ?: LatLng(36.77274, 3.05884)
+                    ?: GpsEnforcementHelper.resolveFallbackStartCoordinates(this)
+                        .let { LatLng(it.first, it.second) }
                 searchHeroPoiAt(key, center.latitude, center.longitude, resPair.first, resPair.second)
             }
         }
@@ -2967,11 +2901,10 @@ class MainActivity : AppCompatActivity() {
                 )
                 binding.ivBrandUpdateArrow.contentDescription =
                     getString(R.string.cd_update_downloading_indicator)
-                binding.pillBrandHeader.updateLiquidGlassState(
-                    glassBackgroundRes = R.drawable.glass_pill,
-                    fallbackBackgroundRes = R.drawable.bg_luxury_glass_pill,
-                    overlayColor = Color.TRANSPARENT
-                )
+                binding.pillBrandHeader.setBackgroundResource(R.drawable.bg_luxury_glass_pill)
+                binding.tvBrandName.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
+                binding.tvTopVersionBadge.setBackgroundResource(R.drawable.bg_badge_cyan)
+                binding.tvTopVersionBadge.setTextColor(ContextCompat.getColor(this, R.color.uber_blue))
                 binding.pillBrandHeader.isClickable = false
                 binding.pillBrandHeader.isFocusable = false
                 binding.pillBrandHeader.setOnClickListener(null)
@@ -2985,15 +2918,14 @@ class MainActivity : AppCompatActivity() {
                 binding.ivBrandUpdateArrow.visibility = View.VISIBLE
                 binding.ivBrandUpdateArrow.alpha = 1f
                 binding.ivBrandUpdateArrow.setColorFilter(
-                    ContextCompat.getColor(this, R.color.accent_emerald)
+                    ContextCompat.getColor(this, R.color.uber_green)
                 )
                 binding.ivBrandUpdateArrow.contentDescription =
                     getString(R.string.cd_update_ready_arrow)
-                binding.pillBrandHeader.updateLiquidGlassState(
-                    glassBackgroundRes = R.drawable.glass_pill,
-                    fallbackBackgroundRes = R.drawable.bg_luxury_glass_pill_active,
-                    overlayColor = ContextCompat.getColor(this, R.color.accent_emerald_tint)
-                )
+                binding.pillBrandHeader.setBackgroundResource(R.drawable.bg_luxury_glass_pill_active)
+                binding.tvBrandName.setTextColor(ContextCompat.getColor(this, R.color.uber_cta_ink))
+                binding.tvTopVersionBadge.setBackgroundResource(R.drawable.bg_badge_emerald)
+                binding.tvTopVersionBadge.setTextColor(ContextCompat.getColor(this, R.color.uber_green))
                 binding.pillBrandHeader.isClickable = true
                 binding.pillBrandHeader.isFocusable = true
                 binding.pillBrandHeader.setOnClickListener {
@@ -3005,11 +2937,10 @@ class MainActivity : AppCompatActivity() {
                 binding.ivBrandLogo.visibility = View.VISIBLE
                 binding.layoutBrandUpdateSlot.visibility = View.GONE
                 binding.progressBrandUpdate.visibility = View.GONE
-                binding.pillBrandHeader.updateLiquidGlassState(
-                    glassBackgroundRes = R.drawable.glass_pill,
-                    fallbackBackgroundRes = R.drawable.bg_luxury_glass_pill,
-                    overlayColor = Color.TRANSPARENT
-                )
+                binding.pillBrandHeader.setBackgroundResource(R.drawable.bg_luxury_glass_pill)
+                binding.tvBrandName.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
+                binding.tvTopVersionBadge.setBackgroundResource(R.drawable.bg_badge_cyan)
+                binding.tvTopVersionBadge.setTextColor(ContextCompat.getColor(this, R.color.uber_blue))
                 binding.pillBrandHeader.isClickable = false
                 binding.pillBrandHeader.isFocusable = false
                 binding.pillBrandHeader.setOnClickListener(null)

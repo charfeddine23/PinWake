@@ -31,24 +31,19 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.graphics.Color
 import com.example.util.ApkUpdateManager
 import com.example.util.AppThemeMode
 import com.example.util.BottomNavHelper
 import com.example.util.BottomNavTab
 import com.example.util.GpsEnforcementHelper
 import com.example.util.LanguageManager
-import com.example.util.LiquidGlassOptics
 import com.example.util.OpenFreeMapStyle
 import com.example.util.OpenFreeMapStyles
 import com.example.util.PermissionHelper
 import com.example.util.PreAlertPreferences
 import com.example.util.ThemeManager
 import com.example.util.TransitionHelper
-import com.example.util.setupLiquidGlass
-import com.example.util.updateLiquidGlassOptics
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
-import eightbitlab.com.blurview.BlurView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -56,7 +51,6 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import kotlin.math.roundToInt
 
 class SettingsActivity : AppCompatActivity() {
 
@@ -74,8 +68,6 @@ class SettingsActivity : AppCompatActivity() {
     private var pendingExportJson: String? = null
     private var isSyncing3dSwitch = false
     private var isSyncingEnforcementSwitches = false
-    private var isSyncingLiquidGlassSwitch = false
-    private var opticsState = LiquidGlassOptics()
     private var currentActiveTab: TextView? = null
     private var showGrantedPerms: Boolean? = null
 
@@ -148,10 +140,10 @@ class SettingsActivity : AppCompatActivity() {
         })
 
         applyInsets()
-        setupLiquidGlassUi()
+        setupBottomNav()
         setupControls()
         syncLanguageUi()
-        syncThemeAndGlassUi()
+        syncThemeUi()
         syncMapStyleUi()
         syncPreAlertUi()
         syncEnforcementSwitchesUi()
@@ -176,30 +168,20 @@ class SettingsActivity : AppCompatActivity() {
             isLightBackground = isDay,
             isLightNavBar = isDay
         )
-        setupLiquidGlassUi()
+        setupBottomNav()
         refreshPermissionsUi()
         syncLanguageUi()
-        syncThemeAndGlassUi()
+        syncThemeUi()
         syncMapStyleUi()
         syncEnforcementSwitchesUi()
         syncTrackingServiceIfPossible()
     }
 
-    private fun setupLiquidGlassUi() {
-        opticsState = PreAlertPreferences.getLiquidGlassOptics(this)
+    private fun setupBottomNav() {
         BottomNavHelper.bind(
             activity = this,
             rootView = binding.root,
-            blurTarget = binding.blurTargetSettings,
             activeTab = BottomNavTab.SETTINGS
-        )
-        binding.previewGlassLens.setupLiquidGlass(
-            blurTarget = binding.previewBlurTarget,
-            glassBackgroundRes = R.drawable.glass_card,
-            fallbackBackgroundRes = R.drawable.bg_alarm_card_luxury_active,
-            useDynamicCornerOutline = false,
-            isPureBackdropLens = true,
-            optics = opticsState
         )
     }
 
@@ -271,13 +253,7 @@ class SettingsActivity : AppCompatActivity() {
             binding.btnSettingsClearHistory,
             binding.btnExportBackupJson,
             binding.btnImportBackupJson,
-            binding.btnToggleGrantedPerms,
-            binding.btnResetOptics,
-            binding.btnSettingsPresetNatural,
-            binding.btnSettingsPresetThick,
-            binding.btnSettingsPresetPrism,
-            binding.btnSettingsPresetFrost,
-            binding.btnOpenOpticsLab
+            binding.btnToggleGrantedPerms
         ).forEach { TransitionHelper.attachLuxuryPressFeedback(it) }
 
         binding.tabSettingsAlerts.setOnClickListener {
@@ -321,23 +297,10 @@ class SettingsActivity : AppCompatActivity() {
             }
         }
 
-        // App Theme & Liquid Glass Blur
+        // App Theme
         binding.optThemeDark.setOnClickListener { selectAppTheme(AppThemeMode.DARK) }
         binding.optThemeLight.setOnClickListener { selectAppTheme(AppThemeMode.LIGHT) }
         binding.optThemeSystem.setOnClickListener { selectAppTheme(AppThemeMode.SYSTEM) }
-
-        binding.rowSettingsLiquidGlass.setOnClickListener {
-            binding.switchLiquidGlass.toggle()
-        }
-        binding.switchLiquidGlass.setOnCheckedChangeListener { _, isChecked ->
-            if (isSyncingLiquidGlassSwitch) return@setOnCheckedChangeListener
-            PreAlertPreferences.setLiquidGlassEnabled(this, isChecked)
-            setupLiquidGlassUi()
-            syncThemeAndGlassUi()
-            highlightQuickJumpTab(currentActiveTab ?: binding.tabSettingsAlerts)
-        }
-
-        setupOpticsShaderControls()
 
         // Map Appearance & 3D Buildings
         binding.optSettingsMapDark.setOnClickListener {
@@ -542,7 +505,7 @@ class SettingsActivity : AppCompatActivity() {
         val current = ThemeManager.getSavedThemeMode(this)
         if (current == mode) return
         ThemeManager.saveThemeMode(this, mode, syncMapStyle = true)
-        syncThemeAndGlassUi()
+        syncThemeUi()
         syncMapStyleUi()
         val isDay = !ThemeManager.isNightModeActive(this)
         ThemeManager.applySystemBarIcons(
@@ -552,121 +515,11 @@ class SettingsActivity : AppCompatActivity() {
         )
     }
 
-    private fun syncThemeAndGlassUi() {
+    private fun syncThemeUi() {
         val mode = ThemeManager.getSavedThemeMode(this)
         applySelectionPillStyle(binding.optThemeDark, selected = mode == AppThemeMode.DARK)
         applySelectionPillStyle(binding.optThemeLight, selected = mode == AppThemeMode.LIGHT)
         applySelectionPillStyle(binding.optThemeSystem, selected = mode == AppThemeMode.SYSTEM)
-
-        val glassEnabled = PreAlertPreferences.isLiquidGlassEnabled(this)
-        isSyncingLiquidGlassSwitch = true
-        binding.switchLiquidGlass.isChecked = glassEnabled
-        isSyncingLiquidGlassSwitch = false
-
-        opticsState = PreAlertPreferences.getLiquidGlassOptics(this)
-        syncOpticsUi(opticsState, glassEnabled)
-
-        binding.tvPreviewSub.setText(
-            if (glassEnabled) R.string.settings_preview_sample_sub
-            else R.string.settings_preview_sample_sub_solid
-        )
-        if (glassEnabled) {
-            binding.previewGlassLens.visibility = View.VISIBLE
-            binding.cardSettingsGlassPreview.setBackgroundResource(R.drawable.bg_glass_lens_border_overlay)
-            binding.cardSettingsGlassPreview.alpha = 1f
-        } else {
-            binding.previewGlassLens.visibility = View.GONE
-            binding.cardSettingsGlassPreview.setBackgroundResource(R.drawable.bg_alarm_card_luxury_active)
-            binding.cardSettingsGlassPreview.alpha = 0.94f
-        }
-    }
-
-    private fun setupOpticsShaderControls() {
-        fun applyPreset(preset: com.example.util.LiquidGlassPreset) {
-            if (!PreAlertPreferences.isLiquidGlassEnabled(this)) {
-                PreAlertPreferences.setLiquidGlassEnabled(this, true)
-                setupLiquidGlassUi()
-            }
-            opticsState = preset.optics.clamped()
-            PreAlertPreferences.setLiquidGlassOptics(this, opticsState)
-            syncThemeAndGlassUi()
-            applyLiveOpticsToPreviewAndDock()
-        }
-
-        binding.btnSettingsPresetNatural.setOnClickListener { applyPreset(com.example.util.LiquidGlassPreset.NATURAL) }
-        binding.btnSettingsPresetThick.setOnClickListener { applyPreset(com.example.util.LiquidGlassPreset.THICK_LENS) }
-        binding.btnSettingsPresetPrism.setOnClickListener { applyPreset(com.example.util.LiquidGlassPreset.PRISM_RGB) }
-        binding.btnSettingsPresetFrost.setOnClickListener { applyPreset(com.example.util.LiquidGlassPreset.SILK_FROST) }
-
-        val launchLab = View.OnClickListener {
-            if (!PreAlertPreferences.isLiquidGlassEnabled(this)) {
-                PreAlertPreferences.setLiquidGlassEnabled(this, true)
-                setupLiquidGlassUi()
-                syncThemeAndGlassUi()
-            }
-            LiquidGlassLabSheet.show(this) { updated ->
-                opticsState = updated
-                syncOpticsUi(updated, PreAlertPreferences.isLiquidGlassEnabled(this))
-                applyLiveOpticsToPreviewAndDock()
-            }
-        }
-        binding.btnOpenOpticsLab.setOnClickListener(launchLab)
-        binding.cardSettingsGlassPreview.setOnClickListener(launchLab)
-
-        binding.btnResetOptics.setOnClickListener {
-            opticsState = PreAlertPreferences.resetLiquidGlassOptics(this)
-            syncOpticsUi(opticsState, PreAlertPreferences.isLiquidGlassEnabled(this))
-            applyLiveOpticsToPreviewAndDock()
-            Toast.makeText(this, R.string.optics_reset_toast, Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    private fun syncOpticsUi(optics: LiquidGlassOptics, glassEnabled: Boolean) {
-        updateOpticsValueLabels(optics, glassEnabled)
-
-        val presetMap = listOf(
-            binding.btnSettingsPresetNatural to com.example.util.LiquidGlassPreset.NATURAL,
-            binding.btnSettingsPresetThick to com.example.util.LiquidGlassPreset.THICK_LENS,
-            binding.btnSettingsPresetPrism to com.example.util.LiquidGlassPreset.PRISM_RGB,
-            binding.btnSettingsPresetFrost to com.example.util.LiquidGlassPreset.SILK_FROST
-        )
-        presetMap.forEach { (view, preset) ->
-            val selected = glassEnabled && LiquidGlassLabSheet.opticsRoughlyMatches(optics, preset.optics)
-            applySelectionPillStyle(view, selected)
-        }
-        binding.cardOpticsShaderControls.alpha = if (glassEnabled) 1f else 0.65f
-    }
-
-    private fun updateOpticsValueLabels(optics: LiquidGlassOptics, glassEnabled: Boolean = true) {
-        if (glassEnabled) {
-            binding.tvOpticsSubtitle.text = getString(
-                R.string.optics_summary_format,
-                (optics.edgeFalloff * 100f).roundToInt(),
-                optics.lensZoom,
-                optics.refractionCurve,
-                (optics.dispersion * 100f).roundToInt()
-            )
-            binding.tvOpticsSubtitle.setTextColor(ContextCompat.getColor(this, R.color.uber_blue))
-        } else {
-            binding.tvOpticsSubtitle.setText(R.string.optics_preview_disabled_note)
-            binding.tvOpticsSubtitle.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
-        }
-    }
-
-    private fun applyLiveOpticsToPreviewAndDock() {
-        val enabled = PreAlertPreferences.isLiquidGlassEnabled(this)
-        binding.previewGlassLens.updateLiquidGlassOptics(
-            optics = opticsState,
-            enabled = enabled,
-            useDynamicCornerOutline = false,
-            isPureBackdropLens = true
-        )
-        binding.root.findViewById<BlurView>(R.id.bottomNavDock)?.updateLiquidGlassOptics(
-            optics = opticsState,
-            enabled = enabled,
-            useDynamicCornerOutline = false,
-            isPureBackdropLens = false
-        )
     }
 
     private fun syncMapStyleUi() {
@@ -690,6 +543,7 @@ class SettingsActivity : AppCompatActivity() {
     private fun updatePreAlertMeters(meters: Int) {
         PreAlertPreferences.setPreAlertDistanceMeters(this, meters)
         syncPreAlertUi()
+        syncTrackingServiceIfPossible()
     }
 
     private fun syncPreAlertUi() {
@@ -773,20 +627,29 @@ class SettingsActivity : AppCompatActivity() {
                 return@launch
             }
             viewModel.importBackupJson(rawJson) { result ->
-                result.onSuccess { (count, restoredPreAlert) ->
-                    if (restoredPreAlert != null) {
+                result.onSuccess { outcome ->
+                    if (outcome.restoredPreAlertMeters != null) {
                         PreAlertPreferences.setPreAlertDistanceMeters(
                             this@SettingsActivity,
-                            restoredPreAlert
+                            outcome.restoredPreAlertMeters
                         )
                         syncPreAlertUi()
                     }
-                    syncTrackingServiceIfPossible()
-                    Toast.makeText(
-                        this@SettingsActivity,
-                        getString(R.string.backup_import_success, count),
-                        Toast.LENGTH_SHORT
-                    ).show()
+                    if (outcome.hasAnyActiveAlarms && !PermissionHelper.hasTrackingLocation(this@SettingsActivity)) {
+                        Toast.makeText(
+                            this@SettingsActivity,
+                            R.string.backup_import_needs_location,
+                            Toast.LENGTH_LONG
+                        ).show()
+                        requestFineLocation()
+                    } else {
+                        syncTrackingServiceIfPossible()
+                        Toast.makeText(
+                            this@SettingsActivity,
+                            getString(R.string.backup_import_success, outcome.importedCount),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
                 }.onFailure {
                     Toast.makeText(
                         this@SettingsActivity,
@@ -801,7 +664,7 @@ class SettingsActivity : AppCompatActivity() {
     private fun applySelectionPillStyle(view: TextView, selected: Boolean) {
         if (selected) {
             view.setBackgroundResource(R.drawable.bg_luxury_glass_pill_active)
-            view.setTextColor(ContextCompat.getColor(this, R.color.accent_emerald))
+            view.setTextColor(ContextCompat.getColor(this, R.color.uber_cta_ink))
         } else {
             view.setBackgroundResource(R.drawable.bg_luxury_glass_pill)
             view.setTextColor(ContextCompat.getColor(this, R.color.text_primary))

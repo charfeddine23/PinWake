@@ -10,8 +10,8 @@
     android:clipToPadding="false"
     tools:context=".ui.history.TripsHistoryActivity">
 
-    <eightbitlab.com.blurview.BlurTarget
-        android:id="@+id/blurTargetHistory"
+    <FrameLayout
+        android:id="@+id/contentHistory"
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
@@ -73,7 +73,7 @@
                     android:textSize="13sp" />
             </LinearLayout>
         </FrameLayout>
-    </eightbitlab.com.blurview.BlurTarget>
+    </FrameLayout>
 
     <!-- Authentic Uber "Activity" Flat Header + Insights & Filter Strip -->
     <LinearLayout

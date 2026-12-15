@@ -35,7 +35,7 @@ object ThemeManager {
 
         applyDelegateNightMode(mode)
 
-        if (syncMapStyle) {
+        if (syncMapStyle && !OpenFreeMapStyles.isAutoDayNightEnabled(context)) {
             val targetMapStyle = when (mode) {
                 AppThemeMode.LIGHT -> OpenFreeMapStyle.GOOGLE_LIGHT
                 AppThemeMode.DARK -> OpenFreeMapStyle.GOOGLE_DARK

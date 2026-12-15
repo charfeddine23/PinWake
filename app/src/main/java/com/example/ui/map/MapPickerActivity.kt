@@ -61,7 +61,6 @@ import com.example.util.SafeMapLocationEngine
 import com.example.util.ShareTripHelper
 import com.example.util.ThemeManager
 import com.example.util.TransitionHelper
-import com.example.util.setupLiquidGlass
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -106,8 +105,8 @@ class MapPickerActivity : AppCompatActivity() {
     private var lockedGeocodeCoord: Pair<Double, Double>? = null
     private var pendingCameraTarget: Triple<Double, Double, Double>? = null
     private var pendingSaveArgs: Pair<String, String>? = null
-    private var currentLat: Double = DEFAULT_LAT
-    private var currentLon: Double = DEFAULT_LON
+    private var currentLat: Double = 25.2048
+    private var currentLon: Double = 55.2708
     private lateinit var radiusController: SmartRadiusPickerController
     private var isStepTwoDetailsOpen = false
     private var isExistingEditMode = false
@@ -210,7 +209,6 @@ class MapPickerActivity : AppCompatActivity() {
 
         val initialMapStyle = OpenFreeMapStyles.getSavedStyle(this)
         ThemeManager.applySystemBarIcons(this, !initialMapStyle.isDark)
-        binding.topLiquidGlassBlur.setUseDarkGlass(initialMapStyle.isDark)
 
         binding.mapView.onCreate(savedInstanceState)
         locationManager = getSystemService(LocationManager::class.java)
@@ -236,8 +234,11 @@ class MapPickerActivity : AppCompatActivity() {
             }
         })
 
+        val (fallbackLat, fallbackLon) = GpsEnforcementHelper.resolveFallbackStartCoordinates(this)
+        currentLat = fallbackLat
+        currentLon = fallbackLon
+
         applyInsets()
-        setupLiquidGlassUi()
         setupMap()
         setupSearch()
         setupControls()
@@ -249,8 +250,8 @@ class MapPickerActivity : AppCompatActivity() {
             FavoriteCategory.valueOf(categoryName ?: FavoriteCategory.NONE.name)
         }.getOrDefault(FavoriteCategory.NONE)
         val hasSharedCoords = intent.hasExtra(EXTRA_SHARED_LAT) && intent.hasExtra(EXTRA_SHARED_LON)
-        val sharedLat = intent.getDoubleExtra(EXTRA_SHARED_LAT, DEFAULT_LAT)
-        val sharedLon = intent.getDoubleExtra(EXTRA_SHARED_LON, DEFAULT_LON)
+        val sharedLat = intent.getDoubleExtra(EXTRA_SHARED_LAT, fallbackLat)
+        val sharedLon = intent.getDoubleExtra(EXTRA_SHARED_LON, fallbackLon)
         val sharedLabel = intent.getStringExtra(EXTRA_SHARED_LABEL)
         val sharedSearchQuery = intent.getStringExtra(EXTRA_SHARED_SEARCH_QUERY)
         isPickStopMode = intent.getBooleanExtra(EXTRA_PICK_STOP_MODE, false)
@@ -279,7 +280,7 @@ class MapPickerActivity : AppCompatActivity() {
         val overrideRingtoneTitle = intent.getStringExtra(EXTRA_OVERRIDE_RINGTONE_TITLE)
 
         val lang = LanguageManager.getCurrentLanguageCode(this)
-        viewModel.initialize(alarmId, defaultCategory, lang) { existing ->
+        viewModel.initialize(alarmId, defaultCategory, lang, fallbackLat, fallbackLon) { existing ->
             if (isDestroyed || isFinishing) return@initialize
             when {
                 existing != null -> {
@@ -373,42 +374,14 @@ class MapPickerActivity : AppCompatActivity() {
                 binding.bottomSheet.updatePadding(bottom = targetBottomPad)
             }
 
-            val targetBlurHeight = (138f * resources.displayMetrics.density).toInt() + sysBars.top
-            val blurParams = binding.topLiquidGlassBlur.layoutParams
-            if (blurParams.height != targetBlurHeight) {
-                blurParams.height = targetBlurHeight
-                binding.topLiquidGlassBlur.layoutParams = blurParams
+            val targetScrimHeight = (138f * resources.displayMetrics.density).toInt() + sysBars.top
+            val scrimParams = binding.topMapScrim.layoutParams
+            if (scrimParams.height != targetScrimHeight) {
+                scrimParams.height = targetScrimHeight
+                binding.topMapScrim.layoutParams = scrimParams
             }
             insets
         }
-    }
-
-    private fun setupLiquidGlassUi() {
-        binding.searchBarContainer.setupLiquidGlass(
-            blurTarget = binding.blurTargetMapPicker,
-            glassBackgroundRes = R.drawable.glass_pill,
-            fallbackBackgroundRes = R.drawable.glass_pill_fallback
-        )
-        binding.cardPickerNavAssist.setupLiquidGlass(
-            blurTarget = binding.blurTargetMapPicker,
-            glassBackgroundRes = R.drawable.glass_pill,
-            fallbackBackgroundRes = R.drawable.glass_pill_fallback
-        )
-        binding.cardSearchResults.setupLiquidGlass(
-            blurTarget = binding.blurTargetMapPicker,
-            glassBackgroundRes = R.drawable.glass_card,
-            fallbackBackgroundRes = R.drawable.glass_card_fallback
-        )
-        binding.fabMapStyle.setupLiquidGlass(
-            blurTarget = binding.blurTargetMapPicker,
-            glassBackgroundRes = R.drawable.glass_circle,
-            fallbackBackgroundRes = R.drawable.glass_circle_fallback
-        )
-        binding.cardMapStyleMenu.setupLiquidGlass(
-            blurTarget = binding.blurTargetMapPicker,
-            glassBackgroundRes = R.drawable.glass_card,
-            fallbackBackgroundRes = R.drawable.glass_card_fallback
-        )
     }
 
     private fun setupMap() {
@@ -430,8 +403,9 @@ class MapPickerActivity : AppCompatActivity() {
 
             val initialTarget = pendingCameraTarget
             pendingCameraTarget = null
-            val startLat = initialTarget?.first ?: DEFAULT_LAT
-            val startLon = initialTarget?.second ?: DEFAULT_LON
+            val (fallbackLat, fallbackLon) = GpsEnforcementHelper.resolveFallbackStartCoordinates(this)
+            val startLat = initialTarget?.first ?: fallbackLat
+            val startLon = initialTarget?.second ?: fallbackLon
             val startZoom = initialTarget?.third ?: 15.0
             currentLat = startLat
             currentLon = startLon
@@ -534,7 +508,6 @@ class MapPickerActivity : AppCompatActivity() {
 
     private fun applyRuntimeStyleAndOverlays(style: Style, styleOption: OpenFreeMapStyle) {
         val enable3d = OpenFreeMapStyles.is3dBuildingsEnabled(this)
-        binding.topLiquidGlassBlur.setUseDarkGlass(styleOption.isDark)
         ThemeManager.applySystemBarIcons(this, !styleOption.isDark)
         MapStyleHelper.applyGoogleNavigationStyling(
             style = style,
@@ -1522,8 +1495,6 @@ class MapPickerActivity : AppCompatActivity() {
         binding.mapView.onResume()
         val savedStyle = OpenFreeMapStyles.getSavedStyle(this)
         ThemeManager.applySystemBarIcons(this, !savedStyle.isDark)
-        binding.topLiquidGlassBlur.setUseDarkGlass(savedStyle.isDark)
-        setupLiquidGlassUi()
         if (hasLocationPermission() && latestUserLocation == null) {
             latestUserLocation = GpsEnforcementHelper.getBestLocation(this)
         }
@@ -1727,9 +1698,6 @@ class MapPickerActivity : AppCompatActivity() {
         const val EXTRA_HAS_OVERRIDE_RINGTONE = "extra_has_override_ringtone"
         const val EXTRA_OVERRIDE_RINGTONE_URI = "extra_override_ringtone_uri"
         const val EXTRA_OVERRIDE_RINGTONE_TITLE = "extra_override_ringtone_title"
-
-        private const val DEFAULT_LAT = 36.77274
-        private const val DEFAULT_LON = 3.05884
 
         private const val GEOFENCE_SOURCE_ID = "pinwake-geofence-source"
         private const val GEOFENCE_FILL_LAYER_ID = "pinwake-geofence-fill"

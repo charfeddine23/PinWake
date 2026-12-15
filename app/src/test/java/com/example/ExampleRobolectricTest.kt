@@ -1025,10 +1025,14 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun `mapPickerUiState defaults to Algiers coordinates 36_77274_3_05884 instead of Paris`() {
+    fun `mapPickerUiState defaults to Dubai coordinates 25_2048_55_2708 and resolves fallback cleanly`() {
         val state = com.example.ui.map.MapPickerUiState()
-        assertEquals(36.77274, state.latitude, 0.00001)
-        assertEquals(3.05884, state.longitude, 0.00001)
+        assertEquals(25.2048, state.latitude, 0.00001)
+        assertEquals(55.2708, state.longitude, 0.00001)
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val (fallbackLat, fallbackLon) =
+            com.example.util.GpsEnforcementHelper.resolveFallbackStartCoordinates(context)
+        assertTrue(fallbackLat.isFinite() && fallbackLon.isFinite())
     }
 
     @Test
@@ -1159,18 +1163,6 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun `liquidGlass preference defaults true and persists toggle`() {
-        val context = ApplicationProvider.getApplicationContext<Context>()
-        assertTrue(com.example.util.PreAlertPreferences.isLiquidGlassEnabled(context))
-
-        com.example.util.PreAlertPreferences.setLiquidGlassEnabled(context, false)
-        assertFalse(com.example.util.PreAlertPreferences.isLiquidGlassEnabled(context))
-
-        com.example.util.PreAlertPreferences.setLiquidGlassEnabled(context, true)
-        assertTrue(com.example.util.PreAlertPreferences.isLiquidGlassEnabled(context))
-    }
-
-    @Test
     @Config(qualifiers = "notnight")
     fun `daylight colors and glass drawables resolve with high-contrast Google Maps styling`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
@@ -1226,7 +1218,7 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun `settings alarms history and all liquid glass blur views launch and inflate cleanly`() {
+    fun `settings alarms history and uber surfaces launch and inflate without blur views`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val androidNs = "http://schemas.android.com/apk/res/android"
 
@@ -1248,10 +1240,12 @@ class ExampleRobolectricTest {
         }
 
         val (mainTags, mainIds) = collectLayoutTagAndIds(R.layout.activity_main)
-        assertTrue(mainTags.contains("eightbitlab.com.blurview.BlurTarget"))
-        assertTrue(mainTags.contains("eightbitlab.com.blurview.BlurView"))
-        assertTrue(mainIds.contains(R.id.blurTargetMain))
-        assertTrue(mainIds.contains(R.id.blurDashboardSheet))
+        assertFalse(mainTags.contains("eightbitlab.com.blurview.BlurTarget"))
+        assertFalse(mainTags.contains("eightbitlab.com.blurview.BlurView"))
+        assertFalse(mainTags.contains("com.example.ui.widget.LiquidGlassTopFadeView"))
+        assertTrue(mainIds.contains(R.id.contentMain))
+        assertTrue(mainIds.contains(R.id.sheetBackground))
+        assertTrue(mainIds.contains(R.id.btnQuickStationFullMap))
         assertTrue(mainIds.contains(R.id.heroVioletHeader))
         assertTrue(mainIds.contains(R.id.cardHeroFromLocation))
         assertTrue(mainIds.contains(R.id.btnHeroQuickPin))
@@ -1266,9 +1260,10 @@ class ExampleRobolectricTest {
         assertTrue(pickerIds.contains(R.id.btnMapBack))
 
         val (navTags, navIds) = collectLayoutTagAndIds(R.layout.activity_in_app_navigation)
-        assertTrue(navTags.contains("eightbitlab.com.blurview.BlurTarget"))
-        assertTrue(navTags.contains("eightbitlab.com.blurview.BlurView"))
-        assertTrue(navIds.contains(R.id.blurTargetNav))
+        assertFalse(navTags.contains("eightbitlab.com.blurview.BlurTarget"))
+        assertFalse(navTags.contains("eightbitlab.com.blurview.BlurView"))
+        assertFalse(navTags.contains("com.example.ui.widget.LiquidGlassTopFadeView"))
+        assertTrue(navIds.contains(R.id.contentNav))
         assertTrue(navIds.contains(R.id.cardManeuverHud))
         assertTrue(navIds.contains(R.id.cardNavBottomHud))
         assertTrue(navIds.contains(R.id.navBottomHudContent))
@@ -1276,7 +1271,7 @@ class ExampleRobolectricTest {
 
         val settingsController = org.robolectric.Robolectric.buildActivity(com.example.ui.settings.SettingsActivity::class.java).setup()
         val settingsActivity = settingsController.get()
-        assertTrue(settingsActivity.findViewById<eightbitlab.com.blurview.BlurTarget>(R.id.blurTargetSettings) != null)
+        assertTrue(settingsActivity.findViewById<android.view.View>(R.id.contentSettings) != null)
         assertTrue(settingsActivity.findViewById<android.view.View>(R.id.bottomNavDock) != null)
         assertTrue(settingsActivity.findViewById<android.view.View>(R.id.optThemeLight) != null)
         assertEquals(android.view.View.VISIBLE, settingsActivity.findViewById<android.view.View>(R.id.sectionSettingsAlerts).visibility)
@@ -1284,19 +1279,16 @@ class ExampleRobolectricTest {
         settingsActivity.findViewById<android.view.View>(R.id.tabSettingsAppearance).performClick()
         assertEquals(android.view.View.GONE, settingsActivity.findViewById<android.view.View>(R.id.sectionSettingsAlerts).visibility)
         assertEquals(android.view.View.VISIBLE, settingsActivity.findViewById<android.view.View>(R.id.sectionSettingsAppearance).visibility)
-        val liquidGlassSwitch = settingsActivity.findViewById<com.google.android.material.materialswitch.MaterialSwitch>(
-            R.id.switchLiquidGlass
-        )
-        assertTrue(liquidGlassSwitch.isChecked)
+        assertTrue(settingsActivity.findViewById<android.view.View>(R.id.switchSettings3dBuildings) != null)
         settingsController.pause().stop().destroy()
 
         val alarmsController = org.robolectric.Robolectric.buildActivity(com.example.ui.alarms.AlarmsActivity::class.java).setup()
-        assertTrue(alarmsController.get().findViewById<eightbitlab.com.blurview.BlurTarget>(R.id.blurTargetAlarms) != null)
+        assertTrue(alarmsController.get().findViewById<android.view.View>(R.id.contentAlarms) != null)
         assertTrue(alarmsController.get().findViewById<android.view.View>(R.id.bottomNavDock) != null)
         alarmsController.pause().stop().destroy()
 
         val historyController = org.robolectric.Robolectric.buildActivity(com.example.ui.history.TripsHistoryActivity::class.java).setup()
-        assertTrue(historyController.get().findViewById<eightbitlab.com.blurview.BlurTarget>(R.id.blurTargetHistory) != null)
+        assertTrue(historyController.get().findViewById<android.view.View>(R.id.contentHistory) != null)
         assertTrue(historyController.get().findViewById<android.view.View>(R.id.bottomNavDock) != null)
         historyController.pause().stop().destroy()
     }
@@ -1406,88 +1398,30 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun `opticsShaderControls persist clamp and reset all four new AGSL refraction parameters`() {
+    fun `apkUpdateManager semver and themeManager autoDayNight preservation and backupImportOutcome verify cleanly`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
 
-        val custom = com.example.util.LiquidGlassOptics(
-            cornerRadiusDp = 99f,
-            blurIntensityDp = -4f,
-            refraction = 0.80f,
-            specularRim = 0.70f,
-            tintScrim = 0.25f,
-            accentGlow = 0.60f,
-            edgeFalloff = 0.48f,
-            lensZoom = 1.12f,
-            refractionCurve = 3.5f,
-            dispersion = 0.24f
+        assertTrue(com.example.util.ApkUpdateManager.isNewerVersion("1.0.14", "1.0.14-beta"))
+        assertFalse(com.example.util.ApkUpdateManager.isNewerVersion("1.0.14-beta", "1.0.14"))
+        assertTrue(com.example.util.ApkUpdateManager.isNewerVersion("1.0.14-rc.1", "1.0.14-beta.1"))
+
+        com.example.util.OpenFreeMapStyles.setAutoDayNightEnabled(context, true)
+        com.example.util.ThemeManager.saveThemeMode(
+            context,
+            com.example.util.AppThemeMode.LIGHT,
+            syncMapStyle = true
         )
-        com.example.util.PreAlertPreferences.setLiquidGlassOptics(context, custom)
-        val saved = com.example.util.PreAlertPreferences.getLiquidGlassOptics(context)
-        assertEquals(40f, saved.cornerRadiusDp, 0.01f)
-        assertEquals(0f, saved.blurIntensityDp, 0.01f)
-        assertEquals(0.48f, saved.edgeFalloff, 0.001f)
-        assertEquals(1.12f, saved.lensZoom, 0.001f)
-        assertEquals(3.5f, saved.refractionCurve, 0.01f)
-        assertEquals(0.24f, saved.dispersion, 0.001f)
+        assertTrue(com.example.util.OpenFreeMapStyles.isAutoDayNightEnabled(context))
+        com.example.util.OpenFreeMapStyles.setAutoDayNightEnabled(context, false)
 
-        val settingsController = org.robolectric.Robolectric.buildActivity(
-            com.example.ui.settings.SettingsActivity::class.java
-        ).setup()
-        val settingsActivity = settingsController.get()
-        settingsActivity.findViewById<android.view.View>(R.id.tabSettingsAppearance).performClick()
-
-        // 1-tap Prism RGB preset in Settings
-        settingsActivity.findViewById<android.view.View>(R.id.btnSettingsPresetPrism).performClick()
-        val prism = com.example.util.PreAlertPreferences.getLiquidGlassOptics(context)
-        assertEquals(0.26f, prism.dispersion, 0.001f)
-        assertEquals(0.42f, prism.edgeFalloff, 0.001f)
-
-        // Open dedicated Liquid Glass Lab studio sheet
-        settingsActivity.findViewById<android.view.View>(R.id.btnOpenOpticsLab).performClick()
-        val labDialog = org.robolectric.shadows.ShadowDialog.getLatestDialog()
-            as com.google.android.material.bottomsheet.BottomSheetDialog
-
-        val falloffSlider = labDialog.findViewById<com.google.android.material.slider.Slider>(R.id.sliderLabEdgeFalloff)!!
-        val zoomSlider = labDialog.findViewById<com.google.android.material.slider.Slider>(R.id.sliderLabLensZoom)!!
-        val curveSlider = labDialog.findViewById<com.google.android.material.slider.Slider>(R.id.sliderLabRefractionCurve)!!
-        val dispersionSlider = labDialog.findViewById<com.google.android.material.slider.Slider>(R.id.sliderLabDispersion)!!
-
-        assertEquals(42f, falloffSlider.value, 0.1f)
-        assertEquals(107f, zoomSlider.value, 0.1f)
-        assertEquals(18f, curveSlider.value, 0.1f)
-        assertEquals(26f, dispersionSlider.value, 0.1f)
-
-        // Stepper button increments Edge Falloff by +2%
-        labDialog.findViewById<android.view.View>(R.id.btnIncEdgeFalloff)!!.performClick()
-        assertEquals(44f, falloffSlider.value, 0.1f)
-        assertEquals(0.44f, com.example.util.PreAlertPreferences.getLiquidGlassOptics(context).edgeFalloff, 0.001f)
-
-        // Tab switch shows Geometry panel and hides AGSL Optics panel
-        labDialog.findViewById<android.view.View>(R.id.tabLabGeometry)!!.performClick()
-        assertEquals(android.view.View.GONE, labDialog.findViewById<android.view.View>(R.id.panelLabOptics)!!.visibility)
-        assertEquals(android.view.View.VISIBLE, labDialog.findViewById<android.view.View>(R.id.panelLabGeometry)!!.visibility)
-
-        // Reset restores defaults across all 10 optics parameters
-        labDialog.findViewById<android.view.View>(R.id.btnLabReset)!!.performClick()
-        assertEquals(28f, falloffSlider.value, 0.1f)
-        assertEquals(104f, zoomSlider.value, 0.1f)
-        assertEquals(22f, curveSlider.value, 0.1f)
-        assertEquals(8f, dispersionSlider.value, 0.1f)
-
-        val afterReset = com.example.util.PreAlertPreferences.getLiquidGlassOptics(context)
-        assertEquals(0.28f, afterReset.edgeFalloff, 0.001f)
-        assertEquals(1.04f, afterReset.lensZoom, 0.001f)
-        assertEquals(2.2f, afterReset.refractionCurve, 0.01f)
-        assertEquals(0.08f, afterReset.dispersion, 0.001f)
-
-        // Container geometry stays locked to its fixed drawable outline (never warped by optics)
-        val previewLens = settingsActivity.findViewById<android.view.View>(R.id.previewGlassLens)!!
-        val dockView = settingsActivity.findViewById<android.view.View>(R.id.bottomNavDock)!!
-        assertEquals(android.view.ViewOutlineProvider.BACKGROUND, previewLens.outlineProvider)
-        assertEquals(android.view.ViewOutlineProvider.BACKGROUND, dockView.outlineProvider)
-
-        labDialog.dismiss()
-        settingsController.pause().stop().destroy()
+        val outcome = com.example.ui.dashboard.BackupImportOutcome(
+            importedCount = 2,
+            restoredPreAlertMeters = 500,
+            hasAnyActiveAlarms = true
+        )
+        assertEquals(2, outcome.importedCount)
+        assertEquals(500, outcome.restoredPreAlertMeters)
+        assertTrue(outcome.hasAnyActiveAlarms)
     }
 
     @Test
@@ -1740,7 +1674,7 @@ class ExampleRobolectricTest {
         assertTrue(navIds.contains(R.id.layoutLaneGuidance))
         assertTrue(navIds.contains(R.id.progressNavRoute))
         assertTrue(navIds.contains(R.id.cardNavAlertBanner))
-        assertTrue(navIds.contains(R.id.cardSpeedLimit))
+        assertTrue(navIds.contains(R.id.pillNavSpeed))
         assertTrue(navIds.contains(R.id.btnNavCompass))
         assertTrue(navIds.contains(R.id.btnNavOverview))
         assertTrue(navIds.contains(R.id.btnNavReportAlert))

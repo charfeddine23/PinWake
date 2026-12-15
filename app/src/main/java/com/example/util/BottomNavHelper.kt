@@ -13,8 +13,6 @@ import com.example.ui.alarms.AlarmsActivity
 import com.example.ui.history.TripsHistoryActivity
 import com.example.ui.map.MapPickerActivity
 import com.example.ui.settings.SettingsActivity
-import eightbitlab.com.blurview.BlurTarget
-import eightbitlab.com.blurview.BlurView
 
 enum class BottomNavTab {
     HOME,
@@ -29,22 +27,12 @@ object BottomNavHelper {
     fun bind(
         activity: Activity,
         rootView: View,
-        blurTarget: BlurTarget?,
         activeTab: BottomNavTab,
         onPinNewClick: (() -> Unit)? = null,
         onHomeReclicked: (() -> Unit)? = null
     ) {
-        val dock = rootView.findViewById<BlurView>(R.id.bottomNavDock) ?: return
-
-        if (blurTarget != null) {
-            dock.setupLiquidGlass(
-                blurTarget = blurTarget,
-                glassBackgroundRes = R.drawable.bg_bottom_nav_dock_glass,
-                fallbackBackgroundRes = R.drawable.bg_bottom_nav_dock
-            )
-        } else {
-            dock.setBackgroundResource(R.drawable.bg_bottom_nav_dock)
-        }
+        val dock = rootView.findViewById<View>(R.id.bottomNavDock) ?: return
+        dock.setBackgroundResource(R.drawable.bg_bottom_nav_dock)
 
         val activeBg = R.drawable.bg_bottom_nav_active
         val activeIconColor = ContextCompat.getColor(activity, R.color.bottom_nav_icon_active)

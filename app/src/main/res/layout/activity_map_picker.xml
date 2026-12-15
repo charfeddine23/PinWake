@@ -18,34 +18,30 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
-        <eightbitlab.com.blurview.BlurTarget
-            android:id="@+id/blurTargetMapPicker"
+        <FrameLayout
+            android:id="@+id/contentMapPicker"
             android:layout_width="match_parent"
             android:layout_height="match_parent">
 
-            <FrameLayout
+            <org.maplibre.android.maps.MapView
+                android:id="@+id/mapView"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent">
+                android:layout_height="match_parent"
+                app:maplibre_renderTextureMode="true" />
 
-                <org.maplibre.android.maps.MapView
-                    android:id="@+id/mapView"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    app:maplibre_renderTextureMode="true" />
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_gravity="bottom"
+                android:background="@drawable/bg_map_scrim_bottom" />
+        </FrameLayout>
 
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="56dp"
-                    android:layout_gravity="bottom"
-                    android:background="@drawable/bg_map_scrim_bottom" />
-            </FrameLayout>
-        </eightbitlab.com.blurview.BlurTarget>
-
-        <com.example.ui.widget.LiquidGlassTopFadeView
-            android:id="@+id/topLiquidGlassBlur"
+        <View
+            android:id="@+id/topMapScrim"
             android:layout_width="match_parent"
             android:layout_height="124dp"
             android:layout_gravity="top"
+            android:background="@drawable/bg_map_scrim_top"
             android:elevation="5dp" />
 
         <!-- Exact Target Ground Dot underneath the Floating Center Pin -->
@@ -93,14 +89,14 @@
         </FrameLayout>
 
         <!-- Map Layer Switcher FAB -->
-        <eightbitlab.com.blurview.BlurView
+        <FrameLayout
             android:id="@+id/fabMapStyle"
             android:layout_width="50dp"
             android:layout_height="50dp"
             android:layout_gravity="bottom|end"
             android:layout_marginEnd="16dp"
             android:layout_marginBottom="78dp"
-            android:background="@drawable/glass_circle"
+            android:background="@drawable/glass_circle_fallback"
             android:clickable="true"
             android:contentDescription="@string/cd_map_layers"
             android:elevation="7dp"
@@ -113,17 +109,17 @@
                 android:contentDescription="@string/cd_map_layers"
                 android:src="@drawable/ic_layers"
                 app:tint="@color/text_primary" />
-        </eightbitlab.com.blurview.BlurView>
+        </FrameLayout>
 
-        <!-- Sleek Glassmorphic Map Layers Popup (Google Dark, Google Light, 3D Buildings) -->
-        <eightbitlab.com.blurview.BlurView
+        <!-- Map Layers Popup (Google Dark, Google Light, 3D Buildings) -->
+        <FrameLayout
             android:id="@+id/cardMapStyleMenu"
             android:layout_width="224dp"
             android:layout_height="wrap_content"
             android:layout_gravity="bottom|end"
             android:layout_marginEnd="76dp"
             android:layout_marginBottom="78dp"
-            android:background="@drawable/glass_card"
+            android:background="@drawable/glass_card_fallback"
             android:elevation="9dp"
             android:visibility="gone"
             tools:visibility="visible">
@@ -237,7 +233,7 @@
                         app:trackTint="@color/selector_switch_track" />
                 </LinearLayout>
             </LinearLayout>
-        </eightbitlab.com.blurview.BlurView>
+        </FrameLayout>
 
         <!-- Current Location FAB (Uber Crisp Circle) -->
         <FrameLayout
@@ -247,7 +243,7 @@
             android:layout_gravity="bottom|end"
             android:layout_marginEnd="16dp"
             android:layout_marginBottom="16dp"
-            android:background="@drawable/glass_circle"
+            android:background="@drawable/glass_circle_fallback"
             android:clickable="true"
             android:contentDescription="@string/map_current_location_cd"
             android:elevation="8dp"
@@ -309,13 +305,13 @@
     </LinearLayout>
 
     <!-- Floating Search Pill Bar (Destination Search) -->
-    <eightbitlab.com.blurview.BlurView
+    <FrameLayout
         android:id="@+id/searchBarContainer"
         android:layout_width="0dp"
         android:layout_height="52dp"
         android:layout_marginHorizontal="16dp"
         android:layout_marginTop="8dp"
-        android:background="@drawable/glass_pill"
+        android:background="@drawable/glass_pill_fallback"
         android:elevation="8dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -382,7 +378,7 @@
                 android:visibility="gone"
                 app:tint="@color/text_secondary" />
         </LinearLayout>
-    </eightbitlab.com.blurview.BlurView>
+    </FrameLayout>
 
     <!-- Nearby POI Quick-Filter Strip -->
     <HorizontalScrollView
@@ -560,13 +556,13 @@
     </HorizontalScrollView>
 
     <!-- Compact On-Demand Navigation Assist Pill -->
-    <eightbitlab.com.blurview.BlurView
+    <FrameLayout
         android:id="@+id/cardPickerNavAssist"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="16dp"
         android:layout_marginTop="6dp"
-        android:background="@drawable/glass_pill"
+        android:background="@drawable/glass_pill_fallback"
         android:elevation="7dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
@@ -687,16 +683,16 @@
                     android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
-    </eightbitlab.com.blurview.BlurView>
+    </FrameLayout>
 
     <!-- Autocomplete Results Overlay -->
-    <eightbitlab.com.blurview.BlurView
+    <FrameLayout
         android:id="@+id/cardSearchResults"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="16dp"
         android:layout_marginTop="8dp"
-        android:background="@drawable/glass_card"
+        android:background="@drawable/glass_card_fallback"
         android:elevation="12dp"
         android:visibility="gone"
         app:layout_constrainedHeight="true"
@@ -716,7 +712,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content" />
         </LinearLayout>
-    </eightbitlab.com.blurview.BlurView>
+    </FrameLayout>
 
     <!-- Bottom Mobility Confirmation Sheet (2-Step: Compact Location Step 1 -> Full Form Step 2) -->
     <androidx.constraintlayout.widget.ConstraintLayout
@@ -794,7 +790,7 @@
                         android:textColor="@color/uber_blue"
                         android:textDirection="ltr"
                         android:textSize="10sp"
-                        tools:text="36.77274, 3.05884" />
+                        tools:text="25.20480, 55.27080" />
                 </LinearLayout>
 
                 <TextView

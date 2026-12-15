@@ -22,8 +22,8 @@ import kotlinx.coroutines.launch
 
 data class MapPickerUiState(
     val existingAlarm: GeoAlarmEntity? = null,
-    val latitude: Double = 36.77274,
-    val longitude: Double = 3.05884,
+    val latitude: Double = 25.2048,
+    val longitude: Double = 55.2708,
     val radiusMeters: Int = 500,
     val resolvedAddress: String = "",
     val suggestedTitle: String = "",
@@ -106,6 +106,8 @@ class MapPickerViewModel(
         alarmId: Long,
         defaultCategory: FavoriteCategory,
         languageCode: String,
+        fallbackLat: Double = 25.2048,
+        fallbackLon: Double = 55.2708,
         onReady: (GeoAlarmEntity?) -> Unit
     ) {
         currentLanguage = languageCode
@@ -127,7 +129,11 @@ class MapPickerViewModel(
                     ringtoneTitle = existing.ringtoneTitle
                 )
             } else {
+                biasLat = fallbackLat
+                biasLon = fallbackLon
                 _uiState.value = _uiState.value.copy(
+                    latitude = fallbackLat,
+                    longitude = fallbackLon,
                     selectedCategory = defaultCategory
                 )
             }

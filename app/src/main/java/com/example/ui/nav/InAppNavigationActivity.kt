@@ -59,8 +59,6 @@ import com.example.util.ShareTripHelper
 import com.example.util.ThemeManager
 import com.example.util.TransitionHelper
 import com.example.util.TravelProfile
-import com.example.util.setupLiquidGlass
-import com.example.util.updateLiquidGlassState
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -152,7 +150,6 @@ class InAppNavigationActivity : AppCompatActivity() {
         val initialStyle = OpenFreeMapStyles.getSavedStyle(this)
         loadedMapStyle = initialStyle
         ThemeManager.applySystemBarIcons(this, !initialStyle.isDark)
-        binding.navTopLiquidBlur.setUseDarkGlass(initialStyle.isDark)
 
         binding.navMapView.onCreate(savedInstanceState)
         locationManager = getSystemService(LocationManager::class.java)
@@ -199,7 +196,7 @@ class InAppNavigationActivity : AppCompatActivity() {
 
         applyInsets()
         applyHudOrientationLayout(resources.configuration)
-        setupLiquidGlassUi()
+        setupHudAppearance()
         setupControls()
         loadLinkedAlarmIfAny()
         observeRoadAlerts()
@@ -255,11 +252,11 @@ class InAppNavigationActivity : AppCompatActivity() {
                 binding.navBottomHudContent.updatePadding(bottom = targetBottomPad)
             }
 
-            val blurParams = binding.navTopLiquidBlur.layoutParams
-            val targetBlurHeight = (98f * density).toInt() + sysBars.top
-            if (blurParams.height != targetBlurHeight) {
-                blurParams.height = targetBlurHeight
-                binding.navTopLiquidBlur.layoutParams = blurParams
+            val scrimParams = binding.navTopScrim.layoutParams
+            val targetScrimHeight = (98f * density).toInt() + sysBars.top
+            if (scrimParams.height != targetScrimHeight) {
+                scrimParams.height = targetScrimHeight
+                binding.navTopScrim.layoutParams = scrimParams
             }
             insets
         }
@@ -312,58 +309,30 @@ class InAppNavigationActivity : AppCompatActivity() {
         set.applyTo(binding.navRoot)
     }
 
-    private fun setupLiquidGlassUi() {
+    private fun setupHudAppearance() {
         binding.cardManeuverHud.apply {
             outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
             clipToOutline = true
             setBackgroundResource(R.drawable.bg_nav_maneuver_cockpit)
-            if (!isRobolectric()) setBlurEnabled(false)
         }
-        binding.cardNavAlertBanner.setupLiquidGlass(
-            blurTarget = binding.blurTargetNav,
-            glassBackgroundRes = R.drawable.glass_card,
-            fallbackBackgroundRes = R.drawable.glass_card_fallback
-        )
-        binding.btnNavCompass.setupLiquidGlass(
-            blurTarget = binding.blurTargetNav,
-            glassBackgroundRes = R.drawable.glass_circle,
-            fallbackBackgroundRes = R.drawable.glass_circle_fallback
-        )
-        binding.btnNavOverview.setupLiquidGlass(
-            blurTarget = binding.blurTargetNav,
-            glassBackgroundRes = R.drawable.glass_pill,
-            fallbackBackgroundRes = R.drawable.glass_pill_fallback
-        )
-        binding.btnToggleProfile.setupLiquidGlass(
-            blurTarget = binding.blurTargetNav,
-            glassBackgroundRes = R.drawable.glass_pill,
-            fallbackBackgroundRes = R.drawable.glass_pill_fallback
-        )
-        binding.pillNavSpeed.setupLiquidGlass(
-            blurTarget = binding.blurTargetNav,
-            glassBackgroundRes = R.drawable.glass_pill,
-            fallbackBackgroundRes = R.drawable.glass_pill_fallback
-        )
-        binding.btnRecenterNav.setupLiquidGlass(
-            blurTarget = binding.blurTargetNav,
-            glassBackgroundRes = R.drawable.glass_pill,
-            fallbackBackgroundRes = R.drawable.glass_pill_fallback
-        )
+        binding.cardNavAlertBanner.setBackgroundResource(R.drawable.glass_card_fallback)
+        binding.btnNavCompass.setBackgroundResource(R.drawable.glass_circle_fallback)
+        binding.btnNavOverview.setBackgroundResource(R.drawable.glass_pill_fallback)
+        binding.btnToggleProfile.setBackgroundResource(R.drawable.glass_pill_fallback)
+        binding.pillNavSpeed.setBackgroundResource(R.drawable.glass_pill_fallback)
+        binding.btnRecenterNav.setBackgroundResource(R.drawable.glass_pill_fallback)
         binding.cardNavBottomHud.apply {
             outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
             clipToOutline = true
             setBackgroundResource(R.drawable.bg_uber_nav_sheet)
-            if (!isRobolectric()) setBlurEnabled(false)
         }
         binding.btnNavShareEta.apply {
             outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
             clipToOutline = true
-            if (!isRobolectric()) setBlurEnabled(false)
         }
         binding.btnToggleVoice.apply {
             outlineProvider = android.view.ViewOutlineProvider.BACKGROUND
             clipToOutline = true
-            if (!isRobolectric()) setBlurEnabled(false)
         }
         renderVoiceToggle()
         renderRecenterButton()
@@ -694,7 +663,6 @@ class InAppNavigationActivity : AppCompatActivity() {
         val map = navMap ?: return
         loadedMapStyle = styleOption
         loaded3dBuildings = enable3d
-        binding.navTopLiquidBlur.setUseDarkGlass(styleOption.isDark)
         ThemeManager.applySystemBarIcons(this, !styleOption.isDark)
 
         map.setStyle(Style.Builder().fromUri(styleOption.styleUrl)) { style ->
@@ -943,7 +911,7 @@ class InAppNavigationActivity : AppCompatActivity() {
 
         if (route.isOfflineDirectFallback) {
             binding.tvNavRouteModeBadge.setBackgroundResource(R.drawable.bg_badge_amber)
-            binding.tvNavRouteModeBadge.setTextColor(ContextCompat.getColor(this, R.color.uber_amber))
+            binding.tvNavRouteModeBadge.setTextColor(ContextCompat.getColor(this, R.color.uber_amber_ink))
             binding.tvNavRouteModeBadge.setText(R.string.nav_mode_offline_direct)
         } else {
             binding.tvNavRouteModeBadge.setBackgroundResource(R.drawable.bg_nav_cockpit_inner_pill)
@@ -981,7 +949,7 @@ class InAppNavigationActivity : AppCompatActivity() {
 
         val kmh = ((speedMps ?: 0f).coerceAtLeast(0f) * 3.6f).roundToInt()
         binding.tvNavSpeed.text = getString(R.string.nav_speed_kmh, kmh)
-        renderSpeedLimitBadge(progress.estimatedSpeedLimitKmh, kmh)
+        binding.tvNavSpeed.setTextColor(ContextCompat.getColor(this, R.color.uber_blue))
         evaluateProximityAlertBanner()
 
         val remainingSteps = route.steps.dropWhile { it.index < progress.upcomingStep.index }
@@ -1148,12 +1116,6 @@ class InAppNavigationActivity : AppCompatActivity() {
             }
             row.addView(iv)
         }
-    }
-
-    private fun renderSpeedLimitBadge(limitKmh: Int?, currentKmh: Int) {
-        // Hide unverified inferred speed limit badge; real signage comes from road-limit feeds.
-        binding.cardSpeedLimit.visibility = View.GONE
-        binding.tvNavSpeed.setTextColor(ContextCompat.getColor(this, R.color.uber_blue))
     }
 
     private fun evaluateProximityAlertBanner() {
@@ -1361,11 +1323,7 @@ class InAppNavigationActivity : AppCompatActivity() {
         }
         binding.btnRecenterNav.visibility = nextVis
         if (showRecenter) {
-            binding.btnRecenterNav.updateLiquidGlassState(
-                glassBackgroundRes = R.drawable.glass_pill,
-                fallbackBackgroundRes = R.drawable.glass_pill_fallback,
-                overlayColor = Color.TRANSPARENT
-            )
+            binding.btnRecenterNav.setBackgroundResource(R.drawable.glass_pill_fallback)
             binding.tvRecenterLabel.visibility = View.VISIBLE
             val accentBlue = ContextCompat.getColor(this, R.color.uber_blue)
             binding.tvRecenterLabel.setTextColor(accentBlue)
@@ -1431,8 +1389,7 @@ class InAppNavigationActivity : AppCompatActivity() {
         val savedStyle = OpenFreeMapStyles.getSavedStyle(this)
         val saved3d = OpenFreeMapStyles.is3dBuildingsEnabled(this)
         ThemeManager.applySystemBarIcons(this, !savedStyle.isDark)
-        binding.navTopLiquidBlur.setUseDarkGlass(savedStyle.isDark)
-        setupLiquidGlassUi()
+        setupHudAppearance()
         val map = navMap
         val currentStyle = map?.style
         if (map != null && currentStyle != null && currentStyle.isFullyLoaded) {

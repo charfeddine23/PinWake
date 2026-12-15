@@ -8,21 +8,16 @@
     android:background="@color/bg_midnight"
     tools:context=".ui.alarm.AlarmRingingActivity">
 
-    <!-- Backdrop BlurTarget holding ambient radial glow -->
-    <eightbitlab.com.blurview.BlurTarget
-        android:id="@+id/blurTargetAlarm"
+    <!-- Flat dark Uber-safe background -->
+    <View
+        android:id="@+id/bgAlarmRinging"
         android:layout_width="0dp"
         android:layout_height="0dp"
+        android:background="@color/bg_midnight"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent">
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:background="@color/bg_midnight" />
-    </eightbitlab.com.blurview.BlurTarget>
+        app:layout_constraintTop_toTopOf="parent" />
 
     <!-- Top Arrival Status Pill -->
     <TextView
@@ -111,13 +106,14 @@
         app:layout_constraintTop_toBottomOf="@+id/tvAlarmTitle"
         tools:text="Main Transit Concourse, Downtown" />
 
-    <!-- Unmissable Distance & Geofence Telemetry Liquid Glass Readout -->
-    <eightbitlab.com.blurview.BlurView
+    <!-- Distance & Geofence Telemetry Readout -->
+    <FrameLayout
         android:id="@+id/cardDistanceTelemetry"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="24dp"
         android:layout_marginTop="16dp"
+        android:background="@drawable/bg_liquid_glass_card_active"
         android:elevation="6dp"
         app:layout_constraintBottom_toTopOf="@+id/alarmBottomDock"
         app:layout_constraintEnd_toEndOf="parent"
@@ -152,13 +148,14 @@
                 android:textSize="12sp"
                 tools:text="Inside 500 m wake geofence" />
         </LinearLayout>
-    </eightbitlab.com.blurview.BlurView>
+    </FrameLayout>
 
-    <!-- Bottom Mobility Action Liquid Glass Dock -->
-    <eightbitlab.com.blurview.BlurView
+    <!-- Bottom Mobility Action Dock -->
+    <FrameLayout
         android:id="@+id/alarmBottomDock"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
+        android:background="@drawable/bg_liquid_glass_sheet"
         android:elevation="12dp"
         android:paddingHorizontal="20dp"
         android:paddingTop="18dp"
@@ -267,6 +264,6 @@
                 android:layout_width="match_parent"
                 android:layout_height="68dp" />
         </LinearLayout>
-    </eightbitlab.com.blurview.BlurView>
+    </FrameLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

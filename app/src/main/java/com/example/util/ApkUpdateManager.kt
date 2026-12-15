@@ -480,15 +480,22 @@ class ApkUpdateManager(
         }
 
         fun isNewerVersion(remote: String, local: String): Boolean {
-            val remoteParts = parseSemVer(remote)
-            val localParts = parseSemVer(local)
+            val remoteNorm = normalizeVersion(remote)
+            val localNorm = normalizeVersion(local)
+            val remoteParts = parseSemVer(remoteNorm)
+            val localParts = parseSemVer(localNorm)
             val maxLen = maxOf(remoteParts.size, localParts.size)
             for (i in 0 until maxLen) {
                 val r = remoteParts.getOrElse(i) { 0 }
                 val l = localParts.getOrElse(i) { 0 }
                 if (r != l) return r > l
             }
-            return false
+            val remotePre = remoteNorm.substringAfter("-", missingDelimiterValue = "").trim().lowercase()
+            val localPre = localNorm.substringAfter("-", missingDelimiterValue = "").trim().lowercase()
+            if (remotePre == localPre) return false
+            if (remotePre.isEmpty()) return true
+            if (localPre.isEmpty()) return false
+            return remotePre > localPre
         }
 
         private fun parseSemVer(version: String): List<Int> {

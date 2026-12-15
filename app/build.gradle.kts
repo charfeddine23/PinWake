@@ -109,8 +109,8 @@ dependencies {
   // Free Open-Source Vector Map Engine (MapLibre + OpenFreeMap)
   implementation(libs.maplibre.android.sdk)
 
-  // Real-time Backdrop Liquid Glass Blur (API 31+ RenderEffectBlur)
-  implementation(libs.dimezis.blurview)
+  // BlurView removed in favor of crisp flat Uber surfaces
+  // implementation(libs.dimezis.blurview)
 
   // Testing
   testImplementation(libs.junit)

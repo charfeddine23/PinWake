@@ -8,9 +8,12 @@ import android.location.LocationManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.provider.Settings
+import android.telephony.TelephonyManager
 import androidx.core.location.LocationManagerCompat
 import com.example.R
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import java.util.Locale
+import java.util.TimeZone
 
 object GpsEnforcementHelper {
 
@@ -57,6 +60,42 @@ object GpsEnforcementHelper {
             gps
         } else {
             newest
+        }
+    }
+
+    /**
+     * Resolves an intelligent starting center when live/cached GPS is unavailable,
+     * checking cached fixes first, then device network/SIM/timezone region, and
+     * finally falling back to Dubai (25.2048, 55.2708).
+     */
+    fun resolveFallbackStartCoordinates(context: Context): Pair<Double, Double> {
+        getBestLocation(context)?.let { loc ->
+            val lat = loc.latitude
+            val lon = loc.longitude
+            if (lat.isFinite() && lon.isFinite() && (lat != 0.0 || lon != 0.0)) {
+                return lat to lon
+            }
+        }
+
+        val tm = runCatching { context.getSystemService(TelephonyManager::class.java) }.getOrNull()
+        val country = listOfNotNull(
+            tm?.networkCountryIso?.trim()?.uppercase(Locale.US)?.takeIf { it.length == 2 },
+            tm?.simCountryIso?.trim()?.uppercase(Locale.US)?.takeIf { it.length == 2 },
+            Locale.getDefault().country.trim().uppercase(Locale.US).takeIf { it.length == 2 }
+        ).firstOrNull().orEmpty()
+
+        val tzId = TimeZone.getDefault().id
+        return when {
+            tzId == "Africa/Algiers" || country == "DZ" -> 36.7538 to 3.0588
+            tzId == "Asia/Riyadh" || country == "SA" -> 24.7136 to 46.6753
+            tzId == "Africa/Cairo" || country == "EG" -> 30.0444 to 31.2357
+            tzId == "Africa/Casablanca" || country == "MA" -> 33.5731 to -7.5898
+            tzId == "Africa/Tunis" || country == "TN" -> 36.8065 to 10.1815
+            tzId == "Asia/Qatar" || country == "QA" -> 25.2854 to 51.5310
+            tzId == "Asia/Kuwait" || country == "KW" -> 29.3759 to 47.9774
+            tzId == "Europe/London" || country == "GB" -> 51.5072 to -0.1276
+            tzId == "Europe/Paris" || country == "FR" -> 48.8566 to 2.3522
+            else -> 25.2048 to 55.2708
         }
     }
 

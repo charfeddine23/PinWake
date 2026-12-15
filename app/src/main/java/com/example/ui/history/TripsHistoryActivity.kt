@@ -106,7 +106,7 @@ class TripsHistoryActivity : AppCompatActivity() {
         })
 
         applyInsets()
-        setupLiquidGlassUi()
+        setupBottomNav()
         setupRecyclerView()
         setupControls()
         observeUiState()
@@ -120,14 +120,13 @@ class TripsHistoryActivity : AppCompatActivity() {
             isLightBackground = isDay,
             isLightNavBar = isDay
         )
-        setupLiquidGlassUi()
+        setupBottomNav()
     }
 
-    private fun setupLiquidGlassUi() {
+    private fun setupBottomNav() {
         BottomNavHelper.bind(
             activity = this,
             rootView = binding.root,
-            blurTarget = binding.blurTargetHistory,
             activeTab = BottomNavTab.HISTORY
         )
     }

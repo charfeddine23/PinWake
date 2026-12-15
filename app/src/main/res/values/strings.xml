@@ -201,6 +201,7 @@
     <string name="backup_export_empty">No saved alarms or favorites to export yet</string>
     <string name="backup_import_success">Restored %1$d pins from backup</string>
     <string name="backup_import_failed">Could not read valid Pin Wake JSON backup</string>
+    <string name="backup_import_needs_location">Backup restored. Grant location permission to activate imported alarms.</string>
     <string name="backup_file_too_large">Backup file is too large (max 2 MB)</string>
     <string name="map_search_failed">Search unavailable right now. Check connection and try again.</string>
     <string name="perm_location_needed_to_arm">Grant location permission first so Pin Wake can monitor your arrival.</string>
@@ -329,14 +330,12 @@
     <string name="cd_open_alarms">Open GPS Wake Alarms page</string>
     <string name="cd_open_history">Open Trips and History page</string>
 
-    <!-- App Theme & Liquid Glass Blur Settings -->
+    <!-- App Theme Settings -->
     <string name="settings_section_theme">App Theme</string>
     <string name="settings_theme_subtitle">Switch between Uber Classic White (Day), Uber Obsidian (Night), or follow system</string>
     <string name="theme_dark">Night</string>
     <string name="theme_light">Day</string>
     <string name="theme_system">Auto</string>
-    <string name="settings_liquid_glass_title">Liquid Glass Blur</string>
-    <string name="settings_liquid_glass_subtitle">Real-time frosted backdrop blur across floating bars, cards, and sheets</string>
 
     <!-- Redesigned Planner Header, Navigation Dock & Telemetry Labels -->
     <string name="nav_tab_home">Home</string>
@@ -419,16 +418,12 @@
     <string name="trip_deleted_undo">Removed trip from history</string>
     <string name="cd_trip_more">More trip actions</string>
 
-    <!-- Settings Readiness Score, Collapse & Live Preview -->
+    <!-- Settings Readiness Score & Collapse -->
     <string name="settings_perm_score_format">%1$d / %2$d Ready</string>
     <string name="settings_perm_score_subtitle_missing">Grant highlighted items for lock-screen &amp; offline wake reliability</string>
     <string name="settings_perm_score_subtitle_ok">All critical background permissions are active</string>
     <string name="settings_perm_show_granted">Show %1$d ready items</string>
     <string name="settings_perm_hide_granted">Hide ready items</string>
-    <string name="settings_preview_label">LIVE STYLE PREVIEW</string>
-    <string name="settings_preview_sample_title">Central Station</string>
-    <string name="settings_preview_sample_sub">500 m · Liquid Glass Active</string>
-    <string name="settings_preview_sample_sub_solid">500 m · Solid Surface</string>
 
     <!-- In-App Navigation Upcoming Steps Drawer -->
     <string name="nav_steps_header">Upcoming Route Steps (%1$d)</string>
@@ -441,41 +436,6 @@
     <string name="fav_recent_trip">Recent</string>
     <string name="fav_quick_replay">Tap to re-arm</string>
     <string name="fav_long_press_hint">Hold tile to quick edit</string>
-
-    <!-- Optics & Shader Controls (AGSL RuntimeShader) -->
-    <string name="optics_controls_title">Optics &amp; Shader Controls</string>
-    <string name="optics_controls_subtitle">Real-time AGSL optical refraction, magnification &amp; RGB dispersion</string>
-    <string name="optics_reset">Reset</string>
-    <string name="optics_reset_toast">Optical shader parameters reset to defaults</string>
-    <string name="optics_corner_radius">Corner Radius</string>
-    <string name="optics_blur_intensity">Blur Intensity</string>
-    <string name="optics_refraction">AGSL Refraction</string>
-    <string name="optics_specular_rim">Specular Rim</string>
-    <string name="optics_tint_scrim">Tint Scrim</string>
-    <string name="optics_accent_glow">Accent Glow</string>
-    <string name="optics_edge_falloff">Edge Falloff</string>
-    <string name="optics_lens_zoom">Lens Magnification</string>
-    <string name="optics_refraction_curve">Refraction Curve</string>
-    <string name="optics_dispersion">Chromatic Dispersion</string>
-    <string name="optics_val_dp">%1$d dp</string>
-    <string name="optics_val_percent">%1$d%%</string>
-    <string name="optics_val_zoom">%1$.2fx</string>
-    <string name="optics_val_curve">%1$.1f</string>
-    <string name="optics_preview_disabled_note">Turn on Liquid Glass above to tune AGSL optics</string>
-    <string name="optics_open_studio">Tune Studio</string>
-    <string name="optics_studio_title">Liquid Glass Lab</string>
-    <string name="optics_studio_drag_hint">Drag preview horizontally to test RGB dispersion</string>
-    <string name="optics_preset_natural">Natural</string>
-    <string name="optics_preset_thick">Thick Lens</string>
-    <string name="optics_preset_prism">Prism RGB</string>
-    <string name="optics_preset_frost">Silk Frost</string>
-    <string name="optics_tab_refraction">AGSL Optics</string>
-    <string name="optics_tab_geometry">Shape &amp; Blur</string>
-    <string name="optics_tab_finish">Rim &amp; Glow</string>
-    <string name="optics_summary_format">Falloff %1$d%% · Zoom %2$.2fx · Curve %3$.1f · RGB %4$d%%</string>
-    <string name="optics_done">Done</string>
-    <string name="cd_optics_decrease">Decrease optical parameter</string>
-    <string name="cd_optics_increase">Increase optical parameter</string>
 
     <!-- Redesigned Studio Carousel & Cobalt Wave Navigation HUD -->
     <string name="carousel_section_title">Quick Wake Pins</string>
@@ -534,7 +494,6 @@
     <string name="cd_nav_compass">Reset map north</string>
     <string name="cd_nav_overview">Toggle full route overview</string>
     <string name="cd_nav_share_eta">Share live ETA</string>
-    <string name="nav_speed_limit_unit">LIMIT</string>
     <string name="nav_lane_guidance_label">Lanes</string>
     <string name="nav_report_alert">Report</string>
     <string name="cd_nav_report_alert">Report road hazard or traffic</string>

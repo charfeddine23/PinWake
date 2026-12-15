@@ -49,6 +49,12 @@ sealed class UpdateCheckEvent {
     data object Failed : UpdateCheckEvent()
 }
 
+data class BackupImportOutcome(
+    val importedCount: Int,
+    val restoredPreAlertMeters: Int?,
+    val hasAnyActiveAlarms: Boolean
+)
+
 class DashboardViewModel(
     private val repository: PinWakeRepository,
     private val apkUpdateManager: ApkUpdateManager
@@ -196,13 +202,22 @@ class DashboardViewModel(
 
     fun importBackupJson(
         rawJson: String,
-        onResult: (Result<Pair<Int, Int?>>) -> Unit
+        onResult: (Result<BackupImportOutcome>) -> Unit
     ) {
         viewModelScope.launch {
             val parsedResult = BackupManager.parseFromJson(rawJson)
             parsedResult.onSuccess { payload ->
                 val count = repository.importBackupAlarms(payload.alarms)
-                onResult(Result.success(count to payload.preAlertMeters))
+                val hasAnyActive = repository.getActiveAlarmsOnce().isNotEmpty()
+                onResult(
+                    Result.success(
+                        BackupImportOutcome(
+                            importedCount = count,
+                            restoredPreAlertMeters = payload.preAlertMeters,
+                            hasAnyActiveAlarms = hasAnyActive
+                        )
+                    )
+                )
             }.onFailure { err ->
                 onResult(Result.failure(err))
             }

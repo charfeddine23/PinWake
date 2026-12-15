@@ -134,7 +134,7 @@ class AlarmsActivity : AppCompatActivity() {
         })
 
         applyInsets()
-        setupLiquidGlassUi()
+        setupBottomNav()
         setupRecyclerView()
         setupControls()
         observeUiState()
@@ -148,14 +148,13 @@ class AlarmsActivity : AppCompatActivity() {
             isLightBackground = isDay,
             isLightNavBar = isDay
         )
-        setupLiquidGlassUi()
+        setupBottomNav()
     }
 
-    private fun setupLiquidGlassUi() {
+    private fun setupBottomNav() {
         BottomNavHelper.bind(
             activity = this,
             rootView = binding.root,
-            blurTarget = binding.blurTargetAlarms,
             activeTab = BottomNavTab.ALARMS,
             onPinNewClick = { openMapPicker() }
         )
@@ -257,7 +256,7 @@ class AlarmsActivity : AppCompatActivity() {
                 setTint(android.graphics.Color.WHITE)
             }
             private val toggleIcon = ContextCompat.getDrawable(this@AlarmsActivity, R.drawable.ic_alarm_bell)?.mutate()?.apply {
-                setTint(android.graphics.Color.WHITE)
+                setTint(ContextCompat.getColor(this@AlarmsActivity, R.color.text_on_accent))
             }
 
             override fun onMove(
