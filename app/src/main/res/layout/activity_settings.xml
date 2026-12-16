@@ -390,7 +390,7 @@
                         android:paddingVertical="4dp"
                         android:textAppearance="@style/TextAppearance.PinWake.Mono"
                         android:textColor="@color/accent_emerald"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         android:textStyle="bold"
                         tools:text="ALL READY" />
                 </LinearLayout>
@@ -1093,7 +1093,7 @@
                                 android:text="@string/update_card_badge"
                                 android:textAppearance="@style/TextAppearance.PinWake.Mono"
                                 android:textColor="@color/accent_emerald"
-                                android:textSize="10sp"
+                                android:textSize="11sp"
                                 android:textStyle="bold" />
 
                             <View

@@ -615,7 +615,7 @@
                     android:text="@string/nav_assist_eta_unknown"
                     android:textAppearance="@style/TextAppearance.PinWake.Mono"
                     android:textColor="@color/uber_blue"
-                    android:textSize="10sp"
+                    android:textSize="11sp"
                     android:textStyle="bold"
                     tools:text="~3 min" />
             </LinearLayout>
@@ -789,7 +789,7 @@
                         android:textAppearance="@style/TextAppearance.PinWake.Mono"
                         android:textColor="@color/uber_blue"
                         android:textDirection="ltr"
-                        android:textSize="10sp"
+                        android:textSize="11sp"
                         tools:text="25.20480, 55.27080" />
                 </LinearLayout>
 

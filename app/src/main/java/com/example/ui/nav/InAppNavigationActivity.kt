@@ -149,7 +149,11 @@ class InAppNavigationActivity : AppCompatActivity() {
 
         val initialStyle = OpenFreeMapStyles.getSavedStyle(this)
         loadedMapStyle = initialStyle
-        ThemeManager.applySystemBarIcons(this, !initialStyle.isDark)
+        ThemeManager.applySystemBarIcons(
+            activity = this,
+            isLightBackground = !initialStyle.isDark,
+            isLightNavBar = !ThemeManager.isNightModeActive(this)
+        )
 
         binding.navMapView.onCreate(savedInstanceState)
         locationManager = getSystemService(LocationManager::class.java)
@@ -663,7 +667,11 @@ class InAppNavigationActivity : AppCompatActivity() {
         val map = navMap ?: return
         loadedMapStyle = styleOption
         loaded3dBuildings = enable3d
-        ThemeManager.applySystemBarIcons(this, !styleOption.isDark)
+        ThemeManager.applySystemBarIcons(
+            activity = this,
+            isLightBackground = !styleOption.isDark,
+            isLightNavBar = !ThemeManager.isNightModeActive(this)
+        )
 
         map.setStyle(Style.Builder().fromUri(styleOption.styleUrl)) { style ->
             if (isDestroyed || isFinishing) return@setStyle
@@ -1388,7 +1396,11 @@ class InAppNavigationActivity : AppCompatActivity() {
         binding.navMapView.onResume()
         val savedStyle = OpenFreeMapStyles.getSavedStyle(this)
         val saved3d = OpenFreeMapStyles.is3dBuildingsEnabled(this)
-        ThemeManager.applySystemBarIcons(this, !savedStyle.isDark)
+        ThemeManager.applySystemBarIcons(
+            activity = this,
+            isLightBackground = !savedStyle.isDark,
+            isLightNavBar = !ThemeManager.isNightModeActive(this)
+        )
         setupHudAppearance()
         val map = navMap
         val currentStyle = map?.style

@@ -179,6 +179,13 @@ class PinWakeService : Service() {
                                 loggedArrivalUpdatedAt[alarmId] = alarm.updatedAt
                                 repository.recordTripOutcome(alarm, TripOutcome.ARRIVED)
                             }
+                            if (alarm.isActive) {
+                                repository.setAlarmActive(
+                                    id = alarmId,
+                                    active = false,
+                                    lastDistanceMeters = null
+                                )
+                            }
                         }
                     }
                     observeActiveAlarms()
@@ -864,40 +871,82 @@ class PinWakeService : Service() {
 
     private fun startFallbackAlarmAudio(customRingtoneUriRaw: String?) {
         if (fallbackMediaPlayer != null) return
-        val customUri = customRingtoneUriRaw
-            ?.takeIf { it.startsWith("content://") || it.startsWith("android.resource://") }
-            ?.let { runCatching { Uri.parse(it) }.getOrNull() }
-        val fallbackUri = customUri
-            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-            ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-            ?: return
+        val candidateUris = buildList {
+            customRingtoneUriRaw
+                ?.takeIf { it.startsWith("content://") || it.startsWith("android.resource://") }
+                ?.let { runCatching { Uri.parse(it) }.getOrNull() }
+                ?.let(::add)
+            RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)?.let(::add)
+            RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)?.let(::add)
+            RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)?.let(::add)
+        }.distinct()
+        if (candidateUris.isEmpty()) {
+            isFallbackPendingOrPlaying = false
+            return
+        }
         val attrs = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_ALARM)
             .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
             .build()
-        runCatching {
+        startFallbackPlayerWithCascade(candidateUris, index = 0, attrs = attrs)
+    }
+
+    private fun startFallbackPlayerWithCascade(
+        uris: List<Uri>,
+        index: Int,
+        attrs: AudioAttributes
+    ) {
+        if (index >= uris.size || AlarmRingingActivity.isRingingUiActive) {
+            isFallbackAudioPlaying = false
+            isFallbackPendingOrPlaying = false
+            return
+        }
+        val targetUri = uris[index]
+        val started = runCatching {
             val mp = MediaPlayer().apply {
                 setAudioAttributes(attrs)
-                setDataSource(applicationContext, fallbackUri)
+                setDataSource(applicationContext, targetUri)
                 isLooping = true
                 setOnPreparedListener { prepared ->
-                    if (!AlarmRingingActivity.isRingingUiActive && fallbackMediaPlayer === prepared) {
-                        runCatching { prepared.start() }
+                    if (AlarmRingingActivity.isRingingUiActive || fallbackMediaPlayer !== prepared) {
+                        runCatching { prepared.release() }
+                        if (fallbackMediaPlayer === prepared) {
+                            fallbackMediaPlayer = null
+                            isFallbackAudioPlaying = false
+                            isFallbackPendingOrPlaying = false
+                        }
+                        return@setOnPreparedListener
+                    }
+                    val playOk = runCatching {
+                        prepared.start()
+                        true
+                    }.getOrDefault(false)
+                    if (playOk) {
                         isFallbackAudioPlaying = true
                     } else {
                         runCatching { prepared.release() }
                         if (fallbackMediaPlayer === prepared) fallbackMediaPlayer = null
+                        isFallbackAudioPlaying = false
+                        startFallbackPlayerWithCascade(uris, index + 1, attrs)
                     }
                 }
                 setOnErrorListener { failed, _, _ ->
                     runCatching { failed.release() }
                     if (fallbackMediaPlayer === failed) fallbackMediaPlayer = null
                     isFallbackAudioPlaying = false
+                    startFallbackPlayerWithCascade(uris, index + 1, attrs)
                     true
                 }
                 prepareAsync()
             }
             fallbackMediaPlayer = mp
+            true
+        }.getOrDefault(false)
+
+        if (!started) {
+            fallbackMediaPlayer = null
+            isFallbackAudioPlaying = false
+            startFallbackPlayerWithCascade(uris, index + 1, attrs)
         }
     }
 
@@ -1045,6 +1094,7 @@ class PinWakeService : Service() {
         }
     }
 
+    @SuppressLint("MissingPermission")
     private fun scheduleWatchdogRestart(delayMs: Long) {
         val restartIntent = Intent(this, BootAndWatchdogReceiver::class.java).apply {
             action = BootAndWatchdogReceiver.ACTION_WATCHDOG_RESTART
@@ -1055,13 +1105,30 @@ class PinWakeService : Service() {
             restartIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val am = getSystemService(AlarmManager::class.java)
+        val am = getSystemService(AlarmManager::class.java) ?: return
+        val triggerAt = SystemClock.elapsedRealtime() + delayMs
         runCatching {
-            am?.setAndAllowWhileIdle(
-                AlarmManager.ELAPSED_REALTIME_WAKEUP,
-                SystemClock.elapsedRealtime() + delayMs,
-                restartPending
-            )
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                if (am.canScheduleExactAlarms()) {
+                    am.setExactAndAllowWhileIdle(
+                        AlarmManager.ELAPSED_REALTIME_WAKEUP,
+                        triggerAt,
+                        restartPending
+                    )
+                } else {
+                    am.setAndAllowWhileIdle(
+                        AlarmManager.ELAPSED_REALTIME_WAKEUP,
+                        triggerAt,
+                        restartPending
+                    )
+                }
+            } else {
+                am.setExactAndAllowWhileIdle(
+                    AlarmManager.ELAPSED_REALTIME_WAKEUP,
+                    triggerAt,
+                    restartPending
+                )
+            }
         }
     }
 
@@ -1170,12 +1237,19 @@ class PinWakeService : Service() {
             NOTIFICATION_PRE_ALERT_BASE_ID + ((alarmId and 0x03FFL).toInt())
 
         fun startOrSync(context: Context) {
+            startOrSyncWithResult(context)
+        }
+
+        fun startOrSyncWithResult(context: Context): Boolean {
             val hasPerm = com.example.util.PermissionHelper.hasTrackingLocation(context)
-            if (!hasPerm) return
+            if (!hasPerm) return false
             val intent = Intent(context, PinWakeService::class.java).apply {
                 action = ACTION_SYNC_TRACKING
             }
-            runCatching { ContextCompat.startForegroundService(context, intent) }
+            return runCatching {
+                ContextCompat.startForegroundService(context, intent)
+                true
+            }.getOrDefault(false)
         }
 
         fun stopTracking(context: Context) {
@@ -1199,6 +1273,10 @@ class PinWakeService : Service() {
             nm?.cancel(NOTIFICATION_ALARM_ID)
             nm?.cancel(alarmNotificationIdFor(alarmId))
             nm?.cancel(preAlertNotificationIdFor(alarmId))
+            if (!com.example.util.PermissionHelper.hasTrackingLocation(context)) {
+                stopFallbackAudioIfNeeded(context)
+                return
+            }
             val intent = Intent(context, PinWakeService::class.java).apply {
                 action = ACTION_SNOOZE_500M
                 putExtra(EXTRA_ALARM_ID, alarmId)
@@ -1233,7 +1311,14 @@ class PinWakeService : Service() {
             val intent = Intent(context, PinWakeService::class.java).apply {
                 action = ACTION_SILENCE_FALLBACK_AUDIO
             }
-            runCatching { context.startService(intent) }
+            val sent = runCatching {
+                context.startService(intent)
+                true
+            }.getOrDefault(false)
+            if (!sent) {
+                isFallbackAudioPlaying = false
+                isFallbackPendingOrPlaying = false
+            }
         }
     }
 }

@@ -208,7 +208,11 @@ class MapPickerActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         val initialMapStyle = OpenFreeMapStyles.getSavedStyle(this)
-        ThemeManager.applySystemBarIcons(this, !initialMapStyle.isDark)
+        ThemeManager.applySystemBarIcons(
+            activity = this,
+            isLightBackground = !initialMapStyle.isDark,
+            isLightNavBar = !ThemeManager.isNightModeActive(this)
+        )
 
         binding.mapView.onCreate(savedInstanceState)
         locationManager = getSystemService(LocationManager::class.java)
@@ -508,7 +512,11 @@ class MapPickerActivity : AppCompatActivity() {
 
     private fun applyRuntimeStyleAndOverlays(style: Style, styleOption: OpenFreeMapStyle) {
         val enable3d = OpenFreeMapStyles.is3dBuildingsEnabled(this)
-        ThemeManager.applySystemBarIcons(this, !styleOption.isDark)
+        ThemeManager.applySystemBarIcons(
+            activity = this,
+            isLightBackground = !styleOption.isDark,
+            isLightNavBar = !ThemeManager.isNightModeActive(this)
+        )
         MapStyleHelper.applyGoogleNavigationStyling(
             style = style,
             mode = styleOption,
@@ -1494,7 +1502,11 @@ class MapPickerActivity : AppCompatActivity() {
         isResumedForNavAssist = true
         binding.mapView.onResume()
         val savedStyle = OpenFreeMapStyles.getSavedStyle(this)
-        ThemeManager.applySystemBarIcons(this, !savedStyle.isDark)
+        ThemeManager.applySystemBarIcons(
+            activity = this,
+            isLightBackground = !savedStyle.isDark,
+            isLightNavBar = !ThemeManager.isNightModeActive(this)
+        )
         if (hasLocationPermission() && latestUserLocation == null) {
             latestUserLocation = GpsEnforcementHelper.getBestLocation(this)
         }

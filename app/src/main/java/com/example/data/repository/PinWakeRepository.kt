@@ -542,11 +542,11 @@ class PinWakeRepository(
                                 radiusMeters = 12_000,
                                 languageCode = languageCode
                             )?.filter { place ->
-                                val tokens = SearchPoiEngine.tokenize(trimmed)
-                                val placeNorm = SearchPoiEngine.normalizeForMatch(
-                                    "${place.shortTitle()} ${place.displayName}"
+                                SearchPoiEngine.matchesNamedOverpassCandidate(
+                                    rawQuery = trimmed,
+                                    hintCategory = hintCategory,
+                                    place = place
                                 )
-                                tokens.all { tok -> placeNorm.contains(tok) }
                             }.orEmpty()
                         }
                     }

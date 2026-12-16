@@ -72,11 +72,11 @@
 
         <!-- Uber Signature Origin Dot -> Connector -> Square Pin Column -->
         <LinearLayout
-            android:layout_width="40dp"
+            android:layout_width="48dp"
             android:layout_height="wrap_content"
             android:gravity="center_horizontal"
             android:orientation="vertical"
-            android:paddingTop="14dp">
+            android:paddingTop="12dp">
 
             <View
                 android:layout_width="9dp"
@@ -85,18 +85,18 @@
 
             <View
                 android:layout_width="1.5dp"
-                android:layout_height="26dp"
+                android:layout_height="22dp"
                 android:layout_marginVertical="4dp"
                 android:background="@color/uber_divider" />
 
             <ImageButton
                 android:id="@+id/btnHeroQuickPin"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:background="@drawable/bg_uber_cta_circle"
                 android:contentDescription="@string/btn_new_alarm"
                 android:elevation="2dp"
-                android:padding="10dp"
+                android:padding="14dp"
                 android:scaleType="centerInside"
                 android:src="@drawable/ic_pin_wake"
                 app:tint="@color/uber_cta_ink" />
@@ -119,7 +119,7 @@
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center_vertical"
-                android:minHeight="42dp"
+                android:minHeight="48dp"
                 android:orientation="vertical"
                 android:paddingHorizontal="14dp"
                 android:paddingVertical="7dp">
@@ -223,7 +223,7 @@
                         android:maxLines="1"
                         android:text="@string/where_to_sub"
                         android:textColor="@color/text_secondary"
-                        android:textSize="10sp" />
+                        android:textSize="11sp" />
                 </LinearLayout>
 
                 <ImageButton
@@ -337,7 +337,7 @@
                 android:text="@string/hero_live_radar"
                 android:textAppearance="@style/TextAppearance.PinWake.Mono"
                 android:textColor="@color/text_primary"
-                android:textSize="10sp"
+                android:textSize="11sp"
                 android:textStyle="bold" />
         </LinearLayout>
     </FrameLayout>
@@ -699,7 +699,7 @@
                     android:paddingVertical="2dp"
                     android:textAppearance="@style/TextAppearance.PinWake.Mono"
                     android:textColor="@color/uber_blue"
-                    android:textSize="10sp"
+                    android:textSize="11sp"
                     android:textStyle="bold"
                     tools:text="v1.0.13" />
             </LinearLayout>
@@ -774,14 +774,14 @@
                 android:elevation="4dp"
                 android:orientation="vertical"
                 android:paddingHorizontal="16dp"
-                android:paddingTop="6dp"
+                android:paddingTop="0dp"
                 android:paddingBottom="78dp">
 
                 <!-- Uber Drag Handle -->
                 <FrameLayout
                     android:id="@+id/layoutSheetHandle"
                     android:layout_width="match_parent"
-                    android:layout_height="28dp"
+                    android:layout_height="48dp"
                     android:clickable="true"
                     android:contentDescription="@string/cd_drag_sheet"
                     android:focusable="true">
@@ -815,7 +815,7 @@
                     <LinearLayout
                         android:id="@+id/btnHeroShowMap"
                         android:layout_width="wrap_content"
-                        android:layout_height="36dp"
+                        android:layout_height="48dp"
                         android:background="@drawable/bg_luxury_glass_pill"
                         android:clickable="true"
                         android:contentDescription="@string/cd_drag_sheet"
@@ -907,7 +907,7 @@
                             android:maxLines="1"
                             android:text="@string/fav_tap_to_pin"
                             android:textColor="@color/uber_blue"
-                            android:textSize="10sp"
+                            android:textSize="11sp"
                             android:textStyle="bold" />
 
                         <LinearLayout
@@ -925,7 +925,7 @@
                                 android:maxLines="1"
                                 android:textAppearance="@style/TextAppearance.PinWake.Mono"
                                 android:textColor="@color/home_option_text_secondary"
-                                android:textSize="9sp"
+                                android:textSize="11sp"
                                 android:textStyle="bold"
                                 android:visibility="gone"
                                 tools:text="500m"
@@ -938,7 +938,7 @@
                                 android:maxLines="1"
                                 android:text="@string/carousel_cta_pin"
                                 android:textColor="@color/home_option_text_secondary"
-                                android:textSize="9sp"
+                                android:textSize="11sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
                     </LinearLayout>
@@ -990,7 +990,7 @@
                             android:maxLines="1"
                             android:text="@string/fav_drop_on_map"
                             android:textColor="@color/uber_blue"
-                            android:textSize="10sp"
+                            android:textSize="11sp"
                             android:textStyle="bold" />
 
                         <LinearLayout
@@ -1011,7 +1011,7 @@
                                 android:paddingVertical="1dp"
                                 android:textAppearance="@style/TextAppearance.PinWake.Mono"
                                 android:textColor="@color/home_option_text_primary"
-                                android:textSize="9sp"
+                                android:textSize="11sp"
                                 android:textStyle="bold"
                                 android:visibility="gone"
                                 tools:text="500m"
@@ -1024,7 +1024,7 @@
                                 android:maxLines="1"
                                 android:text="@string/carousel_cta_select"
                                 android:textColor="@color/home_option_text_secondary"
-                                android:textSize="9sp"
+                                android:textSize="11sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
                     </LinearLayout>
@@ -1071,7 +1071,7 @@
                             android:maxLines="1"
                             android:text="@string/fav_tap_to_pin"
                             android:textColor="@color/uber_blue"
-                            android:textSize="10sp"
+                            android:textSize="11sp"
                             android:textStyle="bold" />
 
                         <LinearLayout
@@ -1089,7 +1089,7 @@
                                 android:maxLines="1"
                                 android:textAppearance="@style/TextAppearance.PinWake.Mono"
                                 android:textColor="@color/home_option_text_secondary"
-                                android:textSize="9sp"
+                                android:textSize="11sp"
                                 android:textStyle="bold"
                                 android:visibility="gone"
                                 tools:text="500m"
@@ -1102,7 +1102,7 @@
                                 android:maxLines="1"
                                 android:text="@string/carousel_cta_pin"
                                 android:textColor="@color/home_option_text_secondary"
-                                android:textSize="9sp"
+                                android:textSize="11sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
                     </LinearLayout>
@@ -1222,13 +1222,13 @@
                                 android:layout_marginTop="1dp"
                                 android:text="@string/gps_disabled_banner_body"
                                 android:textColor="@color/text_secondary"
-                                android:textSize="10sp" />
+                                android:textSize="11sp" />
                         </LinearLayout>
 
                         <TextView
                             android:id="@+id/btnEnableGpsBanner"
                             android:layout_width="wrap_content"
-                            android:layout_height="40dp"
+                            android:layout_height="48dp"
                             android:background="@drawable/bg_pill_white_cta"
                             android:gravity="center"
                             android:paddingHorizontal="12dp"
@@ -1507,7 +1507,7 @@
                     <LinearLayout
                         android:id="@+id/btnPreviewCar"
                         android:layout_width="wrap_content"
-                        android:layout_height="44dp"
+                        android:layout_height="48dp"
                         android:background="@drawable/bg_luxury_glass_pill_cyan"
                         android:clickable="true"
                         android:contentDescription="@string/nav_profile_driving"
@@ -1539,7 +1539,7 @@
                     <LinearLayout
                         android:id="@+id/btnPreviewBike"
                         android:layout_width="wrap_content"
-                        android:layout_height="44dp"
+                        android:layout_height="48dp"
                         android:layout_marginStart="6dp"
                         android:background="@drawable/bg_luxury_glass_pill"
                         android:clickable="true"
@@ -1572,7 +1572,7 @@
                     <LinearLayout
                         android:id="@+id/btnPreviewWalk"
                         android:layout_width="wrap_content"
-                        android:layout_height="44dp"
+                        android:layout_height="48dp"
                         android:layout_marginStart="6dp"
                         android:background="@drawable/bg_luxury_glass_pill"
                         android:clickable="true"
@@ -1605,7 +1605,7 @@
                     <LinearLayout
                         android:id="@+id/btnPreviewAddStop"
                         android:layout_width="wrap_content"
-                        android:layout_height="44dp"
+                        android:layout_height="48dp"
                         android:layout_marginStart="6dp"
                         android:background="@drawable/bg_luxury_glass_pill"
                         android:clickable="true"

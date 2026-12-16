@@ -6,6 +6,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
+import com.example.MainActivity
 import com.example.PinWakeApplication
 import com.example.R
 import com.example.ui.settings.SettingsActivity
@@ -37,7 +38,10 @@ class BootAndWatchdogReceiver : BroadcastReceiver() {
                     val active = repo.getActiveAlarmsOnce()
                     if (active.isNotEmpty()) {
                         if (PermissionHelper.hasBackgroundLocation(context)) {
-                            PinWakeService.startOrSync(context)
+                            val started = PinWakeService.startOrSyncWithResult(context)
+                            if (!started) {
+                                postTrackingInterruptedReminder(context, active.size)
+                            }
                         } else {
                             postBackgroundLocationReminder(context, active.size)
                         }
@@ -71,8 +75,32 @@ class BootAndWatchdogReceiver : BroadcastReceiver() {
         runCatching { nm.notify(NOTIFICATION_BG_LOCATION_ID, notification) }
     }
 
+    private fun postTrackingInterruptedReminder(context: Context, activeCount: Int) {
+        val nm = context.getSystemService(NotificationManager::class.java) ?: return
+        val resumeIntent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val contentPending = PendingIntent.getActivity(
+            context,
+            NOTIFICATION_WATCHDOG_BLOCKED_ID,
+            resumeIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val notification = NotificationCompat.Builder(context, PinWakeApplication.CHANNEL_PRE_ALERT)
+            .setSmallIcon(R.drawable.ic_pin_wake)
+            .setContentTitle(context.getString(R.string.watchdog_restart_blocked_title))
+            .setContentText(context.getString(R.string.watchdog_restart_blocked_body, activeCount))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_STATUS)
+            .setAutoCancel(true)
+            .setContentIntent(contentPending)
+            .build()
+        runCatching { nm.notify(NOTIFICATION_WATCHDOG_BLOCKED_ID, notification) }
+    }
+
     companion object {
         const val ACTION_WATCHDOG_RESTART = "com.example.service.ACTION_WATCHDOG_RESTART"
         private const val NOTIFICATION_BG_LOCATION_ID = 4099
+        private const val NOTIFICATION_WATCHDOG_BLOCKED_ID = 4100
     }
 }

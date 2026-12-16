@@ -67,38 +67,57 @@ class AlarmActionReceiver : BroadcastReceiver() {
                 )
                 if (PermissionHelper.hasTrackingLocation(context)) {
                     PinWakeService.dismissAlarm(context, alarmId)
-                } else if (alarmId > 0L && repo != null) {
-                    val pendingResult = goAsync()
-                    CoroutineScope(Dispatchers.IO).launch {
-                        try {
-                            repo.getAlarmById(alarmId)?.let { alarm ->
-                                repo.recordTripOutcome(alarm, TripOutcome.ARRIVED)
+                } else {
+                    PinWakeService.stopFallbackAudioIfNeeded(context)
+                    if (repo != null) {
+                        val pendingResult = goAsync()
+                        CoroutineScope(Dispatchers.IO).launch {
+                            try {
+                                if (alarmId > 0L) {
+                                    repo.getAlarmById(alarmId)?.let { alarm ->
+                                        repo.recordTripOutcome(alarm, TripOutcome.ARRIVED)
+                                    }
+                                    repo.setAlarmActive(
+                                        id = alarmId,
+                                        active = false,
+                                        lastDistanceMeters = null
+                                    )
+                                }
+                                if (repo.getActiveAlarmsOnce().isEmpty()) {
+                                    PinWakeService.stopTracking(context)
+                                }
+                            } finally {
+                                pendingResult.finish()
                             }
-                        } finally {
-                            pendingResult.finish()
                         }
+                    } else {
+                        PinWakeService.stopTracking(context)
                     }
                 }
             }
             ACTION_SNOOZE_500M -> {
                 AlarmVibrationHelper.cancelVibration(context)
                 val alarmId = intent.getLongExtra(PinWakeService.EXTRA_ALARM_ID, -1L)
-                val dist = intent.getFloatExtra(PinWakeService.EXTRA_DISTANCE_METERS, 0f)
+                val rawDist = intent.getFloatExtra(PinWakeService.EXTRA_DISTANCE_METERS, -1f)
+                val distOrNull = rawDist.takeIf { it >= 0f }
                 if (alarmId > 0L) {
                     context.sendBroadcast(
                         Intent(PinWakeService.ACTION_FINISH_RINGING_UI).setPackage(context.packageName)
                     )
                     if (PermissionHelper.hasTrackingLocation(context)) {
-                        PinWakeService.snooze500m(context, alarmId, dist)
-                    } else if (repo != null) {
-                        val pendingResult = goAsync()
-                        CoroutineScope(Dispatchers.IO).launch {
-                            try {
-                                repo.getAlarmById(alarmId)?.let { alarm ->
-                                    repo.applySnooze500m(alarm, dist)
+                        PinWakeService.snooze500m(context, alarmId, rawDist)
+                    } else {
+                        PinWakeService.stopFallbackAudioIfNeeded(context)
+                        if (repo != null) {
+                            val pendingResult = goAsync()
+                            CoroutineScope(Dispatchers.IO).launch {
+                                try {
+                                    repo.getAlarmById(alarmId)?.let { alarm ->
+                                        repo.applySnooze500m(alarm, distOrNull)
+                                    }
+                                } finally {
+                                    pendingResult.finish()
                                 }
-                            } finally {
-                                pendingResult.finish()
                             }
                         }
                     }

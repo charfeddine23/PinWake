@@ -125,6 +125,34 @@ object SearchPoiEngine {
         }
     }
 
+    private fun categoryVocabulary(category: PoiCategory): Set<String> = when (category) {
+        PoiCategory.MOSQUE -> MOSQUE_TOKENS
+        PoiCategory.PARKING -> PARKING_TOKENS
+        PoiCategory.FUEL -> FUEL_TOKENS
+        PoiCategory.RESTAURANT -> RESTAURANT_TOKENS
+        PoiCategory.PHARMACY -> PHARMACY_TOKENS
+        PoiCategory.HOSPITAL -> HOSPITAL_TOKENS
+    }
+
+    /**
+     * Checks an already category-constrained Overpass POI against a named POI query
+     * (e.g., "مسجد عمر" where OSM tags name="عمر" + amenity=place_of_worship & religion=muslim).
+     * Category vocabulary and filler words are stripped before checking proper-noun tokens.
+     */
+    fun matchesNamedOverpassCandidate(
+        rawQuery: String,
+        hintCategory: PoiCategory,
+        place: NominatimPlaceDto
+    ): Boolean {
+        val tokens = tokenize(rawQuery)
+        if (tokens.isEmpty()) return true
+        val vocab = categoryVocabulary(hintCategory)
+        val properTokens = tokens.filterNot { it in FILLER_TOKENS || it in vocab }
+        if (properTokens.isEmpty()) return true
+        val placeNorm = normalizeForMatch("${place.shortTitle()} ${place.displayName}")
+        return properTokens.all { tok -> placeNorm.contains(tok) }
+    }
+
     fun buildOverpassQuery(
         category: PoiCategory,
         centerLat: Double,
@@ -607,7 +635,9 @@ object SearchPoiEngine {
     ): Double {
         var score = 0.0
         val titleNorm = normalizeForMatch(place.shortTitle())
-        val fullNorm = normalizeForMatch("${place.shortTitle()} ${place.displayName}")
+        val fullNorm = normalizeForMatch(
+            "${place.shortTitle()} ${place.displayName} ${place.address?.amenity.orEmpty()}"
+        )
 
         // 1. Text accuracy score
         if (queryNorm.isNotBlank()) {

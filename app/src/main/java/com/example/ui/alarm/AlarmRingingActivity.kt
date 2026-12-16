@@ -135,12 +135,16 @@ class AlarmRingingActivity : AppCompatActivity() {
         val radius = alarmIntent.getIntExtra(PinWakeService.EXTRA_ALARM_RADIUS, 500)
         val vibrateEnabled = alarmIntent.getBooleanExtra(PinWakeService.EXTRA_ALARM_VIBRATE, true)
         val customRingtoneUri = alarmIntent.getStringExtra(PinWakeService.EXTRA_ALARM_RINGTONE_URI)
-        currentDistanceMeters = alarmIntent.getFloatExtra(PinWakeService.EXTRA_DISTANCE_METERS, 0f)
+        currentDistanceMeters = alarmIntent.getFloatExtra(PinWakeService.EXTRA_DISTANCE_METERS, -1f)
 
         binding.tvAlarmTitle.text = title
         binding.tvAlarmAddress.text = address
         binding.tvAlarmSubtitle.text = getString(R.string.alarm_ringing_subtitle, radius)
-        binding.tvDistanceRemaining.text = DistanceFormatter.formatCompactDistance(this, currentDistanceMeters)
+        binding.tvDistanceRemaining.text = if (currentDistanceMeters >= 0f) {
+            DistanceFormatter.formatCompactDistance(this, currentDistanceMeters)
+        } else {
+            getString(R.string.badge_inside_zone)
+        }
 
         startAlarmAudioWithCrescendo(customRingtoneUri)
         if (vibrateEnabled) {
@@ -295,8 +299,24 @@ class AlarmRingingActivity : AppCompatActivity() {
 
     private fun handleSnoozeMeters(meters: Int) {
         stopAudioAndVibration()
-        if (alarmId > 0L) {
-            PinWakeService.snoozeMeters(this, alarmId, currentDistanceMeters, meters)
+        val id = alarmId
+        if (id > 0L) {
+            if (com.example.util.PermissionHelper.hasTrackingLocation(this)) {
+                PinWakeService.snoozeMeters(this, id, currentDistanceMeters, meters)
+            } else {
+                PinWakeService.stopFallbackAudioIfNeeded(this)
+                val nm = getSystemService(android.app.NotificationManager::class.java)
+                nm?.cancel(PinWakeService.NOTIFICATION_ALARM_ID)
+                nm?.cancel(PinWakeService.alarmNotificationIdFor(id))
+                nm?.cancel(PinWakeService.preAlertNotificationIdFor(id))
+                val repo = (application as com.example.PinWakeApplication).container.repository
+                val distOrNull = currentDistanceMeters.takeIf { it >= 0f }
+                lifecycleScope.launch(kotlinx.coroutines.NonCancellable) {
+                    repo.getAlarmById(id)?.let { alarm ->
+                        repo.applySnooze(alarm, distOrNull, meters)
+                    }
+                }
+            }
         }
         Toast.makeText(
             this,
@@ -311,12 +331,16 @@ class AlarmRingingActivity : AppCompatActivity() {
         PinWakeService.dismissAlarm(this, alarmId)
         if (!com.example.util.PermissionHelper.hasTrackingLocation(this)) {
             val id = alarmId
-            if (id > 0L) {
-                val repo = (application as com.example.PinWakeApplication).container.repository
-                lifecycleScope.launch(kotlinx.coroutines.NonCancellable) {
+            val repo = (application as com.example.PinWakeApplication).container.repository
+            lifecycleScope.launch(kotlinx.coroutines.NonCancellable) {
+                if (id > 0L) {
                     repo.getAlarmById(id)?.let { alarm ->
                         repo.recordTripOutcome(alarm, com.example.data.local.entity.TripOutcome.ARRIVED)
                     }
+                    repo.setAlarmActive(id = id, active = false, lastDistanceMeters = null)
+                }
+                if (repo.getActiveAlarmsOnce().isEmpty()) {
+                    PinWakeService.stopTracking(applicationContext)
                 }
             }
         }

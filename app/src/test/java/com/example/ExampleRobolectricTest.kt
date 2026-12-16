@@ -362,7 +362,7 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun `apkUpdateManager findExistingDownloadedApk validates versioned filename and size`() {
+    fun `apkUpdateManager findExistingDownloadedApk rejects wrong size and unsigned cached files`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val manager = ApkUpdateManager(
             context = context,
@@ -385,8 +385,10 @@ class ExampleRobolectricTest {
             apkFile.writeText("123")
             assertEquals(null, manager.findExistingDownloadedApk(updateInfo))
 
+            // Matching size alone must NOT accept an unverified/unsigned cached APK
             apkFile.writeText("12345")
-            assertEquals(apkFile, manager.findExistingDownloadedApk(updateInfo))
+            assertEquals(null, manager.findExistingDownloadedApk(updateInfo))
+            assertFalse(apkFile.exists())
         } finally {
             apkFile.delete()
         }
@@ -1717,6 +1719,115 @@ class ExampleRobolectricTest {
         assertEquals(0, etaBubble.routeIndex)
         assertEquals("14 min", etaBubble.label)
         assertTrue(etaBubble.isSelected)
+    }
+
+    @Test
+    fun `searchPoiEngine matchesNamedOverpassCandidate matches proper nouns after stripping category words`() {
+        val omarMosque = com.example.data.remote.dto.NominatimPlaceDto(
+            placeId = 1001L,
+            lat = "36.7538",
+            lon = "3.0588",
+            displayName = "عمر، الجزائر الوسطى",
+            name = "عمر",
+            category = "amenity",
+            type = "place_of_worship"
+        )
+        val salamMosque = com.example.data.remote.dto.NominatimPlaceDto(
+            placeId = 1002L,
+            lat = "36.7600",
+            lon = "3.0600",
+            displayName = "السلام، الجزائر",
+            name = "السلام",
+            category = "amenity",
+            type = "place_of_worship"
+        )
+        assertTrue(
+            com.example.util.SearchPoiEngine.matchesNamedOverpassCandidate(
+                rawQuery = "مسجد عمر",
+                hintCategory = com.example.util.PoiCategory.MOSQUE,
+                place = omarMosque
+            )
+        )
+        assertFalse(
+            com.example.util.SearchPoiEngine.matchesNamedOverpassCandidate(
+                rawQuery = "مسجد عمر",
+                hintCategory = com.example.util.PoiCategory.MOSQUE,
+                place = salamMosque
+            )
+        )
+
+        val didoucheParking = com.example.data.remote.dto.NominatimPlaceDto(
+            placeId = 1003L,
+            lat = "36.7650",
+            lon = "3.0550",
+            displayName = "Didouche Mourad, Alger",
+            name = "Didouche Mourad",
+            category = "amenity",
+            type = "parking"
+        )
+        assertTrue(
+            com.example.util.SearchPoiEngine.matchesNamedOverpassCandidate(
+                rawQuery = "Parking Didouche",
+                hintCategory = com.example.util.PoiCategory.PARKING,
+                place = didoucheParking
+            )
+        )
+    }
+
+    @Test
+    fun `snooze500m with null distance halves radius instead of snoozing to zero meters`() = kotlinx.coroutines.runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = androidx.room.Room.inMemoryDatabaseBuilder(
+            context,
+            com.example.data.local.AppDatabase::class.java
+        ).allowMainThreadQueries().build()
+
+        try {
+            val repo = com.example.data.repository.PinWakeRepository(
+                geoAlarmDao = db.geoAlarmDao(),
+                tripHistoryDao = db.tripHistoryDao(),
+                nominatimApi = com.example.data.remote.NominatimApiService.create(),
+                trackingStateManager = com.example.data.repository.TrackingStateManager()
+            )
+            val id = repo.saveQuickAssignedLocation(
+                category = com.example.data.local.entity.FavoriteCategory.NONE,
+                title = "Station",
+                address = "Center",
+                latitude = 36.75,
+                longitude = 3.05,
+                radiusMeters = 400,
+                isActive = true
+            )
+            val alarm400 = repo.getAlarmById(id)!!
+            repo.applySnooze500m(alarm400, currentDistanceMeters = null)
+
+            val afterFirst = repo.getAlarmById(id)!!
+            assertEquals(150, afterFirst.radiusMeters)
+            assertEquals(0L, afterFirst.snoozedUntilMs)
+
+            repo.applySnooze500m(afterFirst, currentDistanceMeters = null)
+            val afterSecond = repo.getAlarmById(id)!!
+            assertEquals(75, afterSecond.radiusMeters)
+            assertEquals(0L, afterSecond.snoozedUntilMs)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun `apkUpdateManager rejects unsigned or corrupt cached apk`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val manager = com.example.util.ApkUpdateManager(
+            context = context,
+            gitHubApi = com.example.data.remote.GitHubReleaseApiService.create()
+        )
+        val fakeApk = java.io.File.createTempFile("fake-update", ".apk", context.cacheDir)
+        try {
+            fakeApk.writeText("not-a-signed-apk")
+            assertFalse(manager.verifyApkSignatureMatchesCurrentApp(fakeApk))
+        } finally {
+            fakeApk.delete()
+        }
     }
 }
 

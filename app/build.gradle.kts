@@ -109,9 +109,6 @@ dependencies {
   // Free Open-Source Vector Map Engine (MapLibre + OpenFreeMap)
   implementation(libs.maplibre.android.sdk)
 
-  // BlurView removed in favor of crisp flat Uber surfaces
-  // implementation(libs.dimezis.blurview)
-
   // Testing
   testImplementation(libs.junit)
   testImplementation(libs.androidx.junit)

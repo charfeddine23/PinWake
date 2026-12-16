@@ -111,7 +111,8 @@ class AlarmsActivity : AppCompatActivity() {
             }
         } else if (pending != null) {
             Toast.makeText(this, R.string.perm_location_needed_to_arm, Toast.LENGTH_LONG).show()
-            alarmAdapter.notifyDataSetChanged()
+            val idx = alarmAdapter.currentList.indexOfFirst { it.id == pending.id }
+            if (idx >= 0) alarmAdapter.notifyItemChanged(idx)
         }
     }
 
@@ -384,7 +385,8 @@ class AlarmsActivity : AppCompatActivity() {
     private fun handleToggleAlarm(alarm: GeoAlarmEntity, active: Boolean) {
         if (active && !PermissionHelper.hasTrackingLocation(this)) {
             pendingArmAlarm = alarm
-            alarmAdapter.notifyDataSetChanged()
+            val idx = alarmAdapter.currentList.indexOfFirst { it.id == alarm.id }
+            if (idx >= 0) alarmAdapter.notifyItemChanged(idx)
             fineLocationLauncher.launch(
                 arrayOf(
                     Manifest.permission.ACCESS_FINE_LOCATION,

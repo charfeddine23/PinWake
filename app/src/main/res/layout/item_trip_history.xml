@@ -58,7 +58,7 @@
                 android:paddingVertical="2dp"
                 android:textAppearance="@style/TextAppearance.PinWake.Mono"
                 android:textColor="@color/uber_green"
-                android:textSize="9sp"
+                android:textSize="11sp"
                 tools:text="ARRIVED" />
 
             <TextView
@@ -77,7 +77,7 @@
     <LinearLayout
         android:id="@+id/btnReplayTrip"
         android:layout_width="wrap_content"
-        android:layout_height="40dp"
+        android:layout_height="48dp"
         android:background="@drawable/bg_luxury_glass_pill"
         android:clickable="true"
         android:contentDescription="@string/cd_rearm_trip"

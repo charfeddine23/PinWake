@@ -132,10 +132,18 @@ class ApkUpdateManager(
         val current = _updateState.value
         val readyFile = current.downloadedApkFile
         if (readyFile != null && readyFile.exists()) {
-            onReadyToInstall?.invoke(readyFile)
-            return
+            if (verifyApkSignatureMatchesCurrentApp(readyFile)) {
+                onReadyToInstall?.invoke(readyFile)
+                return
+            } else {
+                readyFile.delete()
+                _updateState.value = current.copy(
+                    downloadedApkFile = null,
+                    downloadPercent = 0
+                )
+            }
         }
-        val info = current.availableUpdate ?: return
+        val info = _updateState.value.availableUpdate ?: return
         val cachedApk = findExistingDownloadedApk(info)
         if (cachedApk != null) {
             _updateState.value = _updateState.value.copy(
@@ -147,7 +155,7 @@ class ApkUpdateManager(
             onReadyToInstall?.invoke(cachedApk)
             return
         }
-        if (current.isDownloading) return
+        if (_updateState.value.isDownloading) return
 
         downloadJob?.cancel()
         downloadJob = scope.launch {
@@ -195,6 +203,12 @@ class ApkUpdateManager(
         val targetFile = File(updatesDir, versionedApkName(updateInfo))
         if (!targetFile.exists() || targetFile.length() <= 0L) return null
         if (updateInfo.apkAsset.size > 0L && targetFile.length() != updateInfo.apkAsset.size) {
+            return null
+        }
+        if (!verifyOptionalDigest(targetFile, updateInfo.apkAsset.digest) ||
+            !verifyApkSignatureMatchesCurrentApp(targetFile)
+        ) {
+            targetFile.delete()
             return null
         }
         return targetFile

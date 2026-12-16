@@ -55,7 +55,7 @@
                 android:maxLines="1"
                 android:text="@string/nav_tab_home"
                 android:textColor="@color/bottom_nav_icon_inactive"
-                android:textSize="10sp"
+                android:textSize="11sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -95,7 +95,7 @@
                 android:maxLines="1"
                 android:text="@string/nav_tab_alarms"
                 android:textColor="@color/bottom_nav_icon_inactive"
-                android:textSize="10sp"
+                android:textSize="11sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -137,7 +137,7 @@
                 android:maxLines="1"
                 android:text="@string/nav_tab_pin"
                 android:textColor="@color/text_primary"
-                android:textSize="10sp"
+                android:textSize="11sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -177,7 +177,7 @@
                 android:maxLines="1"
                 android:text="@string/section_trip_history"
                 android:textColor="@color/bottom_nav_icon_inactive"
-                android:textSize="10sp"
+                android:textSize="11sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -217,7 +217,7 @@
                 android:maxLines="1"
                 android:text="@string/settings_title"
                 android:textColor="@color/bottom_nav_icon_inactive"
-                android:textSize="10sp"
+                android:textSize="11sp"
                 android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>

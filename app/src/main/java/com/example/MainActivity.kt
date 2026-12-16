@@ -205,19 +205,26 @@ class MainActivity : AppCompatActivity() {
         val callback = pendingRingtoneCallback
         pendingRingtoneCallback = null
         if (result.resultCode != RESULT_OK || callback == null) return@registerForActivityResult
-        val uri: Uri? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            result.data?.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI, Uri::class.java)
-        } else {
-            @Suppress("DEPRECATION")
-            result.data?.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
+        val uri = result.data?.let {
+            androidx.core.content.IntentCompat.getParcelableExtra(
+                it,
+                RingtoneManager.EXTRA_RINGTONE_PICKED_URI,
+                Uri::class.java
+            )
         }
-        val title = if (uri != null) {
-            RingtoneManager.getRingtone(this, uri)?.getTitle(this)
+        val defaultUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+        if (uri == null || uri == defaultUri) {
+            callback(null, getString(R.string.ringtone_default_alarm))
+        } else {
+            val resolvedTitle = runCatching {
+                RingtoneManager.getRingtone(this, uri)?.getTitle(this)
+            }.getOrNull()
+                ?.trim()
+                ?.takeIf { it.isNotBlank() }
+                ?: uri.lastPathSegment
                 ?: getString(R.string.ringtone_default_alarm)
-        } else {
-            getString(R.string.ringtone_default_alarm)
+            callback(uri.toString(), resolvedTitle.take(80))
         }
-        callback(uri?.toString(), title)
     }
 
     private val providersChangedReceiver = object : BroadcastReceiver() {
@@ -299,7 +306,12 @@ class MainActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         val initialStyle = OpenFreeMapStyles.getSavedStyle(this)
-        ThemeManager.applySystemBarIcons(this, !initialStyle.isDark)
+        val isDayTheme = !ThemeManager.isNightModeActive(this)
+        ThemeManager.applySystemBarIcons(
+            this,
+            isLightBackground = !initialStyle.isDark,
+            isLightNavBar = isDayTheme
+        )
 
         binding.dashboardMapView.onCreate(savedInstanceState)
 
@@ -417,7 +429,12 @@ class MainActivity : AppCompatActivity() {
 
         val savedStyle = OpenFreeMapStyles.getSavedStyle(this)
         val saved3d = OpenFreeMapStyles.is3dBuildingsEnabled(this)
-        ThemeManager.applySystemBarIcons(this, !savedStyle.isDark)
+        val isDayTheme = !ThemeManager.isNightModeActive(this)
+        ThemeManager.applySystemBarIcons(
+            this,
+            isLightBackground = !savedStyle.isDark,
+            isLightNavBar = isDayTheme
+        )
 
         val map = heroMap
         val currentStyle = map?.style
@@ -873,7 +890,12 @@ class MainActivity : AppCompatActivity() {
         val enable3d = OpenFreeMapStyles.is3dBuildingsEnabled(this)
         loadedHeroStyle = styleOption
         loadedHero3dState = enable3d
-        ThemeManager.applySystemBarIcons(this, !styleOption.isDark)
+        val isDayTheme = !ThemeManager.isNightModeActive(this)
+        ThemeManager.applySystemBarIcons(
+            this,
+            isLightBackground = !styleOption.isDark,
+            isLightNavBar = isDayTheme
+        )
 
         map.setStyle(Style.Builder().fromUri(styleOption.styleUrl)) { loadedStyle ->
             if (isDestroyed || isFinishing) return@setStyle
@@ -2876,14 +2898,15 @@ class MainActivity : AppCompatActivity() {
         onPicked: (uri: String?, title: String) -> Unit
     ) {
         pendingRingtoneCallback = onPicked
+        val defaultUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+        val existingUri = currentUri?.takeIf { it.isNotBlank() }?.let { Uri.parse(it) } ?: defaultUri
         val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
             putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM)
+            putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, getString(R.string.map_ringtone_label))
             putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
             putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
-            putExtra(
-                RingtoneManager.EXTRA_RINGTONE_EXISTING_URI,
-                currentUri?.let { Uri.parse(it) }
-            )
+            putExtra(RingtoneManager.EXTRA_RINGTONE_DEFAULT_URI, defaultUri)
+            putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, existingUri)
         }
         runCatching { ringtonePickerLauncher.launch(intent) }
     }

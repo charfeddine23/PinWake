@@ -2,6 +2,7 @@ package com.example.ui.nav
 
 import android.view.LayoutInflater
 import android.view.ViewGroup
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import com.example.R
 import com.example.databinding.ItemNavStepBinding
@@ -16,9 +17,32 @@ class NavStepsAdapter : RecyclerView.Adapter<NavStepsAdapter.StepViewHolder>() {
     private var destinationTitle: String = ""
 
     fun submitSteps(newSteps: List<NavStep>, destinationTitle: String) {
+        val oldSteps = this.steps
+        val oldTitle = this.destinationTitle
+        val diff = DiffUtil.calculateDiff(object : DiffUtil.Callback() {
+            override fun getOldListSize(): Int = oldSteps.size
+
+            override fun getNewListSize(): Int = newSteps.size
+
+            override fun areItemsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean {
+                val oldItem = oldSteps[oldItemPosition]
+                val newItem = newSteps[newItemPosition]
+                return oldItem.index == newItem.index &&
+                    oldItem.iconType == newItem.iconType &&
+                    oldItem.streetName == newItem.streetName &&
+                    oldItem.type == newItem.type
+            }
+
+            override fun areContentsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean {
+                val oldItem = oldSteps[oldItemPosition]
+                val newItem = newSteps[newItemPosition]
+                return oldItem == newItem &&
+                    (oldItem.iconType != ManeuverIconType.ARRIVE || oldTitle == destinationTitle)
+            }
+        })
         this.steps = newSteps
         this.destinationTitle = destinationTitle
-        notifyDataSetChanged()
+        diff.dispatchUpdatesTo(this)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): StepViewHolder {
