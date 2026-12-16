@@ -242,13 +242,16 @@
     <string name="bg_readiness_dialog_message_battery">To prevent Android from pausing active alarms in the background, allow Unrestricted battery usage.</string>
 
     <!-- On-Demand Navigation Assist -->
-    <string name="nav_assist_eta_unknown">ETA --</string>
+    <string name="nav_assist_eta_unknown">ETA —</string>
     <string name="nav_assist_eta_now">Arriving</string>
     <string name="nav_assist_eta_min">%1$d min</string>
     <string name="nav_assist_eta_est_min">~%1$d min</string>
     <string name="nav_assist_eta_hr_min">%1$dh %2$dm</string>
     <string name="nav_assist_eta_est_hr_min">~%1$dh %2$dm</string>
     <string name="nav_assist_distance_bearing">%1$s · %2$s (%3$d°)</string>
+    <string name="distance_eta_separator">%1$s · %2$s</string>
+    <string name="nav_remaining_dist_parens">(%1$s)</string>
+    <string name="trip_history_meta_format">%1$s · %2$s · %3$s</string>
     <string name="nav_assist_navigate">Navigate</string>
     <string name="nav_assist_route_on">Route ON</string>
     <string name="nav_assist_route_off">Route</string>

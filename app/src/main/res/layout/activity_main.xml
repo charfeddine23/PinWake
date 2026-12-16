@@ -5,19 +5,16 @@
     android:id="@+id/rootCoordinator"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_midnight"
     android:clipChildren="false"
     android:clipToPadding="false"
     tools:context=".MainActivity">
 
     <!-- Fullscreen Uber-Styled Map Canvas -->
     <FrameLayout
-        android:id="@+id/contentMain"
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
         <FrameLayout
-            android:id="@+id/mapHeroContainer"
             android:layout_width="match_parent"
             android:layout_height="match_parent">
 
@@ -660,7 +657,6 @@
                 android:paddingEnd="14dp">
 
                 <FrameLayout
-                    android:id="@+id/brandLeadingSlot"
                     android:layout_width="32dp"
                     android:layout_height="32dp">
 
@@ -788,14 +784,12 @@
             android:layout_height="wrap_content">
 
             <View
-                android:id="@+id/sheetBackground"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:background="@drawable/glass_sheet_fallback"
                 android:elevation="2dp" />
 
             <LinearLayout
-                android:id="@+id/contentContainer"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:elevation="4dp"
@@ -814,7 +808,6 @@
                     android:focusable="true">
 
                     <View
-                        android:id="@+id/viewSheetHandle"
                         android:layout_width="38dp"
                         android:layout_height="4dp"
                         android:layout_gravity="center"
@@ -1359,7 +1352,6 @@
                 android:paddingEnd="14dp">
 
                 <ImageView
-                    android:id="@+id/ivQuickStationFullMap"
                     android:layout_width="30dp"
                     android:layout_height="30dp"
                     android:background="@drawable/bg_badge_cyan"
@@ -1411,7 +1403,6 @@
                 android:paddingEnd="14dp">
 
                 <ImageView
-                    android:id="@+id/ivQuickWorkFullMap"
                     android:layout_width="30dp"
                     android:layout_height="30dp"
                     android:background="@drawable/bg_badge_cyan"
@@ -1463,7 +1454,6 @@
                 android:paddingEnd="14dp">
 
                 <ImageView
-                    android:id="@+id/ivQuickHomeFullMap"
                     android:layout_width="30dp"
                     android:layout_height="30dp"
                     android:background="@drawable/bg_badge_emerald"

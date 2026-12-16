@@ -33,10 +33,4 @@ object LanguageManager {
         AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(normalized))
         return normalized
     }
-
-    fun toggleLanguage(context: Context): String {
-        val current = getCurrentLanguageCode(context)
-        val next = if (current == "ar") "en" else "ar"
-        return setLanguage(context, next)
-    }
 }

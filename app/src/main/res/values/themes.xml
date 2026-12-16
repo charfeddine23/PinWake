@@ -38,7 +38,7 @@
     </style>
 
     <style name="Theme.PinWake.Alarm" parent="Theme.PinWake">
-        <item name="android:windowBackground">@color/black</item>
+        <item name="android:windowBackground">@color/bg_midnight</item>
         <item name="android:windowShowWallpaper">false</item>
         <item name="android:windowFullscreen">false</item>
     </style>

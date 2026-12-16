@@ -4,7 +4,6 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
-import android.os.Build
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import com.example.R
@@ -68,7 +67,7 @@ class NavigationVoiceCoach(context: Context) {
         val lang = LanguageManager.getCurrentLanguageCode(appContext)
         if (lang == lastAppliedLocaleTag) return
         lastAppliedLocaleTag = lang
-        val locale = if (lang == "ar") Locale("ar") else Locale.US
+        val locale = if (lang == "ar") Locale.forLanguageTag("ar") else Locale.US
         runCatching {
             val res = tts?.setLanguage(locale)
             if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
@@ -164,38 +163,24 @@ class NavigationVoiceCoach(context: Context) {
     private fun requestAudioFocus() {
         val am = audioManager ?: return
         runCatching {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                val req = focusRequest ?: AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
-                    .setAudioAttributes(
-                        AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
-                            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                            .build()
-                    )
-                    .setOnAudioFocusChangeListener(audioFocusListener)
-                    .build()
-                    .also { focusRequest = it }
-                am.requestAudioFocus(req)
-            } else {
-                @Suppress("DEPRECATION")
-                am.requestAudioFocus(
-                    audioFocusListener,
-                    AudioManager.STREAM_MUSIC,
-                    AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK
+            val req = focusRequest ?: AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
+                .setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build()
                 )
-            }
+                .setOnAudioFocusChangeListener(audioFocusListener)
+                .build()
+                .also { focusRequest = it }
+            am.requestAudioFocus(req)
         }
     }
 
     private fun abandonAudioFocus() {
         val am = audioManager ?: return
         runCatching {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                focusRequest?.let { am.abandonAudioFocusRequest(it) }
-            } else {
-                @Suppress("DEPRECATION")
-                am.abandonAudioFocus(audioFocusListener)
-            }
+            focusRequest?.let { am.abandonAudioFocusRequest(it) }
         }
     }
 

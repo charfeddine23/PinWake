@@ -50,7 +50,6 @@
     <!-- Frosted Uber Obsidian Chrome Tint -->
     <color name="liquid_glass_tint">#D9141414</color>
     <color name="liquid_glass_stroke">#2E2E2E</color>
-    <color name="liquid_glass_indicator">#2E2E2E</color>
 
     <!-- Uber Flush Edge-to-Edge Bottom Navigation Dock (Night) -->
     <color name="bottom_nav_bg">#000000</color>
@@ -60,7 +59,7 @@
     <!-- Active Semantic Accents -->
     <color name="accent_emerald">#06C167</color>
     <color name="accent_rose">#F25138</color>
-    <color name="accent_amber">#FFFFFF</color>
+    <color name="accent_amber">#FFC043</color>
 
     <!-- Uber Typography Ink (Night) -->
     <color name="text_primary">#FFFFFF</color>
@@ -87,6 +86,7 @@
     <color name="nav_cockpit_ripple">#33FFFFFF</color>
     <color name="nav_cockpit_text_primary">#E5E5E5</color>
     <color name="nav_cockpit_text_secondary">#D4D4D4</color>
+    <color name="nav_cockpit_text_muted">#A6A6A6</color>
     <color name="nav_cockpit_progress_active">#06C167</color>
     <color name="nav_cockpit_progress_track">#33FFFFFF</color>
 

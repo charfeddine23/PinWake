@@ -609,15 +609,6 @@ object SearchPoiEngine {
         return (r * c).toFloat()
     }
 
-    private fun poiQualityTier(place: NominatimPlaceDto, category: PoiCategory): Int {
-        val type = place.type.orEmpty().lowercase(Locale.US)
-        if (type.endsWith("_private")) return 3
-        if (category == PoiCategory.PARKING && type == "parking_space") return 2
-        val hasRealName = !place.name.isNullOrBlank() &&
-            !place.name.equals(place.address?.amenity, ignoreCase = true)
-        return if (hasRealName) 0 else 1
-    }
-
     private fun isRicherPoiCandidate(candidate: NominatimPlaceDto, existing: NominatimPlaceDto): Boolean {
         val candHasName = !candidate.name.isNullOrBlank() &&
             !candidate.name.equals(candidate.address?.amenity, ignoreCase = true)

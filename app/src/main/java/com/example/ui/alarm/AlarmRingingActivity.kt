@@ -345,7 +345,7 @@ class AlarmRingingActivity : AppCompatActivity() {
             }
         }
         val keyguardManager = getSystemService(KeyguardManager::class.java)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && keyguardManager?.isKeyguardLocked == true) {
+        if (keyguardManager?.isKeyguardLocked == true) {
             keyguardManager.requestDismissKeyguard(this, null)
         }
         Toast.makeText(this, R.string.alarm_dismissed_toast, Toast.LENGTH_SHORT).show()

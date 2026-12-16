@@ -1175,15 +1175,10 @@ class ExampleRobolectricTest {
         assertEquals(0xCC276EF1.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.geofence_stroke))
 
         listOf(
-            R.drawable.glass_pill,
             R.drawable.glass_pill_fallback,
-            R.drawable.glass_circle,
             R.drawable.glass_circle_fallback,
-            R.drawable.glass_card,
             R.drawable.glass_card_fallback,
-            R.drawable.glass_sheet,
             R.drawable.glass_sheet_fallback,
-            R.drawable.tab_indicator,
             R.drawable.bg_uber_header_bar,
             R.drawable.bg_uber_cta_circle,
             R.drawable.bg_uber_cta_button,
@@ -1192,13 +1187,11 @@ class ExampleRobolectricTest {
             R.drawable.bg_where_to_box,
             R.drawable.bg_uber_route_box,
             R.drawable.bg_uber_pin_dot_origin,
-            R.drawable.bg_uber_pin_square_dest,
             R.drawable.bg_bottom_nav_dock,
             R.drawable.bg_bottom_nav_active,
             R.drawable.bg_circle_glass_outline,
             R.drawable.bg_circle_solid_white_close,
             R.drawable.bg_pill_white_cta,
-            R.drawable.bg_vertical_dashed_line,
             R.drawable.bg_card_white_option,
             R.drawable.bg_card_white_amber_selected
         ).forEach { resId ->
@@ -1215,7 +1208,7 @@ class ExampleRobolectricTest {
         assertEquals(0xD9141414.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.liquid_glass_tint))
         assertEquals(0xFF2E2E2E.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.liquid_glass_stroke))
         assertEquals(0xCC4A88F5.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.geofence_stroke))
-        assertEquals(0xFFFFFFFF.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.accent_amber))
+        assertEquals(0xFFFFC043.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.accent_amber))
         assertEquals(0xFFFFC043.toInt(), androidx.core.content.ContextCompat.getColor(context, R.color.uber_amber))
     }
 
@@ -1245,8 +1238,8 @@ class ExampleRobolectricTest {
         assertFalse(mainTags.contains("eightbitlab.com.blurview.BlurTarget"))
         assertFalse(mainTags.contains("eightbitlab.com.blurview.BlurView"))
         assertFalse(mainTags.contains("com.example.ui.widget.LiquidGlassTopFadeView"))
-        assertTrue(mainIds.contains(R.id.contentMain))
-        assertTrue(mainIds.contains(R.id.sheetBackground))
+        assertTrue(mainIds.contains(R.id.rootCoordinator))
+        assertTrue(mainIds.contains(R.id.scrollDashboard))
         assertTrue(mainIds.contains(R.id.btnQuickStationFullMap))
         assertTrue(mainIds.contains(R.id.heroVioletHeader))
         assertTrue(mainIds.contains(R.id.cardHeroFromLocation))
@@ -1265,7 +1258,7 @@ class ExampleRobolectricTest {
         assertFalse(navTags.contains("eightbitlab.com.blurview.BlurTarget"))
         assertFalse(navTags.contains("eightbitlab.com.blurview.BlurView"))
         assertFalse(navTags.contains("com.example.ui.widget.LiquidGlassTopFadeView"))
-        assertTrue(navIds.contains(R.id.contentNav))
+        assertTrue(navIds.contains(R.id.navRoot))
         assertTrue(navIds.contains(R.id.cardManeuverHud))
         assertTrue(navIds.contains(R.id.cardNavBottomHud))
         assertTrue(navIds.contains(R.id.navBottomHudContent))
@@ -1273,7 +1266,7 @@ class ExampleRobolectricTest {
 
         val settingsController = org.robolectric.Robolectric.buildActivity(com.example.ui.settings.SettingsActivity::class.java).setup()
         val settingsActivity = settingsController.get()
-        assertTrue(settingsActivity.findViewById<android.view.View>(R.id.contentSettings) != null)
+        assertTrue(settingsActivity.findViewById<android.view.View>(R.id.tabSettingsAlerts) != null)
         assertTrue(settingsActivity.findViewById<android.view.View>(R.id.bottomNavDock) != null)
         assertTrue(settingsActivity.findViewById<android.view.View>(R.id.optThemeLight) != null)
         assertEquals(android.view.View.VISIBLE, settingsActivity.findViewById<android.view.View>(R.id.sectionSettingsAlerts).visibility)
@@ -1285,12 +1278,12 @@ class ExampleRobolectricTest {
         settingsController.pause().stop().destroy()
 
         val alarmsController = org.robolectric.Robolectric.buildActivity(com.example.ui.alarms.AlarmsActivity::class.java).setup()
-        assertTrue(alarmsController.get().findViewById<android.view.View>(R.id.contentAlarms) != null)
+        assertTrue(alarmsController.get().findViewById<android.view.View>(R.id.rootAlarms) != null)
         assertTrue(alarmsController.get().findViewById<android.view.View>(R.id.bottomNavDock) != null)
         alarmsController.pause().stop().destroy()
 
         val historyController = org.robolectric.Robolectric.buildActivity(com.example.ui.history.TripsHistoryActivity::class.java).setup()
-        assertTrue(historyController.get().findViewById<android.view.View>(R.id.contentHistory) != null)
+        assertTrue(historyController.get().findViewById<android.view.View>(R.id.rootTripsHistory) != null)
         assertTrue(historyController.get().findViewById<android.view.View>(R.id.bottomNavDock) != null)
         historyController.pause().stop().destroy()
     }

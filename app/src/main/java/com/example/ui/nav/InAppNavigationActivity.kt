@@ -11,6 +11,7 @@ import android.location.LocationManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Looper
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
@@ -311,6 +312,19 @@ class InAppNavigationActivity : AppCompatActivity() {
             set.connect(R.id.layoutNavQuickTools, ConstraintSet.BOTTOM, R.id.cardNavBottomHud, ConstraintSet.TOP, (10f * density).toInt())
         }
         set.applyTo(binding.navRoot)
+
+        val gapPx = (8f * density).toInt()
+        binding.layoutNavQuickTools.orientation =
+            if (isLandscape) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+        binding.layoutNavQuickTools.gravity =
+            if (isLandscape) Gravity.CENTER_VERTICAL else Gravity.END
+        for (i in 0 until binding.layoutNavQuickTools.childCount) {
+            val child = binding.layoutNavQuickTools.getChildAt(i)
+            val lp = child.layoutParams as? ViewGroup.MarginLayoutParams ?: continue
+            lp.topMargin = if (!isLandscape && i > 0) gapPx else 0
+            lp.marginStart = if (isLandscape && i > 0) gapPx else 0
+            child.layoutParams = lp
+        }
     }
 
     private fun setupHudAppearance() {
@@ -927,13 +941,13 @@ class InAppNavigationActivity : AppCompatActivity() {
             binding.tvNavRouteModeBadge.setText(R.string.nav_mode_road)
         }
 
-        val nextStep = progress.followingStep
-        val showNextStep = nextStep != null && !progress.hasArrived
+        val nextStep = progress.followingStep?.takeUnless { progress.hasArrived }
+        val showNextStep = nextStep != null
         val wasNextStepVisible = binding.layoutNextStepStrip.visibility == View.VISIBLE
         if (wasNextStepVisible != showNextStep) {
             TransitionHelper.animateLayoutChange(binding.cardManeuverHud, 180L)
         }
-        if (showNextStep && nextStep != null) {
+        if (nextStep != null) {
             binding.layoutNextStepStrip.visibility = View.VISIBLE
             binding.ivNextStepIcon.setImageResource(iconResFor(nextStep.iconType))
             val nextText = InAppNavigationEngine.formatInstruction(this, nextStep, destLabel)
@@ -949,7 +963,10 @@ class InAppNavigationActivity : AppCompatActivity() {
             etaSeconds = progress.remainingDurationSeconds,
             isLiveSpeed = progress.isLiveSpeedEta
         )
-        binding.tvNavRemainingDist.text = "(${DistanceFormatter.formatCompactDistance(this, progress.remainingDistanceMeters)})"
+        binding.tvNavRemainingDist.text = getString(
+            R.string.nav_remaining_dist_parens,
+            DistanceFormatter.formatCompactDistance(this, progress.remainingDistanceMeters)
+        )
 
         val arrivalMs = System.currentTimeMillis() + progress.remainingDurationSeconds * 1000L
         val clock = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(arrivalMs))
@@ -1102,7 +1119,7 @@ class InAppNavigationActivity : AppCompatActivity() {
         val iconSize = (20f * density).toInt()
         val gap = (6f * density).toInt()
         val activeTint = Color.WHITE
-        val dimTint = Color.parseColor("#A6A6A6")
+        val dimTint = ContextCompat.getColor(this, R.color.nav_cockpit_text_muted)
 
         lanes.take(6).forEach { lane ->
             val iconRes = when (lane.direction) {

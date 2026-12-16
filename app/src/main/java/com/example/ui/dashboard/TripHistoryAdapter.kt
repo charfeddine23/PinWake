@@ -81,7 +81,12 @@ class TripHistoryAdapter(
             val timeFormatted = DateFormat.getTimeFormat(ctx).format(Date(item.triggeredAt))
             val dateFormatted = DateFormat.getMediumDateFormat(ctx).format(Date(item.triggeredAt))
             val radiusFormatted = DistanceFormatter.formatRadiusSliderValue(ctx, item.radiusMeters)
-            binding.tvHistoryTime.text = "$dateFormatted · $timeFormatted · $radiusFormatted"
+            binding.tvHistoryTime.text = ctx.getString(
+                R.string.trip_history_meta_format,
+                dateFormatted,
+                timeFormatted,
+                radiusFormatted
+            )
 
             when (item.outcome) {
                 TripOutcome.ARRIVED -> {

@@ -5,12 +5,10 @@
     android:id="@+id/navRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_midnight"
     tools:context=".ui.nav.InAppNavigationActivity">
 
     <!-- Full-Screen Minimalist Navigation Map Canvas -->
     <FrameLayout
-        android:id="@+id/contentNav"
         android:layout_width="0dp"
         android:layout_height="0dp"
         app:layout_constraintBottom_toBottomOf="parent"
@@ -510,7 +508,7 @@
                 android:layout_height="24dp"
                 android:contentDescription="@string/cd_nav_report_alert"
                 android:src="@drawable/ic_warning_amber"
-                app:tint="@color/text_on_accent" />
+                app:tint="@color/black" />
         </LinearLayout>
     </LinearLayout>
 

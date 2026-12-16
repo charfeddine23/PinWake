@@ -105,7 +105,7 @@ class SmartRadiusPickerController(
         val input = EditText(context).apply {
             inputType = InputType.TYPE_CLASS_NUMBER
             hint = context.getString(R.string.radius_manual_hint)
-            setText(radiusMeters.toString())
+            setText(String.format(java.util.Locale.getDefault(), "%d", radiusMeters))
             setSelection(text.length)
         }
         container.addView(input)

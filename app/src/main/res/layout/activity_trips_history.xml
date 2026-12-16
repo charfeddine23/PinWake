@@ -5,13 +5,11 @@
     android:id="@+id/rootTripsHistory"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_midnight"
     android:clipChildren="false"
     android:clipToPadding="false"
     tools:context=".ui.history.TripsHistoryActivity">
 
     <FrameLayout
-        android:id="@+id/contentHistory"
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
@@ -31,47 +29,62 @@
                 tools:itemCount="3"
                 tools:listitem="@layout/item_trip_history" />
 
-            <LinearLayout
-                android:id="@+id/emptyHistoryCard"
+            <ScrollView
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:layout_marginHorizontal="24dp"
-                android:background="@drawable/bg_alarm_card_luxury"
-                android:gravity="center"
-                android:orientation="vertical"
-                android:padding="28dp"
-                android:visibility="gone"
-                tools:visibility="visible">
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:fillViewport="true"
+                android:paddingTop="180dp"
+                android:paddingBottom="96dp"
+                android:scrollbars="none">
 
-                <ImageView
-                    android:layout_width="52dp"
-                    android:layout_height="52dp"
-                    android:background="@drawable/bg_icon_circle_dark"
-                    android:contentDescription="@string/section_trip_history"
-                    android:padding="12dp"
-                    android:src="@drawable/ic_replay"
-                    app:tint="@color/text_primary" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:text="@string/empty_history_title"
-                    android:textAppearance="@style/TextAppearance.PinWake.Title"
-                    android:textColor="@color/text_primary"
-                    android:textSize="17sp"
-                    android:textStyle="bold" />
-
-                <TextView
+                <FrameLayout
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:gravity="center"
-                    android:text="@string/empty_history_desc"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="13sp" />
-            </LinearLayout>
+                    android:layout_height="wrap_content">
+
+                    <LinearLayout
+                        android:id="@+id/emptyHistoryCard"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:layout_marginHorizontal="24dp"
+                        android:background="@drawable/bg_alarm_card_luxury"
+                        android:gravity="center"
+                        android:orientation="vertical"
+                        android:padding="28dp"
+                        android:visibility="gone"
+                        tools:visibility="visible">
+
+                        <ImageView
+                            android:layout_width="52dp"
+                            android:layout_height="52dp"
+                            android:background="@drawable/bg_icon_circle_dark"
+                            android:contentDescription="@string/section_trip_history"
+                            android:padding="12dp"
+                            android:src="@drawable/ic_replay"
+                            app:tint="@color/text_primary" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="14dp"
+                            android:text="@string/empty_history_title"
+                            android:textAppearance="@style/TextAppearance.PinWake.Title"
+                            android:textColor="@color/text_primary"
+                            android:textSize="17sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:gravity="center"
+                            android:text="@string/empty_history_desc"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="13sp" />
+                    </LinearLayout>
+                </FrameLayout>
+            </ScrollView>
         </FrameLayout>
     </FrameLayout>
 
@@ -144,7 +157,6 @@
 
         <!-- Summary Strip -->
         <LinearLayout
-            android:id="@+id/cardHistoryInsights"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="16dp"

@@ -105,11 +105,6 @@ object PermissionHelper {
         )
     }
 
-    fun needsMandatoryBackgroundReadiness(context: Context): Boolean {
-        val status = checkStatus(context)
-        return status.hasFineLocation && (!status.hasBackgroundLocation || !status.isBatteryUnrestricted)
-    }
-
     fun promptMandatoryBackgroundReadinessIfNeeded(
         activity: AppCompatActivity,
         onComplete: (() -> Unit)? = null

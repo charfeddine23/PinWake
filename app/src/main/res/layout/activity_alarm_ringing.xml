@@ -5,19 +5,7 @@
     android:id="@+id/alarmRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_midnight"
     tools:context=".ui.alarm.AlarmRingingActivity">
-
-    <!-- Flat dark Uber-safe background -->
-    <View
-        android:id="@+id/bgAlarmRinging"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:background="@color/bg_midnight"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
 
     <!-- Top Arrival Status Pill -->
     <TextView
@@ -49,7 +37,6 @@
         app:layout_constraintVertical_chainStyle="packed">
 
         <com.example.ui.alarm.RadarPulseView
-            android:id="@+id/radarPulseView"
             android:layout_width="match_parent"
             android:layout_height="match_parent" />
 
@@ -246,7 +233,7 @@
                     android:maxLines="1"
                     android:text="@string/alarm_snooze_1km"
                     android:textAppearance="@style/TextAppearance.PinWake.Mono"
-                    android:textColor="@color/text_primary"
+                    android:textColor="@color/white"
                     android:textSize="15sp"
                     android:textStyle="bold" />
             </LinearLayout>

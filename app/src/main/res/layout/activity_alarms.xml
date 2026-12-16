@@ -5,13 +5,11 @@
     android:id="@+id/rootAlarms"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_midnight"
     android:clipChildren="false"
     android:clipToPadding="false"
     tools:context=".ui.alarms.AlarmsActivity">
 
     <FrameLayout
-        android:id="@+id/contentAlarms"
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
@@ -31,47 +29,62 @@
                 tools:itemCount="3"
                 tools:listitem="@layout/item_alarm_card" />
 
-            <LinearLayout
-                android:id="@+id/emptyAlarmsCard"
+            <ScrollView
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:layout_marginHorizontal="24dp"
-                android:background="@drawable/bg_alarm_card_luxury"
-                android:gravity="center"
-                android:orientation="vertical"
-                android:padding="28dp"
-                android:visibility="gone"
-                tools:visibility="visible">
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:fillViewport="true"
+                android:paddingTop="136dp"
+                android:paddingBottom="148dp"
+                android:scrollbars="none">
 
-                <ImageView
-                    android:layout_width="52dp"
-                    android:layout_height="52dp"
-                    android:background="@drawable/bg_icon_circle_dark"
-                    android:contentDescription="@string/cd_alarm_icon"
-                    android:padding="12dp"
-                    android:src="@drawable/ic_pin_wake"
-                    app:tint="@color/text_primary" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:text="@string/empty_alarms_title"
-                    android:textAppearance="@style/TextAppearance.PinWake.Title"
-                    android:textColor="@color/text_primary"
-                    android:textSize="17sp"
-                    android:textStyle="bold" />
-
-                <TextView
+                <FrameLayout
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:gravity="center"
-                    android:text="@string/empty_alarms_desc"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="13sp" />
-            </LinearLayout>
+                    android:layout_height="wrap_content">
+
+                    <LinearLayout
+                        android:id="@+id/emptyAlarmsCard"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:layout_marginHorizontal="24dp"
+                        android:background="@drawable/bg_alarm_card_luxury"
+                        android:gravity="center"
+                        android:orientation="vertical"
+                        android:padding="28dp"
+                        android:visibility="gone"
+                        tools:visibility="visible">
+
+                        <ImageView
+                            android:layout_width="52dp"
+                            android:layout_height="52dp"
+                            android:background="@drawable/bg_icon_circle_dark"
+                            android:contentDescription="@string/cd_alarm_icon"
+                            android:padding="12dp"
+                            android:src="@drawable/ic_pin_wake"
+                            app:tint="@color/text_primary" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="14dp"
+                            android:text="@string/empty_alarms_title"
+                            android:textAppearance="@style/TextAppearance.PinWake.Title"
+                            android:textColor="@color/text_primary"
+                            android:textSize="17sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:gravity="center"
+                            android:text="@string/empty_alarms_desc"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="13sp" />
+                    </LinearLayout>
+                </FrameLayout>
+            </ScrollView>
         </FrameLayout>
     </FrameLayout>
 

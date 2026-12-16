@@ -926,13 +926,16 @@ object MapStyleHelper {
     }
 
     private fun registerFavoriteMarkerImages(context: Context, style: Style) {
-        val uberInk = Color.parseColor("#000000")
+        val uberInk = ContextCompat.getColor(context, R.color.black)
+        val greenMarker = ContextCompat.getColor(context, R.color.map_poi_mosque)
+        val blueMarker = ContextCompat.getColor(context, R.color.map_marker_blue_day)
+        val redMarker = ContextCompat.getColor(context, R.color.map_poi_hospital)
         val specs = listOf(
-            Triple(MARKER_IMAGE_HOME, R.drawable.ic_home, Color.parseColor("#05944F")),
-            Triple(MARKER_IMAGE_WORK, R.drawable.ic_work, Color.parseColor("#276EF1")),
+            Triple(MARKER_IMAGE_HOME, R.drawable.ic_home, greenMarker),
+            Triple(MARKER_IMAGE_WORK, R.drawable.ic_work, blueMarker),
             Triple(MARKER_IMAGE_STATION, R.drawable.ic_train, uberInk),
-            Triple(MARKER_IMAGE_CUSTOM, R.drawable.ic_star, Color.parseColor("#05944F")),
-            Triple(MARKER_IMAGE_ALARM, R.drawable.ic_pin_wake, Color.parseColor("#E11900"))
+            Triple(MARKER_IMAGE_CUSTOM, R.drawable.ic_star, greenMarker),
+            Triple(MARKER_IMAGE_ALARM, R.drawable.ic_pin_wake, redMarker)
         )
         specs.forEach { (id, drawableRes, ringAccentColor) ->
             if (style.getImage(id) == null) {
@@ -1151,14 +1154,17 @@ object MapStyleHelper {
         if (!style.isFullyLoaded) return
         val imgId = "pinwake-poi-${categoryKey.ifBlank { "default" }}"
         if (style.getImage(imgId) == null) {
-            val accentColor = when (categoryKey) {
-                "fuel" -> Color.parseColor("#FFC043")
-                "restaurant" -> Color.parseColor("#EA580C")
-                "mosque" -> Color.parseColor("#05944F")
-                "parking" -> Color.parseColor("#276EF1")
-                "pharmacy", "hospital" -> Color.parseColor("#E11900")
-                else -> Color.parseColor("#276EF1")
-            }
+            val accentColor = ContextCompat.getColor(
+                context,
+                when (categoryKey) {
+                    "fuel" -> R.color.map_poi_fuel
+                    "restaurant" -> R.color.map_poi_restaurant
+                    "mosque" -> R.color.map_poi_mosque
+                    "parking" -> R.color.map_marker_blue_day
+                    "pharmacy", "hospital" -> R.color.map_poi_hospital
+                    else -> R.color.map_marker_blue_day
+                }
+            )
             style.addImage(
                 imgId,
                 buildCircularBadgeBitmap(
@@ -1257,7 +1263,7 @@ object MapStyleHelper {
                 buildCircularBadgeBitmap(
                     context = context,
                     drawableRes = R.drawable.ic_add_stop,
-                    fillColor = Color.parseColor("#276EF1"),
+                    fillColor = ContextCompat.getColor(context, R.color.map_marker_blue_day),
                     iconTint = Color.WHITE,
                     strokeColor = Color.WHITE,
                     sizeDp = 32f
@@ -1522,14 +1528,17 @@ object MapStyleHelper {
         )
 
         val fillColor = when {
-            isSelected -> Color.parseColor(if (isDark) "#4A88F5" else "#276EF1")
-            isDark -> Color.parseColor("#1F1F1F")
+            isSelected -> ContextCompat.getColor(
+                context,
+                if (isDark) R.color.map_marker_blue_night else R.color.map_marker_blue_day
+            )
+            isDark -> ContextCompat.getColor(context, R.color.map_eta_dark_fill)
             else -> Color.WHITE
         }
         val strokeColor = when {
             isSelected -> Color.WHITE
-            isDark -> Color.parseColor("#383838")
-            else -> Color.parseColor("#E2E2E2")
+            isDark -> ContextCompat.getColor(context, R.color.map_eta_dark_stroke)
+            else -> ContextCompat.getColor(context, R.color.map_eta_light_stroke)
         }
 
         val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -1563,11 +1572,11 @@ object MapStyleHelper {
 
     private fun registerAlertMarkerImages(context: Context, style: Style) {
         val specs = listOf(
-            Triple(MARKER_ALERT_TRAFFIC, R.drawable.ic_traffic, Color.parseColor("#EA580C")),
-            Triple(MARKER_ALERT_POLICE, R.drawable.ic_shield_police, Color.parseColor("#276EF1")),
-            Triple(MARKER_ALERT_ACCIDENT, R.drawable.ic_warning_amber, Color.parseColor("#E11900")),
-            Triple(MARKER_ALERT_ROADWORK, R.drawable.ic_construction, Color.parseColor("#FFC043")),
-            Triple(MARKER_ALERT_HAZARD, R.drawable.ic_warning_amber, Color.parseColor("#996200"))
+            Triple(MARKER_ALERT_TRAFFIC, R.drawable.ic_traffic, ContextCompat.getColor(context, R.color.map_alert_traffic)),
+            Triple(MARKER_ALERT_POLICE, R.drawable.ic_shield_police, ContextCompat.getColor(context, R.color.map_marker_blue_day)),
+            Triple(MARKER_ALERT_ACCIDENT, R.drawable.ic_warning_amber, ContextCompat.getColor(context, R.color.map_poi_hospital)),
+            Triple(MARKER_ALERT_ROADWORK, R.drawable.ic_construction, ContextCompat.getColor(context, R.color.map_poi_fuel)),
+            Triple(MARKER_ALERT_HAZARD, R.drawable.ic_warning_amber, ContextCompat.getColor(context, R.color.map_alert_hazard))
         )
         specs.forEach { (id, drawableRes, fillColor) ->
             if (style.getImage(id) == null) {

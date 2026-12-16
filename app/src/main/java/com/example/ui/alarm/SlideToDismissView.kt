@@ -4,14 +4,13 @@ import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
-import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.RectF
-import android.graphics.Shader
 import android.graphics.drawable.Drawable
 import android.os.Build
 import android.os.Bundle
 import android.util.AttributeSet
+import android.util.TypedValue
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
@@ -47,15 +46,21 @@ class SlideToDismissView @JvmOverloads constructor(
 
     private val activeTrackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
+        color = ContextCompat.getColor(context, R.color.uber_green_tint)
     }
 
     private val thumbPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
+        color = ContextCompat.getColor(context, R.color.uber_cta_bg)
     }
 
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ContextCompat.getColor(context, R.color.text_primary)
-        textSize = 16f * resources.displayMetrics.scaledDensity
+        textSize = TypedValue.applyDimension(
+            TypedValue.COMPLEX_UNIT_SP,
+            16f,
+            resources.displayMetrics
+        )
         textAlign = Paint.Align.CENTER
         isFakeBoldText = true
     }
@@ -66,11 +71,7 @@ class SlideToDismissView @JvmOverloads constructor(
             setTint(ContextCompat.getColor(context, R.color.uber_cta_ink))
         }
 
-    private val amberColor = ContextCompat.getColor(context, R.color.uber_cta_bg)
-    private val emeraldColor = ContextCompat.getColor(context, R.color.uber_cta_bg)
-    private val amberTintColor = ContextCompat.getColor(context, R.color.uber_green_tint)
-    private val emeraldTintColor = ContextCompat.getColor(context, R.color.uber_green_tint)
-    private var labelText: String = context.getString(R.string.alarm_slide_to_dismiss)
+    private val labelText: String = context.getString(R.string.alarm_slide_to_dismiss)
 
     private var thumbOffsetPx = 0f
     private var maxOffsetPx = 1f
@@ -110,14 +111,7 @@ class SlideToDismissView @JvmOverloads constructor(
         })
     }
 
-    fun setLabel(text: String) {
-        labelText = text
-        contentDescription = text
-        invalidate()
-    }
-
-    private fun isRtl(): Boolean =
-        ViewCompat.getLayoutDirection(this) == ViewCompat.LAYOUT_DIRECTION_RTL
+    private fun isRtl(): Boolean = layoutDirection == LAYOUT_DIRECTION_RTL
 
     override fun performClick(): Boolean {
         val handled = super.performClick()
@@ -140,25 +134,6 @@ class SlideToDismissView @JvmOverloads constructor(
         trackRect.set(inset, inset, w - inset, h - inset)
         val thumbDiameter = h - 12f * density
         maxOffsetPx = (w - 12f * density - thumbDiameter).coerceAtLeast(1f)
-
-        val colors = if (isRtl()) {
-            intArrayOf(emeraldTintColor, amberTintColor)
-        } else {
-            intArrayOf(amberTintColor, emeraldTintColor)
-        }
-        activeTrackPaint.shader = LinearGradient(
-            0f, 0f, w.toFloat(), 0f,
-            colors,
-            null,
-            Shader.TileMode.CLAMP
-        )
-
-        thumbPaint.shader = LinearGradient(
-            0f, 0f, thumbDiameter, thumbDiameter,
-            amberColor,
-            emeraldColor,
-            Shader.TileMode.CLAMP
-        )
     }
 
     override fun onDraw(canvas: Canvas) {

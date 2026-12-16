@@ -5,12 +5,10 @@
     android:id="@+id/mapRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_midnight"
     tools:context=".ui.map.MapPickerActivity">
 
     <!-- Visible Map Viewport (centered above mobility sheet so crosshair & geofence stay clear) -->
     <FrameLayout
-        android:id="@+id/mapViewport"
         android:layout_width="0dp"
         android:layout_height="0dp"
         app:layout_constraintBottom_toTopOf="@+id/bottomSheet"
@@ -19,7 +17,6 @@
         app:layout_constraintTop_toTopOf="parent">
 
         <FrameLayout
-            android:id="@+id/contentMapPicker"
             android:layout_width="match_parent"
             android:layout_height="match_parent">
 
@@ -118,7 +115,7 @@
             android:layout_height="wrap_content"
             android:layout_gravity="bottom|end"
             android:layout_marginEnd="76dp"
-            android:layout_marginBottom="78dp"
+            android:layout_marginBottom="16dp"
             android:background="@drawable/glass_card_fallback"
             android:elevation="9dp"
             android:visibility="gone"
@@ -341,6 +338,7 @@
                 android:background="@android:color/transparent"
                 android:hint="@string/map_search_hint"
                 android:imeOptions="actionSearch"
+                android:importantForAutofill="no"
                 android:inputType="text"
                 android:maxLines="1"
                 android:textColor="@color/text_primary"
@@ -696,10 +694,12 @@
         android:elevation="12dp"
         android:visibility="gone"
         app:layout_constrainedHeight="true"
+        app:layout_constraintBottom_toTopOf="@+id/bottomSheet"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintHeight_max="240dp"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/scrollPoiFilters">
+        app:layout_constraintTop_toBottomOf="@+id/scrollPoiFilters"
+        app:layout_constraintVertical_bias="0.0">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -996,26 +996,28 @@
                     android:layout_marginTop="10dp" />
 
                 <!-- Unified Side-by-Side Ringtone & Vibrate Row -->
-                <LinearLayout
+                <androidx.constraintlayout.widget.ConstraintLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
+                    android:layout_marginTop="4dp">
 
                     <LinearLayout
                         android:id="@+id/rowAlarmRingtone"
                         android:layout_width="0dp"
                         android:layout_height="48dp"
                         android:layout_marginEnd="6dp"
-                        android:layout_weight="1.25"
                         android:background="@drawable/bg_luxury_glass_pill"
                         android:clickable="true"
                         android:contentDescription="@string/cd_pick_ringtone"
                         android:focusable="true"
                         android:gravity="center_vertical"
                         android:orientation="horizontal"
-                        android:paddingHorizontal="12dp">
+                        android:paddingHorizontal="12dp"
+                        app:layout_constraintBottom_toBottomOf="parent"
+                        app:layout_constraintEnd_toStartOf="@+id/rowAlarmVibrate"
+                        app:layout_constraintHorizontal_weight="1.25"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintTop_toTopOf="parent">
 
                         <ImageView
                             android:layout_width="17dp"
@@ -1051,7 +1053,6 @@
                         android:layout_width="0dp"
                         android:layout_height="48dp"
                         android:layout_marginStart="4dp"
-                        android:layout_weight="1"
                         android:background="@drawable/bg_luxury_glass_pill"
                         android:clickable="true"
                         android:contentDescription="@string/cd_toggle_vibrate"
@@ -1059,7 +1060,12 @@
                         android:gravity="center_vertical"
                         android:orientation="horizontal"
                         android:paddingStart="11dp"
-                        android:paddingEnd="8dp">
+                        android:paddingEnd="8dp"
+                        app:layout_constraintBottom_toBottomOf="parent"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintHorizontal_weight="1"
+                        app:layout_constraintStart_toEndOf="@+id/rowAlarmRingtone"
+                        app:layout_constraintTop_toTopOf="parent">
 
                         <ImageView
                             android:layout_width="16dp"
@@ -1088,7 +1094,7 @@
                             android:checked="true"
                             android:contentDescription="@string/cd_toggle_vibrate" />
                     </LinearLayout>
-                </LinearLayout>
+                </androidx.constraintlayout.widget.ConstraintLayout>
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>
 

@@ -850,7 +850,7 @@ class MainActivity : AppCompatActivity() {
                             isLiveSpeed = false
                         )
                         val distStr = DistanceFormatter.formatCompactDistance(this, chosen.totalDistanceMeters.toFloat())
-                        binding.tvWhereToSubtitle.text = "$distStr · $etaStr"
+                        binding.tvWhereToSubtitle.text = getString(R.string.distance_eta_separator, distStr, etaStr)
                         renderPreviewRoutesOnHeroMap(null, null, targetAlarm, fitBounds = true)
                     }
                     return@addOnMapClickListener true
@@ -2202,7 +2202,7 @@ class MainActivity : AppCompatActivity() {
                     isLiveSpeed = false
                 )
                 val routeDist = DistanceFormatter.formatCompactDistance(this@MainActivity, activeRoute.totalDistanceMeters.toFloat())
-                binding.tvWhereToSubtitle.text = "$routeDist · $routeEta"
+                binding.tvWhereToSubtitle.text = getString(R.string.distance_eta_separator, routeDist, routeEta)
             }
             renderPreviewRoutesOnHeroMap(fromLat, fromLon, targetAlarm, fitBounds = true)
         }
@@ -2266,14 +2266,14 @@ class MainActivity : AppCompatActivity() {
             val isSelected = idx == selectedPreviewRouteIndex
             val chip = TextView(this).apply {
                 text = getString(R.string.route_alt_label, idx + 1, etaStr)
-                textSize = 10.5f
+                textSize = 12f
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
                 setTextColor(if (isSelected) activeColor else inactiveColor)
                 setBackgroundResource(
                     if (isSelected) R.drawable.bg_luxury_glass_pill_cyan else R.drawable.bg_luxury_glass_pill
                 )
                 setPadding(padH, padV, padH, padV)
-                minHeight = (32f * density).toInt()
+                minHeight = (48f * density).toInt()
                 gravity = android.view.Gravity.CENTER
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -2286,7 +2286,7 @@ class MainActivity : AppCompatActivity() {
                     renderAlternativeRouteChips()
                     val targetAlarm = resolveQuickNavTarget(viewModel.uiState.value) ?: return@setOnClickListener
                     val distStr = DistanceFormatter.formatCompactDistance(this@MainActivity, route.totalDistanceMeters.toFloat())
-                    binding.tvWhereToSubtitle.text = "$distStr · $etaStr"
+                    binding.tvWhereToSubtitle.text = getString(R.string.distance_eta_separator, distStr, etaStr)
                     renderPreviewRoutesOnHeroMap(null, null, targetAlarm, fitBounds = true)
                 }
             }

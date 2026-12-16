@@ -26,8 +26,8 @@ class RadarPulseView @JvmOverloads constructor(
         color = ContextCompat.getColor(context, R.color.uber_green_tint)
     }
 
-    private val ringColorRose = ContextCompat.getColor(context, R.color.uber_green)
-    private val ringColorCyan = ContextCompat.getColor(context, R.color.uber_red)
+    private val ringColorPrimary = ContextCompat.getColor(context, R.color.uber_green)
+    private val ringColorAlert = ContextCompat.getColor(context, R.color.uber_red)
 
     private var pulseProgress = 0f
     private val animator = ValueAnimator.ofFloat(0f, 1f).apply {
@@ -64,7 +64,7 @@ class RadarPulseView @JvmOverloads constructor(
             val phase = (pulseProgress + i.toFloat() / ringCount) % 1f
             val radius = maxRadius * (0.24f + 0.76f * phase)
             val alpha = ((1f - phase) * 210f).toInt().coerceIn(0, 255)
-            ringPaint.color = if (i % 2 == 0) ringColorRose else ringColorCyan
+            ringPaint.color = if (i % 2 == 0) ringColorPrimary else ringColorAlert
             ringPaint.alpha = alpha
             canvas.drawCircle(cx, cy, radius, ringPaint)
         }

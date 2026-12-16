@@ -915,6 +915,9 @@ class MapPickerActivity : AppCompatActivity() {
         if (animate) {
             TransitionHelper.animateLayoutChange(binding.mapRoot, 210L)
         }
+        if (stepTwo) {
+            binding.cardMapStyleMenu.visibility = View.GONE
+        }
         binding.layoutPickerStep1.visibility = if (stepTwo) View.GONE else View.VISIBLE
         binding.scrollPickerForm.visibility = if (stepTwo) View.VISIBLE else View.GONE
         binding.layoutPickerStep2Actions.visibility = if (stepTwo) View.VISIBLE else View.GONE

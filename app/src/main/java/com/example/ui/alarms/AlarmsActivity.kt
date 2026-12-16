@@ -277,8 +277,7 @@ class AlarmsActivity : AppCompatActivity() {
             ) {
                 val itemView = viewHolder.itemView
                 if (kotlin.math.abs(dX) > 4f) {
-                    val isRtl = androidx.core.view.ViewCompat.getLayoutDirection(itemView) ==
-                        androidx.core.view.ViewCompat.LAYOUT_DIRECTION_RTL
+                    val isRtl = itemView.layoutDirection == View.LAYOUT_DIRECTION_RTL
                     val isDeleteSwipe = if (isRtl) dX > 0f else dX < 0f
                     val paint = if (isDeleteSwipe) deleteBgPaint else toggleBgPaint
                     val icon = if (isDeleteSwipe) deleteIcon else toggleIcon

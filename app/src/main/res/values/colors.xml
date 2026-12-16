@@ -50,7 +50,6 @@
     <!-- Frosted Uber Chrome Tint -->
     <color name="liquid_glass_tint">#EBFFFFFF</color>
     <color name="liquid_glass_stroke">#E2E2E2</color>
-    <color name="liquid_glass_indicator">#E6E6E6</color>
 
     <!-- Uber Flush Edge-to-Edge Bottom Navigation Dock (Day) -->
     <color name="bottom_nav_bg">#FFFFFF</color>
@@ -60,7 +59,7 @@
     <!-- Active Semantic Accents -->
     <color name="accent_emerald">#05944F</color>
     <color name="accent_rose">#E11900</color>
-    <color name="accent_amber">#000000</color>
+    <color name="accent_amber">#996200</color>
 
     <!-- Uber Typography Ink (Day) -->
     <color name="text_primary">#000000</color>
@@ -87,8 +86,22 @@
     <color name="nav_cockpit_ripple">#33FFFFFF</color>
     <color name="nav_cockpit_text_primary">#E5E5E5</color>
     <color name="nav_cockpit_text_secondary">#D4D4D4</color>
+    <color name="nav_cockpit_text_muted">#A6A6A6</color>
     <color name="nav_cockpit_progress_active">#06C167</color>
     <color name="nav_cockpit_progress_track">#33FFFFFF</color>
+
+    <!-- Map Marker & ETA Bubble Style Tokens (Theme-independent for Dark/Light Map Styles) -->
+    <color name="map_poi_fuel">#FFC043</color>
+    <color name="map_poi_restaurant">#EA580C</color>
+    <color name="map_poi_mosque">#05944F</color>
+    <color name="map_poi_hospital">#E11900</color>
+    <color name="map_marker_blue_day">#276EF1</color>
+    <color name="map_marker_blue_night">#4A88F5</color>
+    <color name="map_eta_dark_fill">#1F1F1F</color>
+    <color name="map_eta_dark_stroke">#383838</color>
+    <color name="map_eta_light_stroke">#E2E2E2</color>
+    <color name="map_alert_traffic">#EA580C</color>
+    <color name="map_alert_hazard">#996200</color>
 
     <!-- Alarm Ringing Snooze Controls (Always Dark Obsidian Surface) -->
     <color name="snooze_btn_bg">#262626</color>

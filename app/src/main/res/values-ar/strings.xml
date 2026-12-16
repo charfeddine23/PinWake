@@ -242,13 +242,16 @@
     <string name="bg_readiness_dialog_message_battery">لضمان عدم إيقاف النظام للمنبهات النشطة في الخلفية، اسمح باستخدام البطارية \"بدون قيود\".</string>
 
     <!-- مساعد الملاحة عند الطلب -->
-    <string name="nav_assist_eta_unknown">الوقت --</string>
+    <string name="nav_assist_eta_unknown">الوقت —</string>
     <string name="nav_assist_eta_now">وصول الآن</string>
     <string name="nav_assist_eta_min">%1$d د</string>
     <string name="nav_assist_eta_est_min">~%1$d د</string>
     <string name="nav_assist_eta_hr_min">%1$d س %2$d د</string>
     <string name="nav_assist_eta_est_hr_min">~%1$d س %2$d د</string>
     <string name="nav_assist_distance_bearing">%1$s · %2$s (%3$d°)</string>
+    <string name="distance_eta_separator">%1$s · %2$s</string>
+    <string name="nav_remaining_dist_parens">(%1$s)</string>
+    <string name="trip_history_meta_format">%1$s · %2$s · %3$s</string>
     <string name="nav_assist_navigate">تنقل</string>
     <string name="nav_assist_route_on">المسار مفعل</string>
     <string name="nav_assist_route_off">المسار</string>

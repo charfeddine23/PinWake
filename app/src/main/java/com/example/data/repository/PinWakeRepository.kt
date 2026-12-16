@@ -783,13 +783,6 @@ class PinWakeRepository(
         }
     }
 
-    suspend fun getActiveRoadAlertsOnce(): List<RoadAlertEntity> = withContext(Dispatchers.IO) {
-        val dao = roadAlertDao ?: return@withContext emptyList()
-        val now = System.currentTimeMillis()
-        dao.pruneExpired(now)
-        dao.getActiveAlertsOnce(now)
-    }
-
     suspend fun reportRoadAlert(
         type: RoadAlertType,
         latitude: Double,
@@ -813,24 +806,6 @@ class PinWakeRepository(
 
     suspend fun dismissRoadAlert(id: Long) = withContext(Dispatchers.IO) {
         roadAlertDao?.deleteAlertById(id)
-    }
-
-    suspend fun fetchNavigationRoute(
-        fromLat: Double,
-        fromLon: Double,
-        toLat: Double,
-        toLon: Double,
-        profile: TravelProfile
-    ): NavRoute {
-        return fetchNavigationRoutes(
-            fromLat = fromLat,
-            fromLon = fromLon,
-            toLat = toLat,
-            toLon = toLon,
-            waypoints = emptyList(),
-            profile = profile,
-            alternatives = false
-        ).first()
     }
 
     suspend fun fetchNavigationRoutes(
