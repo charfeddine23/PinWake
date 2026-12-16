@@ -627,7 +627,7 @@ class MainActivity : AppCompatActivity() {
             binding.sheetBodyContainer.visibility = bodyVis
         }
 
-        val heroAlpha = ((collapseFactor - 0.10f) / 0.55f).coerceIn(0f, 1f)
+        val heroAlpha = ((collapseFactor - 0.24f) / 0.46f).coerceIn(0f, 1f)
         binding.heroVioletHeader.alpha = heroAlpha
         binding.heroVioletHeader.translationY = -(1f - heroAlpha) * (36f * density)
         val heroVis = if (heroAlpha <= 0.01f) View.INVISIBLE else View.VISIBLE
@@ -658,10 +658,10 @@ class MainActivity : AppCompatActivity() {
         }
         val gap = 12f * density
         val barBottom = binding.topFloatingBar.bottom.toFloat()
-            .coerceAtLeast(sysTopInset + 68f * density)
-        val minRadarTop = barBottom + 10f * density
+            .coerceAtLeast(sysTopInset + 64f * density)
+        val minRadarTop = barBottom + 8f * density
         val hasRoomAboveSheet = heroAlpha < 0.35f && sheetTop >= minRadarTop + pillH * 0.4f
-        val fullMapQuickAlpha = ((0.42f - collapseFactor) / 0.42f).coerceIn(0f, 1f)
+        val fullMapQuickAlpha = ((0.24f - collapseFactor) / 0.24f).coerceIn(0f, 1f)
         val dockInteractive = fullMapQuickAlpha > 0.02f
 
         binding.scrollHeroPoiFilters.translationY = minRadarTop
@@ -671,13 +671,24 @@ class MainActivity : AppCompatActivity() {
             binding.scrollHeroPoiFilters.visibility = poiVis
         }
 
+        val poiBarHeight = binding.scrollHeroPoiFilters.height.takeIf { it > 0 }?.toFloat()
+            ?: (52f * density)
+        val actionPillsTop = minRadarTop + poiBarHeight + 8f * density
         val showActionPills = dockInteractive && hasUserPannedHeroMap
-        binding.layoutHeroMapActionPills.translationY = minRadarTop + 46f * density
+        binding.layoutHeroMapActionPills.translationY = actionPillsTop
         binding.layoutHeroMapActionPills.alpha = if (showActionPills) fullMapQuickAlpha else 0f
         binding.layoutHeroMapActionPills.visibility = if (showActionPills) View.VISIBLE else View.GONE
 
-        val radarOffsetY = if (showActionPills) 92f * density else 46f * density
-        val radarFullY = minRadarTop + radarOffsetY
+        val actionPillsHeight = if (showActionPills) {
+            binding.layoutHeroMapActionPills.height.takeIf { it > 0 }?.toFloat() ?: (52f * density)
+        } else {
+            0f
+        }
+        val radarFullY = if (showActionPills) {
+            actionPillsTop + actionPillsHeight + 8f * density
+        } else {
+            actionPillsTop
+        }
         val halfRadarY = (sheetTop - pillH - gap).coerceAtLeast(radarFullY)
         binding.pillLiveRadar.translationY =
             radarFullY + (halfRadarY - radarFullY) * collapseFactor
@@ -2449,10 +2460,14 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun renderFullMapActionPillsVisibility() {
-        val isFullMap = sheetBehavior.state == BottomSheetBehavior.STATE_COLLAPSED
-        val show = isFullMap && hasUserPannedHeroMap
-        binding.layoutHeroMapActionPills.visibility = if (show) View.VISIBLE else View.GONE
-        binding.layoutHeroMapActionPills.alpha = if (show) 1f else 0f
+        updateChromeForSlideOffset(resolveStableSlideOffset())
+        if (sheetBehavior.state == BottomSheetBehavior.STATE_COLLAPSED && hasUserPannedHeroMap) {
+            binding.layoutHeroMapActionPills.post {
+                if (!isDestroyed && !isFinishing) {
+                    updateChromeForSlideOffset(resolveStableSlideOffset())
+                }
+            }
+        }
     }
 
     private fun setupHeroPoiFilterChips() {
