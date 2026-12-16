@@ -10,7 +10,6 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
-import android.graphics.Color
 import android.graphics.PointF
 import android.location.Location
 import android.location.LocationListener
@@ -26,7 +25,6 @@ import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
-import android.view.animation.OvershootInterpolator
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -50,9 +48,6 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.example.data.local.entity.FavoriteCategory
 import com.example.data.local.entity.GeoAlarmEntity
-import com.example.data.local.entity.RoadAlertEntity
-import com.example.data.local.entity.RoadAlertType
-import com.example.data.remote.GitHubReleaseApiService
 import com.example.data.remote.dto.NominatimPlaceDto
 import com.example.databinding.ActivityMainBinding
 import com.example.databinding.DialogInstallUpdateBinding
@@ -75,7 +70,6 @@ import com.example.util.GpsEnforcementHelper
 import com.example.util.LanguageManager
 import com.example.util.MapLinkParser
 import com.example.util.MapStyleHelper
-import com.example.util.NavPoint
 import com.example.util.NavRoute
 import com.example.util.NavWaypoint
 import com.example.util.NavigationAssistCalculator
@@ -247,7 +241,7 @@ class MainActivity : AppCompatActivity() {
         val pending = pendingInstallApk
         if (pending != null && apkUpdateManager.canRequestPackageInstalls()) {
             pendingInstallApk = null
-            launchApkInstaller(pending)
+            apkUpdateManager.launchVerifiedApkInstaller(this, pending)
         }
     }
 
@@ -298,7 +292,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (!isRobolectric()) {
+        if (!TransitionHelper.isRobolectric()) {
             MapLibre.getInstance(this)
         }
         enableEdgeToEdge()
@@ -510,21 +504,13 @@ class MainActivity : AppCompatActivity() {
             runCatching { getSystemService(LocationManager::class.java)?.removeUpdates(listener) }
         }
         activeSingleFixListener = null
-        disableLocationComponentSafely()
+        MapStyleHelper.disableLocationComponentSafely(this, heroMap)
         if (providersReceiverRegistered) {
             runCatching { unregisterReceiver(providersChangedReceiver) }
             providersReceiverRegistered = false
         }
         binding.dashboardMapView.onDestroy()
         super.onDestroy()
-    }
-
-    @SuppressLint("MissingPermission")
-    private fun disableLocationComponentSafely() {
-        if (!PermissionHelper.hasTrackingLocation(this)) return
-        runCatching {
-            heroMap?.locationComponent?.takeIf { it.isLocationComponentActivated }?.isLocationComponentEnabled = false
-        }
     }
 
     private fun applyEdgeToEdgeInsets() {
@@ -803,7 +789,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupHeroMap() {
-        if (isRobolectric()) return
+        if (TransitionHelper.isRobolectric()) return
         binding.dashboardMapView.getMapAsync { map ->
             if (isDestroyed || isFinishing) return@getMapAsync
             heroMap = map
@@ -1204,7 +1190,7 @@ class MainActivity : AppCompatActivity() {
             binding.btnPreviewAddStop,
             binding.btnSearchThisArea,
             binding.btnHeroRecenterMap
-        ).forEach { attachLuxuryPressFeedback(it) }
+        ).forEach { TransitionHelper.attachLuxuryPressFeedback(it) }
 
         binding.btnClearQuickNav.setOnClickListener {
             selectedQuickNavCategory = null
@@ -1253,32 +1239,6 @@ class MainActivity : AppCompatActivity() {
                 pendingCenterOnLocation = true
                 requestFineLocation()
             }
-        }
-    }
-
-    @SuppressLint("ClickableViewAccessibility")
-    private fun attachLuxuryPressFeedback(view: View) {
-        view.setOnTouchListener { target, event ->
-            when (event.actionMasked) {
-                MotionEvent.ACTION_DOWN -> {
-                    target.animate().cancel()
-                    target.animate()
-                        .scaleX(0.95f)
-                        .scaleY(0.95f)
-                        .setDuration(85L)
-                        .start()
-                }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                    target.animate().cancel()
-                    target.animate()
-                        .scaleX(1f)
-                        .scaleY(1f)
-                        .setDuration(180L)
-                        .setInterpolator(OvershootInterpolator(1.6f))
-                        .start()
-                }
-            }
-            false
         }
     }
 
@@ -2763,6 +2723,7 @@ class MainActivity : AppCompatActivity() {
                 R.id.chipAssignHome -> FavoriteCategory.HOME
                 R.id.chipAssignWork -> FavoriteCategory.WORK
                 R.id.chipAssignStation -> FavoriteCategory.STATION
+                R.id.chipAssignOther -> FavoriteCategory.CUSTOM
                 R.id.chipAssignPin -> FavoriteCategory.NONE
                 else -> FavoriteCategory.CUSTOM
             }
@@ -2797,7 +2758,7 @@ class MainActivity : AppCompatActivity() {
                 !dialogBinding.switchQuickAssignVibrate.isChecked
         }
 
-        attachLuxuryPressFeedback(dialogBinding.btnQuickAssignConfirm)
+        TransitionHelper.attachLuxuryPressFeedback(dialogBinding.btnQuickAssignConfirm)
 
         val lang = LanguageManager.getCurrentLanguageCode(this)
         viewModel.reverseGeocodeCoordinate(latitude, longitude, lang) { suggestedTitle, resolvedAddress ->
@@ -3036,8 +2997,8 @@ class MainActivity : AppCompatActivity() {
             dialogBinding.tvInstallPromptNotes.visibility = View.GONE
         }
 
-        attachLuxuryPressFeedback(dialogBinding.btnInstallLater)
-        attachLuxuryPressFeedback(dialogBinding.btnInstallNow)
+        TransitionHelper.attachLuxuryPressFeedback(dialogBinding.btnInstallLater)
+        TransitionHelper.attachLuxuryPressFeedback(dialogBinding.btnInstallNow)
 
         dialogBinding.btnInstallLater.setOnClickListener {
             dialog.dismiss()
@@ -3051,49 +3012,13 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun installDownloadedApk(apkFile: File) {
-        if (!apkUpdateManager.verifyApkSignatureMatchesCurrentApp(apkFile)) {
-            Toast.makeText(this, R.string.update_signature_invalid, Toast.LENGTH_LONG).show()
-            return
-        }
-        if (!apkUpdateManager.canRequestPackageInstalls()) {
-            val releaseUrl = viewModel.updateState.value.availableUpdate?.releasePageUrl
-                ?.takeIf { ApkUpdateManager.isTrustedGitHubHttpsUrl(it) }
-                ?: GitHubReleaseApiService.REPO_RELEASES_URL
-            pendingInstallApk = apkFile
-            MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.update_btn_install)
-                .setMessage(R.string.update_install_perm_msg)
-                .setPositiveButton(R.string.update_btn_allow_install) { _, _ ->
-                    runCatching {
-                        installPermissionLauncher.launch(apkUpdateManager.buildInstallPermissionIntent())
-                    }.onFailure {
-                        pendingInstallApk = null
-                        runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(releaseUrl))) }
-                    }
-                }
-                .setNeutralButton(R.string.update_btn_github) { _, _ ->
-                    pendingInstallApk = null
-                    runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(releaseUrl))) }
-                }
-                .setNegativeButton(android.R.string.cancel) { _, _ ->
-                    pendingInstallApk = null
-                }
-                .show()
-            return
-        }
-        launchApkInstaller(apkFile)
-    }
-
-    private fun launchApkInstaller(apkFile: File) {
-        if (!apkUpdateManager.verifyApkSignatureMatchesCurrentApp(apkFile)) {
-            Toast.makeText(this, R.string.update_signature_invalid, Toast.LENGTH_LONG).show()
-            return
-        }
-        runCatching {
-            startActivity(apkUpdateManager.buildInstallApkIntent(apkFile))
-        }.onFailure {
-            Toast.makeText(this, R.string.update_check_failed, Toast.LENGTH_SHORT).show()
-        }
+        apkUpdateManager.launchInstallFlow(
+            activity = this,
+            apkFile = apkFile,
+            releasePageUrl = viewModel.updateState.value.availableUpdate?.releasePageUrl,
+            onPendingApk = { pendingInstallApk = it },
+            onLaunchPermissionSettings = { installPermissionLauncher.launch(it) }
+        )
     }
 
     private fun refreshSettingsAttentionDot() {
@@ -3134,10 +3059,6 @@ class MainActivity : AppCompatActivity() {
             this,
             Manifest.permission.ACCESS_COARSE_LOCATION
         ) == PackageManager.PERMISSION_GRANTED
-    }
-
-    private fun isRobolectric(): Boolean {
-        return "robolectric".equals(Build.FINGERPRINT, ignoreCase = true)
     }
 
     private fun handleIncomingShareIntent(incoming: Intent?) {

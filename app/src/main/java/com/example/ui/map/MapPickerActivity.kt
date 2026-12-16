@@ -5,13 +5,11 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Color
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.media.RingtoneManager
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.os.Looper
 import android.speech.RecognizerIntent
@@ -200,7 +198,7 @@ class MapPickerActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (!isRobolectric()) {
+        if (!TransitionHelper.isRobolectric()) {
             MapLibre.getInstance(this)
         }
         enableEdgeToEdge()
@@ -393,7 +391,7 @@ class MapPickerActivity : AppCompatActivity() {
         val is3dEnabled = OpenFreeMapStyles.is3dBuildingsEnabled(this)
         syncLayerMenuUi(initialStyle, is3dEnabled)
 
-        if (isRobolectric()) return
+        if (TransitionHelper.isRobolectric()) return
 
         binding.mapView.getMapAsync { map ->
             if (isDestroyed || isFinishing) return@getMapAsync
@@ -1491,10 +1489,6 @@ class MapPickerActivity : AppCompatActivity() {
         imm?.hideSoftInputFromWindow(binding.etSearchPlace.windowToken, 0)
     }
 
-    private fun isRobolectric(): Boolean {
-        return "robolectric".equals(Build.FINGERPRINT, ignoreCase = true)
-    }
-
     override fun onStart() {
         super.onStart()
         binding.mapView.onStart()
@@ -1558,19 +1552,11 @@ class MapPickerActivity : AppCompatActivity() {
             runCatching { locationManager?.removeUpdates(listener) }
         }
         activeSingleFixListener = null
-        disableLocationComponentSafely()
+        MapStyleHelper.disableLocationComponentSafely(this, mapLibreMap)
         binding.layoutCrosshairContainer.animate().cancel()
         binding.viewPinShadow.animate().cancel()
         binding.mapView.onDestroy()
         super.onDestroy()
-    }
-
-    @SuppressLint("MissingPermission")
-    private fun disableLocationComponentSafely() {
-        if (!hasLocationPermission()) return
-        runCatching {
-            mapLibreMap?.locationComponent?.takeIf { it.isLocationComponentActivated }?.isLocationComponentEnabled = false
-        }
     }
 
     @SuppressLint("MissingPermission")

@@ -66,7 +66,7 @@ class NavStepsAdapter : RecyclerView.Adapter<NavStepsAdapter.StepViewHolder>() {
 
         fun bind(step: NavStep, destinationTitle: String) {
             val ctx = binding.root.context
-            binding.ivStepIcon.setImageResource(iconResFor(step.iconType))
+            binding.ivStepIcon.setImageResource(InAppNavigationEngine.iconResFor(step.iconType))
             binding.tvStepInstruction.text = InAppNavigationEngine.formatInstruction(
                 context = ctx,
                 step = step,
@@ -77,19 +77,6 @@ class NavStepsAdapter : RecyclerView.Adapter<NavStepsAdapter.StepViewHolder>() {
             } else {
                 DistanceFormatter.formatCompactDistance(ctx, step.distanceMeters.toFloat())
             }
-        }
-
-        private fun iconResFor(iconType: ManeuverIconType): Int = when (iconType) {
-            ManeuverIconType.STRAIGHT -> R.drawable.ic_turn_straight
-            ManeuverIconType.SLIGHT_LEFT -> R.drawable.ic_turn_slight_left
-            ManeuverIconType.LEFT -> R.drawable.ic_turn_left
-            ManeuverIconType.SHARP_LEFT -> R.drawable.ic_turn_sharp_left
-            ManeuverIconType.SLIGHT_RIGHT -> R.drawable.ic_turn_slight_right
-            ManeuverIconType.RIGHT -> R.drawable.ic_turn_right
-            ManeuverIconType.SHARP_RIGHT -> R.drawable.ic_turn_sharp_right
-            ManeuverIconType.UTURN -> R.drawable.ic_turn_uturn
-            ManeuverIconType.ROUNDABOUT -> R.drawable.ic_roundabout
-            ManeuverIconType.ARRIVE -> R.drawable.ic_flag_destination
         }
     }
 }

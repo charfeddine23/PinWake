@@ -94,7 +94,7 @@
         tools:text="Main Transit Concourse, Downtown" />
 
     <!-- Distance & Geofence Telemetry Readout -->
-    <FrameLayout
+    <LinearLayout
         android:id="@+id/cardDistanceTelemetry"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
@@ -102,18 +102,14 @@
         android:layout_marginTop="16dp"
         android:background="@drawable/bg_liquid_glass_card_active"
         android:elevation="6dp"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:paddingHorizontal="24dp"
+        android:paddingVertical="12dp"
         app:layout_constraintBottom_toTopOf="@+id/alarmBottomDock"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/tvAlarmAddress">
-
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:orientation="vertical"
-            android:paddingHorizontal="24dp"
-            android:paddingVertical="12dp">
 
             <TextView
                 android:id="@+id/tvDistanceRemaining"
@@ -134,27 +130,22 @@
                 android:textColor="@color/text_secondary"
                 android:textSize="12sp"
                 tools:text="Inside 500 m wake geofence" />
-        </LinearLayout>
-    </FrameLayout>
+    </LinearLayout>
 
     <!-- Bottom Mobility Action Dock -->
-    <FrameLayout
+    <LinearLayout
         android:id="@+id/alarmBottomDock"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:background="@drawable/bg_liquid_glass_sheet"
         android:elevation="12dp"
+        android:orientation="vertical"
         android:paddingHorizontal="20dp"
         android:paddingTop="18dp"
         android:paddingBottom="28dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical">
 
             <!-- Multi-Option Amber Glass Snooze Bar (+200m / +500m / +1km) -->
             <LinearLayout
@@ -250,7 +241,6 @@
                 android:id="@+id/slideToDismiss"
                 android:layout_width="match_parent"
                 android:layout_height="68dp" />
-        </LinearLayout>
-    </FrameLayout>
+    </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

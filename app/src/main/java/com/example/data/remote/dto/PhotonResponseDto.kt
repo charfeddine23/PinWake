@@ -12,7 +12,6 @@ data class PhotonGeometryDto(
 @JsonClass(generateAdapter = true)
 data class PhotonPropertiesDto(
     @Json(name = "osm_id") val osmId: Long? = null,
-    @Json(name = "osm_type") val osmType: String? = null,
     @Json(name = "osm_key") val osmKey: String? = null,
     @Json(name = "osm_value") val osmValue: String? = null,
     val name: String? = null,

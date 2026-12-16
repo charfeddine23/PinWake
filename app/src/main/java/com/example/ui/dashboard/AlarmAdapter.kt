@@ -3,15 +3,12 @@ package com.example.ui.dashboard
 import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
-import android.annotation.SuppressLint
 import android.content.res.ColorStateList
 import android.view.LayoutInflater
-import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.AccelerateDecelerateInterpolator
 import android.view.animation.DecelerateInterpolator
-import android.view.animation.OvershootInterpolator
 import androidx.core.content.ContextCompat
 import androidx.core.widget.ImageViewCompat
 import androidx.recyclerview.widget.DiffUtil
@@ -22,6 +19,7 @@ import com.example.data.local.entity.FavoriteCategory
 import com.example.data.local.entity.GeoAlarmEntity
 import com.example.databinding.ItemAlarmCardBinding
 import com.example.util.DistanceFormatter
+import com.example.util.TransitionHelper
 import java.util.Locale
 
 class AlarmAdapter(
@@ -60,10 +58,10 @@ class AlarmAdapter(
         private var dotPulseAnimator: ObjectAnimator? = null
 
         init {
-            attachLuxuryPressFeedback(binding.cardAlarmRoot)
-            attachLuxuryPressFeedback(binding.btnEditAlarm)
-            attachLuxuryPressFeedback(binding.btnNavigateAlarm)
-            attachLuxuryPressFeedback(binding.btnAlarmMore)
+            TransitionHelper.attachLuxuryPressFeedback(binding.cardAlarmRoot)
+            TransitionHelper.attachLuxuryPressFeedback(binding.btnEditAlarm)
+            TransitionHelper.attachLuxuryPressFeedback(binding.btnNavigateAlarm)
+            TransitionHelper.attachLuxuryPressFeedback(binding.btnAlarmMore)
         }
 
         fun bind(item: GeoAlarmEntity) {
@@ -264,32 +262,6 @@ class AlarmAdapter(
             binding.viewRadarHalo.scaleY = 1f
             binding.viewRadarHalo.alpha = 0f
             binding.dotAlarmStatus.alpha = 1f
-        }
-
-        @SuppressLint("ClickableViewAccessibility")
-        private fun attachLuxuryPressFeedback(view: View) {
-            view.setOnTouchListener { target, event ->
-                when (event.actionMasked) {
-                    MotionEvent.ACTION_DOWN -> {
-                        target.animate().cancel()
-                        target.animate()
-                            .scaleX(0.96f)
-                            .scaleY(0.96f)
-                            .setDuration(80L)
-                            .start()
-                    }
-                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                        target.animate().cancel()
-                        target.animate()
-                            .scaleX(1f)
-                            .scaleY(1f)
-                            .setDuration(180L)
-                            .setInterpolator(OvershootInterpolator(1.6f))
-                            .start()
-                    }
-                }
-                false
-            }
         }
     }
 

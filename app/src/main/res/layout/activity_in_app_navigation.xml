@@ -41,7 +41,7 @@
         app:layout_constraintTop_toTopOf="parent" />
 
     <!-- High-Contrast Dark Uber Driving Cockpit Header -->
-    <FrameLayout
+    <LinearLayout
         android:id="@+id/cardManeuverHud"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
@@ -49,16 +49,12 @@
         android:layout_marginTop="12dp"
         android:background="@drawable/bg_nav_maneuver_cockpit"
         android:elevation="12dp"
+        android:orientation="vertical"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="12dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingHorizontal="14dp"
-            android:paddingVertical="12dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -238,31 +234,26 @@
                 app:trackColor="@color/nav_cockpit_progress_track"
                 app:trackCornerRadius="4dp"
                 app:trackThickness="3.5dp" />
-        </LinearLayout>
-    </FrameLayout>
+    </LinearLayout>
 
     <!-- Proximity Road Alert Warning Banner -->
-    <FrameLayout
+    <LinearLayout
         android:id="@+id/cardNavAlertBanner"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="14dp"
         android:layout_marginTop="8dp"
-        android:background="@drawable/glass_card_fallback"
+        android:background="@drawable/bg_liquid_glass_card"
         android:elevation="9dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="8dp"
         android:visibility="gone"
         app:layout_constraintEnd_toEndOf="@+id/cardManeuverHud"
         app:layout_constraintStart_toStartOf="@+id/cardManeuverHud"
         app:layout_constraintTop_toBottomOf="@+id/cardManeuverHud"
         tools:visibility="visible">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingHorizontal="12dp"
-            android:paddingVertical="8dp">
 
             <ImageView
                 android:id="@+id/ivNavAlertBannerIcon"
@@ -298,11 +289,10 @@
                 android:scaleType="centerInside"
                 android:src="@drawable/ic_close"
                 app:tint="@color/text_secondary" />
-        </LinearLayout>
-    </FrameLayout>
+    </LinearLayout>
 
     <!-- Smart Floating Recenter Pill (Appears on map only when user pans away) -->
-    <FrameLayout
+    <LinearLayout
         android:id="@+id/btnRecenterNav"
         android:layout_width="wrap_content"
         android:layout_height="48dp"
@@ -313,18 +303,14 @@
         android:contentDescription="@string/cd_nav_recenter"
         android:elevation="10dp"
         android:focusable="true"
+        android:gravity="center"
+        android:minWidth="48dp"
+        android:orientation="horizontal"
+        android:paddingHorizontal="14dp"
         android:visibility="gone"
         app:layout_constraintBottom_toTopOf="@+id/layoutNavSpeedGroup"
         app:layout_constraintStart_toStartOf="parent"
         tools:visibility="visible">
-
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="match_parent"
-            android:gravity="center"
-            android:minWidth="48dp"
-            android:orientation="horizontal"
-            android:paddingHorizontal="14dp">
 
             <ImageView
                 android:id="@+id/ivRecenterNav"
@@ -343,8 +329,7 @@
                 android:textColor="@color/uber_blue"
                 android:textSize="12sp"
                 android:textStyle="bold" />
-        </LinearLayout>
-    </FrameLayout>
+    </LinearLayout>
 
     <!-- Floating Live Speed above Uber Bottom HUD -->
     <LinearLayout
@@ -413,7 +398,7 @@
                 android:src="@drawable/ic_compass" />
         </FrameLayout>
 
-        <FrameLayout
+        <LinearLayout
             android:id="@+id/btnNavOverview"
             android:layout_width="wrap_content"
             android:layout_height="48dp"
@@ -422,15 +407,11 @@
             android:clickable="true"
             android:contentDescription="@string/cd_nav_overview"
             android:elevation="8dp"
-            android:focusable="true">
-
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:gravity="center"
-                android:minWidth="48dp"
-                android:orientation="horizontal"
-                android:paddingHorizontal="12dp">
+            android:focusable="true"
+            android:gravity="center"
+            android:minWidth="48dp"
+            android:orientation="horizontal"
+            android:paddingHorizontal="12dp">
 
                 <ImageView
                     android:id="@+id/ivNavOverviewIcon"
@@ -449,10 +430,9 @@
                     android:textColor="@color/text_primary"
                     android:textSize="11sp"
                     android:textStyle="bold" />
-            </LinearLayout>
-        </FrameLayout>
+        </LinearLayout>
 
-        <FrameLayout
+        <LinearLayout
             android:id="@+id/btnToggleProfile"
             android:layout_width="wrap_content"
             android:layout_height="48dp"
@@ -461,15 +441,11 @@
             android:clickable="true"
             android:contentDescription="@string/cd_nav_profile_toggle_all"
             android:elevation="8dp"
-            android:focusable="true">
-
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:gravity="center"
-                android:minWidth="48dp"
-                android:orientation="horizontal"
-                android:paddingHorizontal="12dp">
+            android:focusable="true"
+            android:gravity="center"
+            android:minWidth="48dp"
+            android:orientation="horizontal"
+            android:paddingHorizontal="12dp">
 
                 <ImageView
                     android:id="@+id/ivNavProfileIcon"
@@ -488,8 +464,7 @@
                     android:textColor="@color/text_primary"
                     android:textSize="11sp"
                     android:textStyle="bold" />
-            </LinearLayout>
-        </FrameLayout>
+        </LinearLayout>
 
         <LinearLayout
             android:id="@+id/btnNavReportAlert"
@@ -613,7 +588,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="8dp"
-                android:background="@drawable/glass_card_fallback"
+                android:background="@drawable/bg_liquid_glass_card"
                 android:nestedScrollingEnabled="true"
                 android:overScrollMode="never"
                 android:padding="6dp"
@@ -630,6 +605,7 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:baselineAligned="false"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 

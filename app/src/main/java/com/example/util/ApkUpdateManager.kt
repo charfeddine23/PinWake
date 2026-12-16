@@ -1,5 +1,6 @@
 package com.example.util
 
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInfo
@@ -7,14 +8,17 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.widget.Toast
 import androidx.core.content.FileProvider
 import com.example.BuildConfig
+import com.example.R
 import com.example.data.remote.GitHubReleaseApiService
 import com.example.data.remote.NominatimApiService
 import com.example.data.remote.dto.GitHubAssetDto
 import com.example.data.remote.dto.GitHubReleaseDto
 import com.example.ui.dashboard.UpdateCheckEvent
 import com.example.ui.dashboard.UpdateUiState
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -454,6 +458,62 @@ class ApkUpdateManager(
             setDataAndType(uri, "application/vnd.android.package-archive")
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+    }
+
+    fun launchInstallFlow(
+        activity: Activity,
+        apkFile: File,
+        releasePageUrl: String?,
+        onPendingApk: (File?) -> Unit,
+        onLaunchPermissionSettings: (Intent) -> Unit
+    ) {
+        if (!verifyApkSignatureMatchesCurrentApp(apkFile)) {
+            Toast.makeText(activity, R.string.update_signature_invalid, Toast.LENGTH_LONG).show()
+            return
+        }
+        if (!canRequestPackageInstalls()) {
+            val safeReleaseUrl = releasePageUrl
+                ?.takeIf { isTrustedGitHubHttpsUrl(it) }
+                ?: GitHubReleaseApiService.REPO_RELEASES_URL
+            onPendingApk(apkFile)
+            MaterialAlertDialogBuilder(activity)
+                .setTitle(R.string.update_btn_install)
+                .setMessage(R.string.update_install_perm_msg)
+                .setPositiveButton(R.string.update_btn_allow_install) { _, _ ->
+                    runCatching {
+                        onLaunchPermissionSettings(buildInstallPermissionIntent())
+                    }.onFailure {
+                        onPendingApk(null)
+                        runCatching {
+                            activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(safeReleaseUrl)))
+                        }
+                    }
+                }
+                .setNeutralButton(R.string.update_btn_github) { _, _ ->
+                    onPendingApk(null)
+                    runCatching {
+                        activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(safeReleaseUrl)))
+                    }
+                }
+                .setNegativeButton(android.R.string.cancel) { _, _ ->
+                    onPendingApk(null)
+                }
+                .show()
+            return
+        }
+        launchVerifiedApkInstaller(activity, apkFile)
+    }
+
+    fun launchVerifiedApkInstaller(activity: Activity, apkFile: File) {
+        if (!verifyApkSignatureMatchesCurrentApp(apkFile)) {
+            Toast.makeText(activity, R.string.update_signature_invalid, Toast.LENGTH_LONG).show()
+            return
+        }
+        runCatching {
+            activity.startActivity(buildInstallApkIntent(apkFile))
+        }.onFailure {
+            Toast.makeText(activity, R.string.update_check_failed, Toast.LENGTH_SHORT).show()
         }
     }
 

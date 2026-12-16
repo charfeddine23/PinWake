@@ -9,15 +9,7 @@
     android:clipToPadding="false"
     tools:context=".ui.history.TripsHistoryActivity">
 
-    <FrameLayout
-        android:layout_width="match_parent"
-        android:layout_height="match_parent">
-
-        <FrameLayout
-            android:layout_width="match_parent"
-            android:layout_height="match_parent">
-
-            <androidx.recyclerview.widget.RecyclerView
+    <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rvTripsHistoryPage"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
@@ -38,15 +30,11 @@
                 android:paddingBottom="96dp"
                 android:scrollbars="none">
 
-                <FrameLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content">
-
-                    <LinearLayout
-                        android:id="@+id/emptyHistoryCard"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="center"
+        <LinearLayout
+            android:id="@+id/emptyHistoryCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
                         android:layout_marginHorizontal="24dp"
                         android:background="@drawable/bg_alarm_card_luxury"
                         android:gravity="center"
@@ -82,11 +70,8 @@
                             android:text="@string/empty_history_desc"
                             android:textColor="@color/text_secondary"
                             android:textSize="13sp" />
-                    </LinearLayout>
-                </FrameLayout>
-            </ScrollView>
-        </FrameLayout>
-    </FrameLayout>
+        </LinearLayout>
+    </ScrollView>
 
     <!-- Authentic Uber "Activity" Flat Header + Insights & Filter Strip -->
     <LinearLayout

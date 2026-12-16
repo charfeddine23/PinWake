@@ -855,10 +855,10 @@ class ExampleRobolectricTest {
             )
         )
 
-        val route = com.example.util.InAppNavigationEngine.fromOsrmResponse(
+        val route = com.example.util.InAppNavigationEngine.fromOsrmResponseAll(
             response = response,
             profile = com.example.util.TravelProfile.DRIVING
-        )!!
+        ).firstOrNull()!!
         assertFalse(route.isOfflineDirectFallback)
         assertEquals(3, route.points.size)
         assertEquals(3, route.steps.size)
@@ -1177,11 +1177,11 @@ class ExampleRobolectricTest {
         listOf(
             R.drawable.glass_pill_fallback,
             R.drawable.glass_circle_fallback,
-            R.drawable.glass_card_fallback,
-            R.drawable.glass_sheet_fallback,
+            R.drawable.bg_liquid_glass_card,
+            R.drawable.bg_liquid_glass_sheet,
             R.drawable.bg_uber_header_bar,
             R.drawable.bg_uber_cta_circle,
-            R.drawable.bg_uber_cta_button,
+            R.drawable.bg_luxury_cta_pill,
             R.drawable.bg_uber_route_panel,
             R.drawable.bg_uber_nav_sheet,
             R.drawable.bg_where_to_box,
@@ -1191,7 +1191,7 @@ class ExampleRobolectricTest {
             R.drawable.bg_bottom_nav_active,
             R.drawable.bg_circle_glass_outline,
             R.drawable.bg_circle_solid_white_close,
-            R.drawable.bg_pill_white_cta,
+            R.drawable.bg_luxury_glass_pill_active,
             R.drawable.bg_card_white_option,
             R.drawable.bg_card_white_amber_selected
         ).forEach { resId ->
@@ -1566,13 +1566,13 @@ class ExampleRobolectricTest {
                     expiresAt = now - 1_000L
                 )
             )
-            val active = db.roadAlertDao().getActiveAlertsOnce(now)
+            db.roadAlertDao().pruneExpired(now)
+            val active = db.roadAlertDao().observeActiveAlerts().first()
             assertEquals(1, active.size)
             assertEquals(validId, active.first().id)
 
-            db.roadAlertDao().pruneExpired(now)
             db.roadAlertDao().deleteAlertById(validId)
-            assertTrue(db.roadAlertDao().getActiveAlertsOnce(now).isEmpty())
+            assertTrue(db.roadAlertDao().observeActiveAlerts().first().isEmpty())
 
             // Verify MIGRATION_2_3 SQL executes cleanly on a bare SQLite database
             val openHelper = androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory().create(

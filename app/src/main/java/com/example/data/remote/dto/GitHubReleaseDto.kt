@@ -8,7 +8,6 @@ data class GitHubAssetDto(
     val id: Long = 0L,
     val name: String = "",
     val size: Long = 0L,
-    @Json(name = "content_type") val contentType: String = "",
     @Json(name = "browser_download_url") val browserDownloadUrl: String = "",
     val digest: String? = null
 )

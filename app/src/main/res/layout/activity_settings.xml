@@ -1421,7 +1421,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="48dp"
                     android:layout_marginEnd="8dp"
-                    android:background="@drawable/bg_pill_white_cta"
+                    android:background="@drawable/bg_luxury_glass_pill_active"
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center"

@@ -53,8 +53,11 @@ object TransitionHelper {
         }
     }
 
+    fun isRobolectric(): Boolean =
+        "robolectric".equals(Build.FINGERPRINT, ignoreCase = true)
+
     fun animateLayoutChange(container: ViewGroup, durationMs: Long = 210L) {
-        if ("robolectric".equals(Build.FINGERPRINT, ignoreCase = true)) return
+        if (isRobolectric()) return
         if (!container.isLaidOut) return
         val transition = AutoTransition().apply {
             duration = durationMs

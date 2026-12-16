@@ -156,10 +156,18 @@ object InAppNavigationEngine {
         }
     }
 
-    fun fromOsrmResponse(
-        response: OsrmRouteResponseDto,
-        profile: TravelProfile
-    ): NavRoute? = fromOsrmResponseAll(response, profile).firstOrNull()
+    fun iconResFor(iconType: ManeuverIconType): Int = when (iconType) {
+        ManeuverIconType.STRAIGHT -> com.example.R.drawable.ic_turn_straight
+        ManeuverIconType.SLIGHT_LEFT -> com.example.R.drawable.ic_turn_slight_left
+        ManeuverIconType.LEFT -> com.example.R.drawable.ic_turn_left
+        ManeuverIconType.SHARP_LEFT -> com.example.R.drawable.ic_turn_sharp_left
+        ManeuverIconType.SLIGHT_RIGHT -> com.example.R.drawable.ic_turn_slight_right
+        ManeuverIconType.RIGHT -> com.example.R.drawable.ic_turn_right
+        ManeuverIconType.SHARP_RIGHT -> com.example.R.drawable.ic_turn_sharp_right
+        ManeuverIconType.UTURN -> com.example.R.drawable.ic_turn_uturn
+        ManeuverIconType.ROUNDABOUT -> com.example.R.drawable.ic_roundabout
+        ManeuverIconType.ARRIVE -> com.example.R.drawable.ic_flag_destination
+    }
 
     fun fromOsrmResponseAll(
         response: OsrmRouteResponseDto,

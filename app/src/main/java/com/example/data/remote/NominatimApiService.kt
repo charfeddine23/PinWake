@@ -1,17 +1,8 @@
 package com.example.data.remote
 
-import com.example.BuildConfig
 import com.example.data.remote.dto.NominatimPlaceDto
-import com.squareup.moshi.Moshi
-import com.squareup.moshi.kotlin.reflect.KotlinJsonAdapterFactory
-import okhttp3.Interceptor
-import okhttp3.OkHttpClient
-import okhttp3.logging.HttpLoggingInterceptor
-import retrofit2.Retrofit
-import retrofit2.converter.moshi.MoshiConverterFactory
 import retrofit2.http.GET
 import retrofit2.http.Query
-import java.util.concurrent.TimeUnit
 
 interface NominatimApiService {
 
@@ -40,46 +31,15 @@ interface NominatimApiService {
         private const val BASE_URL = "https://nominatim.openstreetmap.org/"
         const val USER_AGENT = "PinWake-Android/1.0 (https://pinwake.app; contact@pinwake.app)"
 
-        fun create(): NominatimApiService {
-            val userAgentInterceptor = Interceptor { chain ->
-                val request = chain.request().newBuilder()
-                    .header("User-Agent", USER_AGENT)
-                    .header("Accept", "application/json")
-                    .build()
-                chain.proceed(request)
+        fun create(): NominatimApiService = ApiClientFactory.createService(
+            serviceClass = NominatimApiService::class.java,
+            baseUrl = BASE_URL,
+            connectTimeoutSec = 10L,
+            readTimeoutSec = 15L,
+            logTag = "NominatimHttp",
+            logSanitizer = { msg ->
+                msg.replace(Regex("([?&](?:lat|lon|q)=)[^&\\s]+"), "$1<redacted>")
             }
-
-            val loggingInterceptor = HttpLoggingInterceptor { message ->
-                if (BuildConfig.DEBUG) {
-                    val sanitized = message
-                        .replace(Regex("([?&](?:lat|lon|q)=)[^&\\s]+"), "$1<redacted>")
-                    android.util.Log.d("NominatimHttp", sanitized)
-                }
-            }.apply {
-                level = if (BuildConfig.DEBUG) {
-                    HttpLoggingInterceptor.Level.BASIC
-                } else {
-                    HttpLoggingInterceptor.Level.NONE
-                }
-            }
-
-            val okHttpClient = OkHttpClient.Builder()
-                .addInterceptor(userAgentInterceptor)
-                .addInterceptor(loggingInterceptor)
-                .connectTimeout(10, TimeUnit.SECONDS)
-                .readTimeout(15, TimeUnit.SECONDS)
-                .build()
-
-            val moshi = Moshi.Builder()
-                .addLast(KotlinJsonAdapterFactory())
-                .build()
-
-            return Retrofit.Builder()
-                .baseUrl(BASE_URL)
-                .client(okHttpClient)
-                .addConverterFactory(MoshiConverterFactory.create(moshi))
-                .build()
-                .create(NominatimApiService::class.java)
-        }
+        )
     }
 }

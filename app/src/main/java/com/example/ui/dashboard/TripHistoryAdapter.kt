@@ -1,13 +1,10 @@
 package com.example.ui.dashboard
 
-import android.annotation.SuppressLint
 import android.text.format.DateFormat
 import android.view.LayoutInflater
-import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.DecelerateInterpolator
-import android.view.animation.OvershootInterpolator
 import androidx.annotation.StringRes
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.DiffUtil
@@ -19,6 +16,7 @@ import com.example.data.local.entity.TripOutcome
 import com.example.databinding.ItemTripHistoryBinding
 import com.example.databinding.ItemTripSectionHeaderBinding
 import com.example.util.DistanceFormatter
+import com.example.util.TransitionHelper
 import java.util.Date
 
 sealed class HistoryListItem {
@@ -70,8 +68,8 @@ class TripHistoryAdapter(
     ) : RecyclerView.ViewHolder(binding.root) {
 
         init {
-            attachLuxuryPressFeedback(binding.cardHistoryRoot)
-            attachLuxuryPressFeedback(binding.btnReplayTrip)
+            TransitionHelper.attachLuxuryPressFeedback(binding.cardHistoryRoot)
+            TransitionHelper.attachLuxuryPressFeedback(binding.btnReplayTrip)
         }
 
         fun bind(item: TripHistoryEntity) {
@@ -128,32 +126,6 @@ class TripHistoryAdapter(
             } else {
                 binding.cardHistoryRoot.alpha = 1f
                 binding.cardHistoryRoot.translationY = 0f
-            }
-        }
-
-        @SuppressLint("ClickableViewAccessibility")
-        private fun attachLuxuryPressFeedback(view: View) {
-            view.setOnTouchListener { target, event ->
-                when (event.actionMasked) {
-                    MotionEvent.ACTION_DOWN -> {
-                        target.animate().cancel()
-                        target.animate()
-                            .scaleX(0.96f)
-                            .scaleY(0.96f)
-                            .setDuration(80L)
-                            .start()
-                    }
-                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                        target.animate().cancel()
-                        target.animate()
-                            .scaleX(1f)
-                            .scaleY(1f)
-                            .setDuration(180L)
-                            .setInterpolator(OvershootInterpolator(1.6f))
-                            .start()
-                    }
-                }
-                false
             }
         }
     }

@@ -72,7 +72,7 @@ object BottomNavHelper {
             isCenterAction: Boolean = false
         ) {
             if (isCenterAction) {
-                bg?.setBackgroundResource(R.drawable.bg_pill_white_cta)
+                bg?.setBackgroundResource(R.drawable.bg_luxury_glass_pill_active)
                 icon?.let { ImageViewCompat.setImageTintList(it, ColorStateList.valueOf(centerActionIconColor)) }
                 label?.setTextColor(activeIconColor)
             } else if (isSelected) {

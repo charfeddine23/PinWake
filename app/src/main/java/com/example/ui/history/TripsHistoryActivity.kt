@@ -3,7 +3,6 @@ package com.example.ui.history
 import android.Manifest
 import android.os.Bundle
 import android.view.View
-import android.widget.FrameLayout
 import android.widget.PopupMenu
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
@@ -280,6 +279,7 @@ class TripsHistoryActivity : AppCompatActivity() {
 
         binding.chipGroupHistoryFilter.setOnCheckedStateChangeListener { _, checkedIds ->
             activeFilter = when (checkedIds.firstOrNull()) {
+                R.id.chipHistoryAll -> HistoryOutcomeFilter.ALL
                 R.id.chipHistoryArrived -> HistoryOutcomeFilter.ARRIVED
                 R.id.chipHistorySnoozed -> HistoryOutcomeFilter.SNOOZED
                 R.id.chipHistoryCancelled -> HistoryOutcomeFilter.CANCELLED

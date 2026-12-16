@@ -8,7 +8,6 @@ import android.graphics.Color
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
-import android.os.Build
 import android.os.Bundle
 import android.os.Looper
 import android.view.Gravity
@@ -140,7 +139,7 @@ class InAppNavigationActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (!isRobolectric()) {
+        if (!TransitionHelper.isRobolectric()) {
             MapLibre.getInstance(this)
         }
         enableEdgeToEdge()
@@ -209,7 +208,7 @@ class InAppNavigationActivity : AppCompatActivity() {
 
         if (hasLocationPermission()) {
             latestUserLocation = GpsEnforcementHelper.getBestLocation(this)
-        } else if (!isRobolectric()) {
+        } else if (!TransitionHelper.isRobolectric()) {
             locationPermissionLauncher.launch(
                 arrayOf(
                     Manifest.permission.ACCESS_FINE_LOCATION,
@@ -333,7 +332,7 @@ class InAppNavigationActivity : AppCompatActivity() {
             clipToOutline = true
             setBackgroundResource(R.drawable.bg_nav_maneuver_cockpit)
         }
-        binding.cardNavAlertBanner.setBackgroundResource(R.drawable.glass_card_fallback)
+        binding.cardNavAlertBanner.setBackgroundResource(R.drawable.bg_liquid_glass_card)
         binding.btnNavCompass.setBackgroundResource(R.drawable.glass_circle_fallback)
         binding.btnNavOverview.setBackgroundResource(R.drawable.glass_pill_fallback)
         binding.btnToggleProfile.setBackgroundResource(R.drawable.glass_pill_fallback)
@@ -617,7 +616,7 @@ class InAppNavigationActivity : AppCompatActivity() {
     }
 
     private fun setupMap() {
-        if (isRobolectric()) return
+        if (TransitionHelper.isRobolectric()) return
         val styleOption = OpenFreeMapStyles.getSavedStyle(this)
         val enable3d = OpenFreeMapStyles.is3dBuildingsEnabled(this)
 
@@ -918,7 +917,7 @@ class InAppNavigationActivity : AppCompatActivity() {
             step = progress.upcomingStep,
             destinationTitle = destLabel
         )
-        binding.ivManeuverIcon.setImageResource(iconResFor(progress.upcomingStep.iconType))
+        binding.ivManeuverIcon.setImageResource(InAppNavigationEngine.iconResFor(progress.upcomingStep.iconType))
         binding.tvManeuverDistance.text = if (progress.hasArrived) {
             getString(R.string.nav_arrived_status)
         } else {
@@ -949,7 +948,7 @@ class InAppNavigationActivity : AppCompatActivity() {
         }
         if (nextStep != null) {
             binding.layoutNextStepStrip.visibility = View.VISIBLE
-            binding.ivNextStepIcon.setImageResource(iconResFor(nextStep.iconType))
+            binding.ivNextStepIcon.setImageResource(InAppNavigationEngine.iconResFor(nextStep.iconType))
             val nextText = InAppNavigationEngine.formatInstruction(this, nextStep, destLabel)
             binding.tvNextStepInstruction.text = getString(R.string.nav_then_prefix, nextText)
         } else {
@@ -1377,19 +1376,6 @@ class InAppNavigationActivity : AppCompatActivity() {
         }
     }
 
-    private fun iconResFor(iconType: ManeuverIconType): Int = when (iconType) {
-        ManeuverIconType.STRAIGHT -> R.drawable.ic_turn_straight
-        ManeuverIconType.SLIGHT_LEFT -> R.drawable.ic_turn_slight_left
-        ManeuverIconType.LEFT -> R.drawable.ic_turn_left
-        ManeuverIconType.SHARP_LEFT -> R.drawable.ic_turn_sharp_left
-        ManeuverIconType.SLIGHT_RIGHT -> R.drawable.ic_turn_slight_right
-        ManeuverIconType.RIGHT -> R.drawable.ic_turn_right
-        ManeuverIconType.SHARP_RIGHT -> R.drawable.ic_turn_sharp_right
-        ManeuverIconType.UTURN -> R.drawable.ic_turn_uturn
-        ManeuverIconType.ROUNDABOUT -> R.drawable.ic_roundabout
-        ManeuverIconType.ARRIVE -> R.drawable.ic_flag_destination
-    }
-
     private fun hasLocationPermission(): Boolean {
         return ContextCompat.checkSelfPermission(
             this,
@@ -1399,9 +1385,6 @@ class InAppNavigationActivity : AppCompatActivity() {
             Manifest.permission.ACCESS_COARSE_LOCATION
         ) == PackageManager.PERMISSION_GRANTED
     }
-
-    private fun isRobolectric(): Boolean =
-        "robolectric".equals(Build.FINGERPRINT, ignoreCase = true)
 
     override fun onStart() {
         super.onStart()
@@ -1469,17 +1452,9 @@ class InAppNavigationActivity : AppCompatActivity() {
         routeFetchJob?.cancel()
         stopLiveLocationUpdates()
         voiceCoach.shutdown()
-        disableLocationComponentSafely()
+        MapStyleHelper.disableLocationComponentSafely(this, navMap)
         binding.navMapView.onDestroy()
         super.onDestroy()
-    }
-
-    @SuppressLint("MissingPermission")
-    private fun disableLocationComponentSafely() {
-        if (!PermissionHelper.hasTrackingLocation(this)) return
-        runCatching {
-            navMap?.locationComponent?.takeIf { it.isLocationComponentActivated }?.isLocationComponentEnabled = false
-        }
     }
 
     companion object {

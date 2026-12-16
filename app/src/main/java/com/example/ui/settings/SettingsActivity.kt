@@ -2,7 +2,6 @@ package com.example.ui.settings
 
 import android.Manifest
 import android.view.View
-import android.widget.FrameLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
@@ -14,7 +13,6 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
-import androidx.core.widget.NestedScrollView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -99,7 +97,7 @@ class SettingsActivity : AppCompatActivity() {
         val pending = pendingInstallApk
         if (pending != null && apkUpdateManager.canRequestPackageInstalls()) {
             pendingInstallApk = null
-            launchApkInstaller(pending)
+            apkUpdateManager.launchVerifiedApkInstaller(this, pending)
         }
     }
 
@@ -785,7 +783,7 @@ class SettingsActivity : AppCompatActivity() {
         tabs.forEach { tab ->
             val selected = tab === activeTab
             if (selected) {
-                tab.setBackgroundResource(R.drawable.bg_pill_white_cta)
+                tab.setBackgroundResource(R.drawable.bg_luxury_glass_pill_active)
                 tab.setTextColor(ContextCompat.getColor(this, R.color.uber_cta_ink))
             } else {
                 tab.setBackgroundResource(R.drawable.bg_luxury_glass_pill)
@@ -893,49 +891,13 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun installDownloadedApk(apkFile: File) {
-        if (!apkUpdateManager.verifyApkSignatureMatchesCurrentApp(apkFile)) {
-            Toast.makeText(this, R.string.update_signature_invalid, Toast.LENGTH_LONG).show()
-            return
-        }
-        if (!apkUpdateManager.canRequestPackageInstalls()) {
-            val releaseUrl = viewModel.updateState.value.availableUpdate?.releasePageUrl
-                ?.takeIf { ApkUpdateManager.isTrustedGitHubHttpsUrl(it) }
-                ?: GitHubReleaseApiService.REPO_RELEASES_URL
-            pendingInstallApk = apkFile
-            MaterialAlertDialogBuilder(this)
-                .setTitle(R.string.update_btn_install)
-                .setMessage(R.string.update_install_perm_msg)
-                .setPositiveButton(R.string.update_btn_allow_install) { _, _ ->
-                    runCatching {
-                        installPermissionLauncher.launch(apkUpdateManager.buildInstallPermissionIntent())
-                    }.onFailure {
-                        pendingInstallApk = null
-                        runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(releaseUrl))) }
-                    }
-                }
-                .setNeutralButton(R.string.update_btn_github) { _, _ ->
-                    pendingInstallApk = null
-                    runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(releaseUrl))) }
-                }
-                .setNegativeButton(android.R.string.cancel) { _, _ ->
-                    pendingInstallApk = null
-                }
-                .show()
-            return
-        }
-        launchApkInstaller(apkFile)
-    }
-
-    private fun launchApkInstaller(apkFile: File) {
-        if (!apkUpdateManager.verifyApkSignatureMatchesCurrentApp(apkFile)) {
-            Toast.makeText(this, R.string.update_signature_invalid, Toast.LENGTH_LONG).show()
-            return
-        }
-        runCatching {
-            startActivity(apkUpdateManager.buildInstallApkIntent(apkFile))
-        }.onFailure {
-            Toast.makeText(this, R.string.update_check_failed, Toast.LENGTH_SHORT).show()
-        }
+        apkUpdateManager.launchInstallFlow(
+            activity = this,
+            apkFile = apkFile,
+            releasePageUrl = viewModel.updateState.value.availableUpdate?.releasePageUrl,
+            onPendingApk = { pendingInstallApk = it },
+            onLaunchPermissionSettings = { installPermissionLauncher.launch(it) }
+        )
     }
 
     companion object {

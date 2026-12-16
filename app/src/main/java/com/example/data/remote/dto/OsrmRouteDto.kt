@@ -56,7 +56,6 @@ data class OsrmLaneDto(
 data class OsrmManeuverDto(
     val type: String? = null,
     val modifier: String? = null,
-    @Json(name = "bearing_before") val bearingBefore: Double? = null,
     @Json(name = "bearing_after") val bearingAfter: Double? = null,
     val location: List<Double>? = null,
     val exit: Int? = null

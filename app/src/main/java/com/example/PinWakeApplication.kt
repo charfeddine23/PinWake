@@ -5,11 +5,11 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.media.AudioAttributes
 import android.media.RingtoneManager
-import android.os.Build
 import com.example.di.AppContainer
 import com.example.util.AlarmVibrationHelper
 import com.example.util.LanguageManager
 import com.example.util.ThemeManager
+import com.example.util.TransitionHelper
 import org.maplibre.android.MapLibre
 
 class PinWakeApplication : Application() {
@@ -19,7 +19,7 @@ class PinWakeApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        if (!"robolectric".equals(Build.FINGERPRINT, ignoreCase = true)) {
+        if (!TransitionHelper.isRobolectric()) {
             MapLibre.getInstance(this)
         }
         container = AppContainer(this)

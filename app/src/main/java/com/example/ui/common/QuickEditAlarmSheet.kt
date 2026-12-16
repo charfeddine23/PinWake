@@ -4,7 +4,6 @@ import android.content.Context
 import android.media.RingtoneManager
 import android.net.Uri
 import android.view.LayoutInflater
-import android.view.View
 import android.widget.Toast
 import com.example.R
 import com.example.data.local.entity.FavoriteCategory

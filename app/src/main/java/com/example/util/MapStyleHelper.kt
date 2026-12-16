@@ -1,5 +1,6 @@
 package com.example.util
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -112,6 +113,14 @@ object MapStyleHelper {
             CameraUpdateFactory.newCameraPosition(position),
             durationMs
         )
+    }
+
+    @SuppressLint("MissingPermission")
+    fun disableLocationComponentSafely(context: Context, map: MapLibreMap?) {
+        if (!PermissionHelper.hasTrackingLocation(context)) return
+        runCatching {
+            map?.locationComponent?.takeIf { it.isLocationComponentActivated }?.isLocationComponentEnabled = false
+        }
     }
 
     /**

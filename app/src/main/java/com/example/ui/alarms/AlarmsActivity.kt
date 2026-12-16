@@ -338,6 +338,7 @@ class AlarmsActivity : AppCompatActivity() {
 
         binding.chipGroupAlarmFilter.setOnCheckedStateChangeListener { _, checkedIds ->
             activeFilter = when (checkedIds.firstOrNull()) {
+                R.id.chipFilterAll -> AlarmFilter.ALL
                 R.id.chipFilterArmed -> AlarmFilter.ARMED
                 R.id.chipFilterFavorites -> AlarmFilter.FAVORITES
                 else -> AlarmFilter.ALL

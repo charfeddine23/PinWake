@@ -116,7 +116,7 @@
             android:layout_gravity="bottom|end"
             android:layout_marginEnd="76dp"
             android:layout_marginBottom="16dp"
-            android:background="@drawable/glass_card_fallback"
+            android:background="@drawable/bg_liquid_glass_card"
             android:elevation="9dp"
             android:visibility="gone"
             tools:visibility="visible">
@@ -655,7 +655,7 @@
                 android:id="@+id/btnPickerNavigate"
                 android:layout_width="wrap_content"
                 android:layout_height="48dp"
-                android:background="@drawable/bg_uber_cta_button"
+                android:background="@drawable/bg_luxury_cta_pill"
                 android:clickable="true"
                 android:contentDescription="@string/cd_launch_navigation"
                 android:focusable="true"
@@ -690,8 +690,9 @@
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="16dp"
         android:layout_marginTop="8dp"
-        android:background="@drawable/glass_card_fallback"
+        android:background="@drawable/bg_liquid_glass_card"
         android:elevation="12dp"
+        android:paddingVertical="6dp"
         android:visibility="gone"
         app:layout_constrainedHeight="true"
         app:layout_constraintBottom_toTopOf="@+id/bottomSheet"
@@ -701,17 +702,10 @@
         app:layout_constraintTop_toBottomOf="@+id/scrollPoiFilters"
         app:layout_constraintVertical_bias="0.0">
 
-        <LinearLayout
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvSearchResults"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingVertical="6dp">
-
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/rvSearchResults"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content" />
-        </LinearLayout>
+            android:layout_height="wrap_content" />
     </FrameLayout>
 
     <!-- Bottom Mobility Confirmation Sheet (2-Step: Compact Location Step 1 -> Full Form Step 2) -->
