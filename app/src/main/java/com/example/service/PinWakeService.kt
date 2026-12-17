@@ -42,6 +42,7 @@ import com.example.util.DistanceFormatter
 import com.example.util.GpsEnforcementHelper
 import com.example.util.NavigationAssistCalculator
 import com.example.util.PreAlertPreferences
+import com.example.util.SmartDistancePollingEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -66,6 +67,12 @@ class PinWakeService : Service() {
     private var currentActiveAlarms: List<GeoAlarmEntity> = emptyList()
     private var currentTier: PollingTier = PollingTier.STANDBY
     private var currentBatterySaver: Boolean = false
+    private var currentSmartEnabled: Boolean = true
+    private var currentSmartIntervalMs: Long? = null
+    private var isSleepingCycleActive: Boolean = false
+    private var awaitingSmartWakeFix: Boolean = false
+    private var smartWakeTimeoutJob: Job? = null
+    private var smartPollWakeLock: PowerManager.WakeLock? = null
     private var lastKnownLocation: Location? = null
     private var isForegroundStarted = false
     private var isExplicitlyStopping = false
@@ -96,7 +103,10 @@ class PinWakeService : Service() {
         override fun onProviderEnabled(provider: String) {
             if (provider == LocationManager.GPS_PROVIDER) {
                 handleGpsAvailabilityChange()
-                if (currentActiveAlarms.isNotEmpty() && currentTier != PollingTier.STANDBY) {
+                if (currentActiveAlarms.isNotEmpty() &&
+                    currentTier != PollingTier.STANDBY &&
+                    !isSleepingCycleActive
+                ) {
                     applyPollingTier(
                         currentTier,
                         PreAlertPreferences.isBatterySaverEnabled(this@PinWakeService)
@@ -222,26 +232,58 @@ class PinWakeService : Service() {
                 }
                 return START_STICKY
             }
+            ACTION_SMART_POLL_WAKE -> {
+                observeActiveAlarms()
+                serviceScope.launch {
+                    val active = repository.getActiveAlarmsOnce()
+                    currentActiveAlarms = active
+                    if (active.isEmpty()) {
+                        if (hasActiveOrPendingFallbackAudio()) {
+                            awaitingRingingFallbackCleanup = true
+                            pauseTrackingForFallbackAudio()
+                        } else {
+                            stopTrackingAndSelf()
+                        }
+                    } else if (!hasLocationPermission()) {
+                        handleMissingLocationPermission(active.first().title)
+                    } else {
+                        performSmartWakeBurst()
+                    }
+                }
+                return START_STICKY
+            }
             else -> {
                 val desiredBatterySaver = PreAlertPreferences.isBatterySaverEnabled(this)
+                val desiredSmart = PreAlertPreferences.isSmartAdaptivePollingEnabled(this)
                 if (currentActiveAlarms.isNotEmpty() &&
-                    currentTier != PollingTier.STANDBY &&
-                    desiredBatterySaver != currentBatterySaver
+                    (desiredBatterySaver != currentBatterySaver || desiredSmart != currentSmartEnabled)
                 ) {
-                    applyPollingTier(currentTier, desiredBatterySaver)
-                    repository.trackingStateManager.update {
-                        it.copy(isBatterySaver = desiredBatterySaver)
+                    val cached = lastKnownLocation ?: getBestLastKnownLocation()
+                    if (cached != null) {
+                        serviceScope.launch {
+                            evaluateAlarmsAgainstLocation(cached, currentActiveAlarms)
+                        }
+                    } else {
+                        currentSmartEnabled = desiredSmart
+                        currentBatterySaver = desiredBatterySaver
+                        if (!desiredSmart) {
+                            cancelSmartPollWake()
+                            cancelSmartWakeTimeout()
+                            isSleepingCycleActive = false
+                            currentSmartIntervalMs = null
+                        }
+                        if (currentTier != PollingTier.STANDBY) {
+                            applyPollingTier(currentTier, desiredBatterySaver)
+                        }
+                        repository.trackingStateManager.update {
+                            it.copy(
+                                isBatterySaver = desiredBatterySaver,
+                                smartAdaptiveEnabled = desiredSmart,
+                                smartCheckIntervalMs = currentSmartIntervalMs,
+                                isSleepingBetweenChecks = isSleepingCycleActive
+                            )
+                        }
                     }
-                    val target = repository.trackingStateManager.telemetry.value.closestAlarmTitle
-                        ?: currentActiveAlarms.first().title
-                    val dist = repository.trackingStateManager.telemetry.value.closestDistanceMeters
-                        ?: currentActiveAlarms.first().lastDistanceMeters
-                    updateTrackingNotification(
-                        targetTitle = target,
-                        distanceMeters = dist,
-                        tier = currentTier,
-                        batterySaver = desiredBatterySaver
-                    )
                 }
                 observeActiveAlarms()
                 return START_STICKY
@@ -263,11 +305,14 @@ class PinWakeService : Service() {
     private fun ensureForegroundStartedSafe(): Boolean {
         if (isForegroundStarted) return true
         val batterySaver = PreAlertPreferences.isBatterySaverEnabled(this)
+        val smartEnabled = PreAlertPreferences.isSmartAdaptivePollingEnabled(this)
+        currentSmartEnabled = smartEnabled
+        val initialInterval = if (smartEnabled) SmartDistancePollingEngine.INTERVAL_1_MIN_MS else null
         val notification = buildTrackingNotification(
             title = getString(R.string.app_name),
             body = getString(
                 R.string.notif_tracking_body_waiting,
-                tierDisplayLabel(PollingTier.BALANCED_10S, batterySaver)
+                tierDisplayLabel(PollingTier.BALANCED_10S, batterySaver, smartEnabled, initialInterval)
             )
         )
         return runCatching {
@@ -357,6 +402,8 @@ class PinWakeService : Service() {
                         }
                     } else {
                         val batterySaver = PreAlertPreferences.isBatterySaverEnabled(this@PinWakeService)
+                        val smartEnabled = PreAlertPreferences.isSmartAdaptivePollingEnabled(this@PinWakeService)
+                        currentSmartEnabled = smartEnabled
                         if (currentTier == PollingTier.STANDBY || currentBatterySaver != batterySaver) {
                             val nextTier = if (currentTier == PollingTier.STANDBY) {
                                 PollingTier.BALANCED_10S
@@ -378,14 +425,19 @@ class PinWakeService : Service() {
                                 isGpsDisabledWarning = !gpsReady &&
                                     PreAlertPreferences.isForcedGpsKeepOnEnabled(this@PinWakeService),
                                 isOfflineMode = offline,
-                                isBatterySaver = batterySaver
+                                isBatterySaver = batterySaver,
+                                smartAdaptiveEnabled = smartEnabled,
+                                smartCheckIntervalMs = currentSmartIntervalMs,
+                                isSleepingBetweenChecks = isSleepingCycleActive
                             )
                         }
                         updateTrackingNotification(
                             targetTitle = first.title,
                             distanceMeters = first.lastDistanceMeters,
                             tier = currentTier,
-                            batterySaver = batterySaver
+                            batterySaver = batterySaver,
+                            smartEnabled = smartEnabled,
+                            smartIntervalMs = currentSmartIntervalMs
                         )
                     }
                 }
@@ -394,8 +446,10 @@ class PinWakeService : Service() {
 
     private fun handleLocationUpdate(location: Location) {
         lastKnownLocation = location
+        cancelSmartWakeTimeout()
         val active = currentActiveAlarms
         if (active.isEmpty()) {
+            releaseSmartPollWakeLock()
             stopTrackingAndSelf()
             return
         }
@@ -424,6 +478,8 @@ class PinWakeService : Service() {
 
             var closestAlarm: GeoAlarmEntity? = null
             var minDistance = Float.MAX_VALUE
+            val distancesByAlarmId = mutableMapOf<Long, Float>()
+            val preAlertOffset = PreAlertPreferences.getPreAlertDistanceMeters(this@PinWakeService)
             val now = System.currentTimeMillis()
             val distanceResult = FloatArray(1)
 
@@ -436,6 +492,7 @@ class PinWakeService : Service() {
                     distanceResult
                 )
                 val dist = distanceResult[0]
+                distancesByAlarmId[alarm.id] = dist
                 val prevPersisted = lastPersistedDistances[alarm.id]
                 val shouldPersist = prevPersisted == null ||
                     abs(dist - prevPersisted.first) >= DISTANCE_PERSIST_DELTA_METERS ||
@@ -455,7 +512,6 @@ class PinWakeService : Service() {
                     location.accuracy <= (alarm.radiusMeters * 1.5f)
                         .coerceAtLeast(if (alarm.radiusMeters < 100) 60f else 500f)
 
-                val preAlertOffset = PreAlertPreferences.getPreAlertDistanceMeters(this@PinWakeService)
                 val alreadyTriggeredForVersion = triggeredUpdatedAt[alarm.id] == alarm.updatedAt
                 if (dist <= alarm.radiusMeters &&
                     now >= alarm.snoozedUntilMs &&
@@ -495,9 +551,69 @@ class PinWakeService : Service() {
             }
 
             val batterySaver = PreAlertPreferences.isBatterySaverEnabled(this@PinWakeService)
-            val targetTier = PollingTier.forDistance(minDistance)
-            if (targetTier != currentTier || batterySaver != currentBatterySaver) {
-                applyPollingTier(targetTier, batterySaver)
+            val smartEnabled = PreAlertPreferences.isSmartAdaptivePollingEnabled(this@PinWakeService)
+            val prevTier = currentTier
+            val prevBatterySaver = currentBatterySaver
+            val prevSmartEnabled = currentSmartEnabled
+            val prevSmartIntervalMs = currentSmartIntervalMs
+            val wasSleeping = isSleepingCycleActive
+            val wasAwaitingWakeFix = awaitingSmartWakeFix
+            var nextCheckAtWallMs: Long? = null
+
+            if (smartEnabled) {
+                val remainingToTrigger = SmartDistancePollingEngine.computeMinRemainingToTriggerMeters(
+                    distancesByAlarmId = distancesByAlarmId,
+                    alarms = remaining,
+                    preAlertOffsetMeters = preAlertOffset
+                ) ?: minDistance
+                val speedMps = if (location.hasSpeed()) location.speed else null
+                val plan = SmartDistancePollingEngine.computePlan(
+                    remainingToZoneMeters = remainingToTrigger,
+                    speedMetersPerSec = speedMps,
+                    batterySaverEnabled = batterySaver
+                )
+                currentSmartEnabled = true
+                currentSmartIntervalMs = plan.intervalMs
+                currentTier = plan.fallbackTier
+                currentBatterySaver = batterySaver
+
+                if (plan.isSleepCycleMode) {
+                    nextCheckAtWallMs = now + plan.intervalMs
+                    enterSmartSleepCycle(plan.intervalMs)
+                    scheduleWatchdogRestart(plan.intervalMs + SMART_WATCHDOG_MARGIN_MS)
+                } else {
+                    cancelSmartPollWake()
+                    cancelSmartWakeTimeout()
+                    isSleepingCycleActive = false
+                    awaitingSmartWakeFix = false
+                    val changed = wasAwaitingWakeFix ||
+                        wasSleeping ||
+                        !prevSmartEnabled ||
+                        plan.fallbackTier != prevTier ||
+                        batterySaver != prevBatterySaver ||
+                        plan.intervalMs != prevSmartIntervalMs
+                    if (changed) {
+                        applySmartContinuousPolling(
+                            intervalMs = plan.intervalMs,
+                            minDistanceMeters = plan.minDistanceMeters,
+                            tier = plan.fallbackTier,
+                            batterySaver = batterySaver
+                        )
+                    }
+                    scheduleWatchdogRestart(WATCHDOG_HEARTBEAT_MS)
+                }
+            } else {
+                currentSmartEnabled = false
+                currentSmartIntervalMs = null
+                isSleepingCycleActive = false
+                awaitingSmartWakeFix = false
+                cancelSmartPollWake()
+                cancelSmartWakeTimeout()
+                val targetTier = PollingTier.forDistance(minDistance)
+                if (targetTier != prevTier || batterySaver != prevBatterySaver || wasSleeping || prevSmartEnabled) {
+                    applyPollingTier(targetTier, batterySaver)
+                }
+                scheduleWatchdogRestart(WATCHDOG_HEARTBEAT_MS)
             }
 
             val target = closestAlarm ?: remaining.first()
@@ -507,7 +623,6 @@ class PinWakeService : Service() {
                 notificationManager.cancel(NOTIFICATION_GPS_WATCHDOG_ID)
             }
             syncWakeLockForActiveTracking()
-            scheduleWatchdogRestart(WATCHDOG_HEARTBEAT_MS)
 
             val navMetrics = NavigationAssistCalculator.computeMetrics(
                 currentLat = location.latitude,
@@ -538,7 +653,11 @@ class PinWakeService : Service() {
                         PreAlertPreferences.isForcedGpsKeepOnEnabled(this@PinWakeService),
                     isOfflineMode = offline,
                     isBatterySaver = batterySaver,
-                    locationProvider = location.provider
+                    locationProvider = location.provider,
+                    smartAdaptiveEnabled = currentSmartEnabled,
+                    smartCheckIntervalMs = currentSmartIntervalMs,
+                    nextCheckAtMs = nextCheckAtWallMs,
+                    isSleepingBetweenChecks = isSleepingCycleActive
                 )
             }
 
@@ -546,9 +665,12 @@ class PinWakeService : Service() {
                 targetTitle = target.title,
                 distanceMeters = minDistance,
                 tier = currentTier,
-                batterySaver = batterySaver
+                batterySaver = batterySaver,
+                smartEnabled = currentSmartEnabled,
+                smartIntervalMs = currentSmartIntervalMs
             )
         } finally {
+            releaseSmartPollWakeLock()
             runCatching {
                 if (evalWakeLock?.isHeld == true) evalWakeLock.release()
             }
@@ -578,16 +700,39 @@ class PinWakeService : Service() {
         currentBatterySaver = batterySaver
         if (tier == PollingTier.STANDBY) return
 
-        val intervalMs = tier.effectiveIntervalMs(batterySaver)
-        val minDist = tier.effectiveMinDistanceMeters(batterySaver)
+        registerLocationProviders(
+            intervalMs = tier.effectiveIntervalMs(batterySaver),
+            minDistanceMeters = tier.effectiveMinDistanceMeters(batterySaver)
+        )
+    }
 
+    @SuppressLint("MissingPermission")
+    private fun applySmartContinuousPolling(
+        intervalMs: Long,
+        minDistanceMeters: Float,
+        tier: PollingTier,
+        batterySaver: Boolean
+    ) {
+        if (!hasLocationPermission()) {
+            val fallbackTitle = currentActiveAlarms.firstOrNull()?.title ?: getString(R.string.app_name)
+            handleMissingLocationPermission(fallbackTitle)
+            return
+        }
+        locationManager.removeUpdates(locationListener)
+        currentTier = tier
+        currentBatterySaver = batterySaver
+        registerLocationProviders(intervalMs = intervalMs, minDistanceMeters = minDistanceMeters)
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun registerLocationProviders(intervalMs: Long, minDistanceMeters: Float) {
         // Hardware GPS provider works 100% offline with zero internet connectivity
         try {
             if (locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
                 locationManager.requestLocationUpdates(
                     LocationManager.GPS_PROVIDER,
                     intervalMs,
-                    minDist,
+                    minDistanceMeters,
                     locationListener,
                     Looper.getMainLooper()
                 )
@@ -601,7 +746,7 @@ class PinWakeService : Service() {
                 locationManager.requestLocationUpdates(
                     LocationManager.PASSIVE_PROVIDER,
                     intervalMs,
-                    minDist,
+                    minDistanceMeters,
                     locationListener,
                     Looper.getMainLooper()
                 )
@@ -615,7 +760,7 @@ class PinWakeService : Service() {
                 locationManager.requestLocationUpdates(
                     LocationManager.NETWORK_PROVIDER,
                     intervalMs.coerceAtLeast(10_000L),
-                    minDist,
+                    minDistanceMeters,
                     locationListener,
                     Looper.getMainLooper()
                 )
@@ -623,6 +768,78 @@ class PinWakeService : Service() {
         } catch (_: SecurityException) {
         } catch (_: IllegalArgumentException) {
         }
+    }
+
+    private fun enterSmartSleepCycle(intervalMs: Long) {
+        awaitingSmartWakeFix = false
+        cancelSmartWakeTimeout()
+        releaseSmartPollWakeLock()
+        // Power down continuous GPS listeners between scheduled wakeups for max battery savings
+        locationManager.removeUpdates(locationListener)
+        isSleepingCycleActive = true
+        scheduleSmartPollWake(intervalMs)
+    }
+
+    @SuppressLint("MissingPermission", "WakelockTimeout")
+    private fun performSmartWakeBurst() {
+        if (!hasLocationPermission()) {
+            val fallbackTitle = currentActiveAlarms.firstOrNull()?.title ?: getString(R.string.app_name)
+            handleMissingLocationPermission(fallbackTitle)
+            return
+        }
+        cancelSmartWakeTimeout()
+        isSleepingCycleActive = false
+        awaitingSmartWakeFix = true
+
+        val pm = getSystemService(PowerManager::class.java)
+        if (pm != null) {
+            releaseSmartPollWakeLock()
+            smartPollWakeLock = pm.newWakeLock(
+                PowerManager.PARTIAL_WAKE_LOCK,
+                "PinWake::SmartCheckBurstLock"
+            ).apply {
+                setReferenceCounted(false)
+                runCatching { acquire(SMART_FIX_TIMEOUT_MS + 8_000L) }
+            }
+        }
+
+        locationManager.removeUpdates(locationListener)
+        registerLocationProviders(intervalMs = 0L, minDistanceMeters = 0f)
+
+        smartWakeTimeoutJob = serviceScope.launch {
+            delay(SMART_FIX_TIMEOUT_MS)
+            if (!awaitingSmartWakeFix) return@launch
+            awaitingSmartWakeFix = false
+            val retryMs = (currentSmartIntervalMs ?: SmartDistancePollingEngine.INTERVAL_1_MIN_MS)
+                .coerceAtMost(SmartDistancePollingEngine.INTERVAL_5_MIN_MS)
+            if (currentActiveAlarms.isNotEmpty() &&
+                PreAlertPreferences.isSmartAdaptivePollingEnabled(this@PinWakeService)
+            ) {
+                enterSmartSleepCycle(retryMs)
+                scheduleWatchdogRestart(retryMs + SMART_WATCHDOG_MARGIN_MS)
+                repository.trackingStateManager.update {
+                    it.copy(
+                        isSleepingBetweenChecks = true,
+                        nextCheckAtMs = System.currentTimeMillis() + retryMs
+                    )
+                }
+            }
+            releaseSmartPollWakeLock()
+        }
+    }
+
+    private fun cancelSmartWakeTimeout() {
+        smartWakeTimeoutJob?.cancel()
+        smartWakeTimeoutJob = null
+    }
+
+    private fun releaseSmartPollWakeLock() {
+        runCatching {
+            if (smartPollWakeLock?.isHeld == true) {
+                smartPollWakeLock?.release()
+            }
+        }
+        smartPollWakeLock = null
     }
 
     @SuppressLint("MissingPermission")
@@ -694,14 +911,23 @@ class PinWakeService : Service() {
     }
 
     private fun handleMissingLocationPermission(targetTitle: String) {
+        cancelSmartPollWake()
+        cancelSmartWakeTimeout()
+        releaseSmartPollWakeLock()
+        isSleepingCycleActive = false
+        awaitingSmartWakeFix = false
         locationManager.removeUpdates(locationListener)
         releaseTrackingWakeLock()
         currentTier = PollingTier.STANDBY
+        currentSmartIntervalMs = null
         repository.trackingStateManager.update {
             it.copy(
                 isTracking = false,
                 pollingTier = PollingTier.STANDBY,
-                isGpsDisabledWarning = true
+                isGpsDisabledWarning = true,
+                smartCheckIntervalMs = null,
+                nextCheckAtMs = null,
+                isSleepingBetweenChecks = false
             )
         }
         notificationManager.notify(
@@ -716,7 +942,7 @@ class PinWakeService : Service() {
     @SuppressLint("WakelockTimeout")
     private fun syncWakeLockForActiveTracking() {
         // Only hold a continuous partial wakelock during close-approach precision polling to save battery.
-        if (currentActiveAlarms.isNotEmpty() && currentTier == PollingTier.PRECISION_2S) {
+        if (currentActiveAlarms.isNotEmpty() && currentTier == PollingTier.PRECISION_2S && !isSleepingCycleActive) {
             val pm = getSystemService(PowerManager::class.java) ?: return
             val wl = trackingWakeLock ?: pm.newWakeLock(
                 PowerManager.PARTIAL_WAKE_LOCK,
@@ -958,6 +1184,12 @@ class PinWakeService : Service() {
 
     private fun pauseTrackingForFallbackAudio() {
         cancelWatchdogRestart()
+        cancelSmartPollWake()
+        cancelSmartWakeTimeout()
+        releaseSmartPollWakeLock()
+        isSleepingCycleActive = false
+        awaitingSmartWakeFix = false
+        currentSmartIntervalMs = null
         locationManager.removeUpdates(locationListener)
         notificationManager.cancel(NOTIFICATION_GPS_WATCHDOG_ID)
         releaseTrackingWakeLock()
@@ -1024,10 +1256,12 @@ class PinWakeService : Service() {
         targetTitle: String,
         distanceMeters: Float?,
         tier: PollingTier,
-        batterySaver: Boolean
+        batterySaver: Boolean,
+        smartEnabled: Boolean = currentSmartEnabled,
+        smartIntervalMs: Long? = currentSmartIntervalMs
     ) {
         val title = getString(R.string.notif_tracking_title, targetTitle)
-        val tierLabel = tierDisplayLabel(tier, batterySaver)
+        val tierLabel = tierDisplayLabel(tier, batterySaver, smartEnabled, smartIntervalMs)
         val body = if (distanceMeters != null) {
             getString(
                 R.string.notif_tracking_body_dist,
@@ -1080,7 +1314,15 @@ class PinWakeService : Service() {
             .build()
     }
 
-    private fun tierDisplayLabel(tier: PollingTier, batterySaver: Boolean): String {
+    private fun tierDisplayLabel(
+        tier: PollingTier,
+        batterySaver: Boolean,
+        smartEnabled: Boolean = currentSmartEnabled,
+        smartIntervalMs: Long? = currentSmartIntervalMs
+    ): String {
+        if (smartEnabled && tier != PollingTier.STANDBY && smartIntervalMs != null) {
+            return SmartDistancePollingEngine.formatIntervalBadge(this, smartIntervalMs, batterySaver)
+        }
         val base = when (tier) {
             PollingTier.STANDBY -> getString(R.string.status_standby)
             PollingTier.ECO_30S -> getString(R.string.status_tracking_eco)
@@ -1132,6 +1374,62 @@ class PinWakeService : Service() {
         }
     }
 
+    @SuppressLint("MissingPermission")
+    private fun scheduleSmartPollWake(delayMs: Long) {
+        val wakeIntent = Intent(this, PinWakeService::class.java).apply {
+            action = ACTION_SMART_POLL_WAKE
+        }
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        val wakePending = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            PendingIntent.getForegroundService(this, NOTIFICATION_TRACKING_ID + 9, wakeIntent, flags)
+        } else {
+            PendingIntent.getService(this, NOTIFICATION_TRACKING_ID + 9, wakeIntent, flags)
+        }
+        val am = getSystemService(AlarmManager::class.java) ?: return
+        val triggerAt = SystemClock.elapsedRealtime() + delayMs
+        runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                if (am.canScheduleExactAlarms()) {
+                    am.setExactAndAllowWhileIdle(
+                        AlarmManager.ELAPSED_REALTIME_WAKEUP,
+                        triggerAt,
+                        wakePending
+                    )
+                } else {
+                    am.setAndAllowWhileIdle(
+                        AlarmManager.ELAPSED_REALTIME_WAKEUP,
+                        triggerAt,
+                        wakePending
+                    )
+                }
+            } else {
+                am.setExactAndAllowWhileIdle(
+                    AlarmManager.ELAPSED_REALTIME_WAKEUP,
+                    triggerAt,
+                    wakePending
+                )
+            }
+        }
+    }
+
+    private fun cancelSmartPollWake() {
+        val wakeIntent = Intent(this, PinWakeService::class.java).apply {
+            action = ACTION_SMART_POLL_WAKE
+        }
+        val flags = PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+        val wakePending = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            PendingIntent.getForegroundService(this, NOTIFICATION_TRACKING_ID + 9, wakeIntent, flags)
+        } else {
+            PendingIntent.getService(this, NOTIFICATION_TRACKING_ID + 9, wakeIntent, flags)
+        }
+        if (wakePending != null) {
+            runCatching {
+                getSystemService(AlarmManager::class.java)?.cancel(wakePending)
+                wakePending.cancel()
+            }
+        }
+    }
+
     private fun cancelWatchdogRestart() {
         val restartIntent = Intent(this, BootAndWatchdogReceiver::class.java).apply {
             action = BootAndWatchdogReceiver.ACTION_WATCHDOG_RESTART
@@ -1155,6 +1453,12 @@ class PinWakeService : Service() {
         isFallbackPendingOrPlaying = false
         isExplicitlyStopping = true
         cancelWatchdogRestart()
+        cancelSmartPollWake()
+        cancelSmartWakeTimeout()
+        releaseSmartPollWakeLock()
+        isSleepingCycleActive = false
+        awaitingSmartWakeFix = false
+        currentSmartIntervalMs = null
         locationManager.removeUpdates(locationListener)
         notificationManager.cancel(NOTIFICATION_GPS_WATCHDOG_ID)
         releaseTrackingWakeLock()
@@ -1178,8 +1482,17 @@ class PinWakeService : Service() {
             currentActiveAlarms.isNotEmpty() &&
             hasLocationPermission()
         if (shouldSelfHeal) {
-            scheduleWatchdogRestart(1_500L)
+            val healDelay = if (isSleepingCycleActive && currentSmartIntervalMs != null) {
+                (currentSmartIntervalMs!! + SMART_WATCHDOG_MARGIN_MS).coerceAtLeast(WATCHDOG_HEARTBEAT_MS)
+            } else {
+                1_500L
+            }
+            scheduleWatchdogRestart(healDelay)
+        } else {
+            cancelSmartPollWake()
         }
+        cancelSmartWakeTimeout()
+        releaseSmartPollWakeLock()
         locationManager.removeUpdates(locationListener)
         notificationManager.cancel(NOTIFICATION_GPS_WATCHDOG_ID)
         stopFallbackAlarmAudio()
@@ -1209,10 +1522,13 @@ class PinWakeService : Service() {
         const val NOTIFICATION_PRE_ALERT_BASE_ID = 6500
         private const val MAX_CACHED_LOCATION_AGE_MS = 120_000L
         private const val WATCHDOG_HEARTBEAT_MS = 60_000L
+        private const val SMART_FIX_TIMEOUT_MS = 22_000L
+        private const val SMART_WATCHDOG_MARGIN_MS = 45_000L
         private const val DISTANCE_PERSIST_DELTA_METERS = 10f
         private const val DISTANCE_PERSIST_INTERVAL_MS = 15_000L
 
         const val ACTION_SYNC_TRACKING = "com.example.service.ACTION_SYNC_TRACKING"
+        const val ACTION_SMART_POLL_WAKE = "com.example.service.ACTION_SMART_POLL_WAKE"
         const val ACTION_STOP_TRACKING = "com.example.service.ACTION_STOP_TRACKING"
         const val ACTION_CANCEL_ALL = "com.example.service.ACTION_CANCEL_ALL"
         const val ACTION_SNOOZE_500M = "com.example.service.ACTION_SNOOZE_500M"

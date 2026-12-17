@@ -1941,6 +1941,128 @@ class ExampleRobolectricTest {
             assertEquals(android.view.View.GONE, armedChip.visibility)
         }
     }
+
+    @Test
+    fun `smartDistancePollingEngine scales progressively from 30m at 300km down to 1m close to zone`() {
+        val engine = com.example.util.SmartDistancePollingEngine
+
+        val plan300km = engine.computePlan(300_000f)
+        assertEquals(engine.INTERVAL_30_MIN_MS, plan300km.intervalMs)
+        assertTrue(plan300km.isSleepCycleMode)
+
+        val plan180km = engine.computePlan(180_000f)
+        assertEquals(engine.INTERVAL_20_MIN_MS, plan180km.intervalMs)
+        assertTrue(plan180km.isSleepCycleMode)
+
+        val plan100km = engine.computePlan(100_000f)
+        assertEquals(engine.INTERVAL_15_MIN_MS, plan100km.intervalMs)
+        assertTrue(plan100km.isSleepCycleMode)
+
+        val plan50km = engine.computePlan(50_000f)
+        assertEquals(engine.INTERVAL_10_MIN_MS, plan50km.intervalMs)
+        assertTrue(plan50km.isSleepCycleMode)
+
+        val plan20km = engine.computePlan(20_000f)
+        assertEquals(engine.INTERVAL_5_MIN_MS, plan20km.intervalMs)
+        assertTrue(plan20km.isSleepCycleMode)
+
+        val plan8km = engine.computePlan(8_000f)
+        assertEquals(engine.INTERVAL_2_MIN_MS, plan8km.intervalMs)
+        assertTrue(plan8km.isSleepCycleMode)
+
+        val plan2500m = engine.computePlan(2_500f)
+        assertEquals(engine.INTERVAL_1_MIN_MS, plan2500m.intervalMs)
+        assertTrue(plan2500m.isSleepCycleMode)
+
+        val plan800m = engine.computePlan(800f)
+        assertEquals(engine.INTERVAL_15_SEC_MS, plan800m.intervalMs)
+        assertFalse(plan800m.isSleepCycleMode)
+
+        val plan200m = engine.computePlan(200f)
+        assertEquals(engine.INTERVAL_2_SEC_MS, plan200m.intervalMs)
+        assertFalse(plan200m.isSleepCycleMode)
+
+        // Strict monotonic reduction as remaining distance decreases
+        val orderedDistances = listOf(300_000f, 180_000f, 100_000f, 50_000f, 20_000f, 8_000f, 2_500f, 800f, 200f)
+        val intervals = orderedDistances.map { engine.computePlan(it).intervalMs }
+        for (i in 0 until intervals.size - 1) {
+            assertTrue("Expected ${intervals[i]} > ${intervals[i + 1]}", intervals[i] > intervals[i + 1])
+        }
+    }
+
+    @Test
+    fun `smartDistancePollingEngine prevents boundary overshoot at highway speed and accounts for alarm radius`() {
+        val engine = com.example.util.SmartDistancePollingEngine
+
+        // At 126 km/h (35 m/s) and 2,000m remaining to trigger edge (~57s ETA),
+        // safety cap (45% of ETA = ~25s) tightens from 1 min sleep down to 15s continuous tracking
+        val fastApproachPlan = engine.computePlan(
+            remainingToZoneMeters = 2_000f,
+            speedMetersPerSec = 35f,
+            batterySaverEnabled = false
+        )
+        assertTrue(fastApproachPlan.intervalMs <= engine.INTERVAL_15_SEC_MS)
+        assertFalse(fastApproachPlan.isSleepCycleMode)
+
+        // At 300 km away even at 120 km/h (33.3 m/s -> 9,000s ETA, 45% = 67.5 min > 30 min), keeps 30m!
+        val fastFarPlan = engine.computePlan(
+            remainingToZoneMeters = 300_000f,
+            speedMetersPerSec = 33.3f,
+            batterySaverEnabled = false
+        )
+        assertEquals(engine.INTERVAL_30_MIN_MS, fastFarPlan.intervalMs)
+        assertTrue(fastFarPlan.isSleepCycleMode)
+
+        // Remaining-to-trigger computation subtracts radius + preAlert buffer cleanly
+        val homeAlarm = com.example.data.local.entity.GeoAlarmEntity(
+            id = 7L,
+            title = "Home",
+            address = "Algiers",
+            latitude = 36.75,
+            longitude = 3.05,
+            radiusMeters = 5_000,
+            isActive = true
+        )
+        val remaining = engine.computeMinRemainingToTriggerMeters(
+            distancesByAlarmId = mapOf(7L to 7_500f),
+            alarms = listOf(homeAlarm),
+            preAlertOffsetMeters = 500
+        )
+        assertEquals(2_000f, remaining ?: -1f, 0.1f)
+    }
+
+    @Test
+    fun `smartAdaptivePolling preference defaults true and settings screen exposes smart toggle`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        assertTrue(com.example.util.PreAlertPreferences.isSmartAdaptivePollingEnabled(context))
+
+        val enBadge30m = com.example.util.SmartDistancePollingEngine.formatIntervalBadge(
+            context,
+            com.example.util.SmartDistancePollingEngine.INTERVAL_30_MIN_MS
+        )
+        assertTrue(enBadge30m.contains("30"))
+
+        val parser = context.resources.getLayout(R.layout.activity_settings)
+        val androidNs = "http://schemas.android.com/apk/res/android"
+        val foundIds = mutableSetOf<Int>()
+        var eventType = parser.eventType
+        while (eventType != org.xmlpull.v1.XmlPullParser.END_DOCUMENT) {
+            if (eventType == org.xmlpull.v1.XmlPullParser.START_TAG) {
+                val idRes = parser.getAttributeResourceValue(androidNs, "id", 0)
+                if (idRes != 0) foundIds.add(idRes)
+            }
+            eventType = parser.next()
+        }
+        parser.close()
+
+        assertTrue(foundIds.contains(R.id.rowSmartAdaptivePolling))
+        assertTrue(foundIds.contains(R.id.switchSmartAdaptivePolling))
+
+        com.example.util.PreAlertPreferences.setSmartAdaptivePollingEnabled(context, false)
+        assertFalse(com.example.util.PreAlertPreferences.isSmartAdaptivePollingEnabled(context))
+        com.example.util.PreAlertPreferences.setSmartAdaptivePollingEnabled(context, true)
+        assertTrue(com.example.util.PreAlertPreferences.isSmartAdaptivePollingEnabled(context))
+    }
 }
 
 

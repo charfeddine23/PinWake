@@ -1664,8 +1664,19 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        val smartIntervalMs = telemetry.smartCheckIntervalMs
+        val shortSmartBadge = if (telemetry.smartAdaptiveEnabled && telemetry.isTracking && smartIntervalMs != null) {
+            com.example.util.SmartDistancePollingEngine.formatIntervalShort(this, smartIntervalMs)
+        } else {
+            null
+        }
+
         binding.tvHeroRouteSummary.text = if (state.activeCount > 0) {
-            getString(R.string.hero_summary_armed_format, state.activeCount)
+            if (shortSmartBadge != null) {
+                getString(R.string.hero_summary_armed_smart_format, state.activeCount, shortSmartBadge)
+            } else {
+                getString(R.string.hero_summary_armed_format, state.activeCount)
+            }
         } else {
             getString(R.string.hero_summary_ready)
         }
@@ -1676,7 +1687,18 @@ class MainActivity : AppCompatActivity() {
         if (isHeroRadarActive) {
             binding.viewHeroRadarDot.setBackgroundResource(R.drawable.bg_badge_emerald)
             startTelemetryDotPulse()
-            binding.tvHeroRadarText.text = getString(R.string.hero_live_radar)
+            binding.tvHeroRadarText.text = if (shortSmartBadge != null) {
+                getString(
+                    R.string.hero_live_radar_smart,
+                    com.example.util.SmartDistancePollingEngine.formatIntervalBadge(
+                        this,
+                        smartIntervalMs!!,
+                        telemetry.isBatterySaver
+                    )
+                )
+            } else {
+                getString(R.string.hero_live_radar)
+            }
             binding.tvHeroRadarText.setTextColor(ContextCompat.getColor(this, R.color.accent_emerald))
             updateChromeForSlideOffset(resolveStableSlideOffset())
         } else {

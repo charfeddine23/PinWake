@@ -370,6 +370,15 @@ class SettingsActivity : AppCompatActivity() {
             syncTrackingServiceIfPossible()
         }
 
+        binding.rowSmartAdaptivePolling.setOnClickListener {
+            binding.switchSmartAdaptivePolling.toggle()
+        }
+        binding.switchSmartAdaptivePolling.setOnCheckedChangeListener { _, isChecked ->
+            if (isSyncingEnforcementSwitches) return@setOnCheckedChangeListener
+            PreAlertPreferences.setSmartAdaptivePollingEnabled(this, isChecked)
+            syncTrackingServiceIfPossible()
+        }
+
         // Background Permissions
         binding.btnPermFineLocation.setOnClickListener { requestFineLocation() }
         binding.btnPermBackgroundLocation.setOnClickListener { requestBackgroundLocation() }
@@ -557,6 +566,7 @@ class SettingsActivity : AppCompatActivity() {
         binding.switchForceGpsKeepOn.isChecked = PreAlertPreferences.isForcedGpsKeepOnEnabled(this)
         binding.switchForceSilentOverride.isChecked = PreAlertPreferences.isForceSilentOverrideEnabled(this)
         binding.switchBatterySaver.isChecked = PreAlertPreferences.isBatterySaverEnabled(this)
+        binding.switchSmartAdaptivePolling.isChecked = PreAlertPreferences.isSmartAdaptivePollingEnabled(this)
         isSyncingEnforcementSwitches = false
     }
 

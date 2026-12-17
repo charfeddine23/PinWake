@@ -10,6 +10,7 @@ object PreAlertPreferences {
     private const val KEY_FORCE_SILENT_OVERRIDE = "force_silent_override"
     private const val KEY_NAV_ROUTE_LINE_ENABLED = "nav_route_line_enabled"
     private const val KEY_BATTERY_SAVER = "battery_saver_enabled"
+    private const val KEY_SMART_ADAPTIVE_POLLING = "smart_adaptive_polling_enabled"
 
     const val PRE_ALERT_OFF = 0
     const val PRE_ALERT_300M = 300
@@ -83,6 +84,18 @@ object PreAlertPreferences {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
             .putBoolean(KEY_BATTERY_SAVER, enabled)
+            .apply()
+    }
+
+    fun isSmartAdaptivePollingEnabled(context: Context): Boolean {
+        return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getBoolean(KEY_SMART_ADAPTIVE_POLLING, true)
+    }
+
+    fun setSmartAdaptivePollingEnabled(context: Context, enabled: Boolean) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(KEY_SMART_ADAPTIVE_POLLING, enabled)
             .apply()
     }
 

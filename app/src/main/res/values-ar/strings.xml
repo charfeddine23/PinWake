@@ -593,4 +593,17 @@
     <string name="icon_label_parking">موقف</string>
     <string name="icon_label_hospital">طبي</string>
     <string name="icon_label_bell">منبه</string>
+
+    <!-- الخوارزمية الذكية للتحقق من المسافة المتبقية -->
+    <string name="settings_smart_polling_title">الخوارزمية الذكية للتحقق من المسافة</string>
+    <string name="settings_smart_polling_subtitle">توفير الطاقة لأقصى درجة: تفقد الموقع كل 30 دقيقة على بعد 300 كلم، وتنقص المدة تدريجياً إلى 15 د / 5 د / 1 دقيقة كلما اقتربت، ثم فحص لحظي عند الوصول</string>
+    <string name="smart_poll_badge_mins">ذكي · كل %1$d د</string>
+    <string name="smart_poll_badge_one_min">ذكي · كل دقيقة</string>
+    <string name="smart_poll_badge_secs">ذكي · كل %1$d ث</string>
+    <string name="smart_poll_badge_live">ذكي · مباشر %1$d ث</string>
+    <string name="smart_poll_short_mins">كل %1$d د</string>
+    <string name="smart_poll_short_one_min">كل دقيقة</string>
+    <string name="smart_poll_short_secs">كل %1$d ث</string>
+    <string name="hero_summary_armed_smart_format">%1$d منبه مفعّل · فحص %2$s</string>
+    <string name="hero_live_radar_smart">%1$s</string>
 </resources>

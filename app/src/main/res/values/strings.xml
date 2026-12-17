@@ -593,4 +593,17 @@
     <string name="icon_label_parking">Parking</string>
     <string name="icon_label_hospital">Medical</string>
     <string name="icon_label_bell">Bell</string>
+
+    <!-- Smart Remaining-Distance Check Algorithm -->
+    <string name="settings_smart_polling_title">Smart Distance Check</string>
+    <string name="settings_smart_polling_subtitle">Saves maximum battery: checks every 30 min at ~300 km away, progressively drops to 15 min / 5 min / 1 min as you get closer, then live 2s near arrival</string>
+    <string name="smart_poll_badge_mins">Smart · Every %1$dm</string>
+    <string name="smart_poll_badge_one_min">Smart · Every 1m</string>
+    <string name="smart_poll_badge_secs">Smart · Every %1$ds</string>
+    <string name="smart_poll_badge_live">Smart · Live %1$ds</string>
+    <string name="smart_poll_short_mins">Every %1$dm</string>
+    <string name="smart_poll_short_one_min">Every 1m</string>
+    <string name="smart_poll_short_secs">Every %1$ds</string>
+    <string name="hero_summary_armed_smart_format">%1$d active alarm · Check %2$s</string>
+    <string name="hero_live_radar_smart">%1$s</string>
 </resources>

@@ -60,7 +60,11 @@ data class TrackingTelemetry(
     val isGpsDisabledWarning: Boolean = false,
     val isOfflineMode: Boolean = false,
     val isBatterySaver: Boolean = false,
-    val locationProvider: String? = null
+    val locationProvider: String? = null,
+    val smartAdaptiveEnabled: Boolean = true,
+    val smartCheckIntervalMs: Long? = null,
+    val nextCheckAtMs: Long? = null,
+    val isSleepingBetweenChecks: Boolean = false
 )
 
 class TrackingStateManager {
