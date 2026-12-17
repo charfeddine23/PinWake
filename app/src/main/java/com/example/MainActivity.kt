@@ -53,13 +53,11 @@ import com.example.data.local.entity.TripHistoryEntity
 import com.example.data.remote.dto.NominatimPlaceDto
 import com.example.databinding.ActivityMainBinding
 import com.example.databinding.DialogInstallUpdateBinding
-import com.example.databinding.DialogQuickAssignPinBinding
 import com.example.service.PinWakeService
 import com.example.ui.alarms.AlarmsActivity
 import com.example.ui.circle.CircleAlarmActivity
 import com.example.ui.common.LollipopPinActionSheet
 import com.example.ui.common.QuickEditAlarmSheet
-import com.example.ui.common.SmartRadiusPickerController
 import com.example.ui.common.TripAlertSelection
 import com.example.ui.common.TripAlertSettingsSheet
 import com.example.ui.dashboard.DashboardUiState
@@ -147,7 +145,6 @@ class MainActivity : AppCompatActivity() {
     private var lollipopReverseJob: Job? = null
     private val mapHoldHandler = Handler(Looper.getMainLooper())
     private var pendingMapHoldRunnable: Runnable? = null
-    private var quickAssignDialog: BottomSheetDialog? = null
     private var installUpdateDialog: BottomSheetDialog? = null
     private var brandArrowPulseAnimator: ObjectAnimator? = null
     private var heroRadarDotPulseAnimator: ObjectAnimator? = null
@@ -501,8 +498,6 @@ class MainActivity : AppCompatActivity() {
         cancelPendingMapHold()
         stopBrandArrowPulse()
         stopTelemetryDotPulse()
-        quickAssignDialog?.dismiss()
-        quickAssignDialog = null
         installUpdateDialog?.dismiss()
         installUpdateDialog = null
         singleFixTimeoutRunnable?.let { mapHoldHandler.removeCallbacks(it) }
@@ -1237,13 +1232,6 @@ class MainActivity : AppCompatActivity() {
             openSettings()
         }
 
-        binding.cardGpsDisabledBanner.setOnClickListener {
-            runCatching { startActivity(GpsEnforcementHelper.buildLocationSettingsIntent()) }
-        }
-        binding.btnEnableGpsBanner.setOnClickListener {
-            runCatching { startActivity(GpsEnforcementHelper.buildLocationSettingsIntent()) }
-        }
-
         binding.btnMyLocationFullMap.setOnClickListener {
             selectedQuickNavCategory = null
             selectedRecentTripTarget = null
@@ -1286,8 +1274,7 @@ class MainActivity : AppCompatActivity() {
                     cancelPendingMapHold()
                     val canArm = sheetBehavior.state == BottomSheetBehavior.STATE_COLLAPSED &&
                         event.pointerCount == 1 &&
-                        heroMap != null &&
-                        quickAssignDialog?.isShowing != true
+                        heroMap != null
                     if (canArm) {
                         downX = event.x
                         downY = event.y
@@ -1308,7 +1295,8 @@ class MainActivity : AppCompatActivity() {
                                 zoom = targetZoom,
                                 animate = true
                             )
-                            showQuickAssignDialog(latLng.latitude, latLng.longitude)
+                            dropLollipopPinAt(latLng)
+                            showLollipopActionSheet()
                         }
                         pendingMapHoldRunnable = runnable
                         mapHoldHandler.postDelayed(runnable, MAP_HOLD_DURATION_MS)
@@ -1670,9 +1658,27 @@ class MainActivity : AppCompatActivity() {
         } else {
             null
         }
+        val nextCheckAtMs = telemetry.nextCheckAtMs
+        val countdownLabel = if (telemetry.smartAdaptiveEnabled &&
+            telemetry.isTracking &&
+            telemetry.isSleepingBetweenChecks &&
+            nextCheckAtMs != null &&
+            nextCheckAtMs > System.currentTimeMillis()
+        ) {
+            com.example.util.SmartDistancePollingEngine.formatNextCheckCountdown(this, nextCheckAtMs)
+        } else {
+            null
+        }
 
         binding.tvHeroRouteSummary.text = if (state.activeCount > 0) {
-            if (shortSmartBadge != null) {
+            if (shortSmartBadge != null && countdownLabel != null) {
+                getString(
+                    R.string.hero_summary_armed_smart_next_format,
+                    state.activeCount,
+                    shortSmartBadge,
+                    countdownLabel
+                )
+            } else if (shortSmartBadge != null) {
                 getString(R.string.hero_summary_armed_smart_format, state.activeCount, shortSmartBadge)
             } else {
                 getString(R.string.hero_summary_armed_format, state.activeCount)
@@ -1680,8 +1686,6 @@ class MainActivity : AppCompatActivity() {
         } else {
             getString(R.string.hero_summary_ready)
         }
-
-        binding.cardGpsDisabledBanner.visibility = View.GONE
 
         isHeroRadarActive = telemetry.isTracking && state.activeCount > 0
         if (isHeroRadarActive) {
@@ -2699,176 +2703,6 @@ class MainActivity : AppCompatActivity() {
         }
         onDemandNavLocationListener = null
         onDemandNavIntervalMs = -1L
-    }
-
-    private fun showQuickAssignDialog(latitude: Double, longitude: Double) {
-        quickAssignDialog?.dismiss()
-
-        val dialogBinding = DialogQuickAssignPinBinding.inflate(layoutInflater)
-        val dialog = BottomSheetDialog(this)
-        dialog.setContentView(dialogBinding.root)
-        TransitionHelper.configureBottomSheetDialog(dialog)
-        dialog.setOnDismissListener {
-            if (quickAssignDialog === dialog) {
-                quickAssignDialog = null
-            }
-        }
-        quickAssignDialog = dialog
-
-        dialogBinding.tvQuickAssignCoords.text =
-            String.format(Locale.US, "%.5f, %.5f", latitude, longitude)
-        dialogBinding.tvQuickAssignAddress.text = getString(R.string.map_resolving_address)
-
-        var selectedCategory = FavoriteCategory.HOME
-        var userEditedTitle = false
-        var isProgrammaticTitleUpdate = false
-        var resolvedSuggestion = ""
-        var resolvedAddressText = ""
-
-        fun setProgrammaticTitle(value: String) {
-            isProgrammaticTitleUpdate = true
-            dialogBinding.etQuickAssignTitle.setText(value)
-            dialogBinding.etQuickAssignTitle.setSelection(value.length)
-            isProgrammaticTitleUpdate = false
-        }
-
-        fun applyCategoryTitleIfUntouched() {
-            if (userEditedTitle) return
-            when (selectedCategory) {
-                FavoriteCategory.HOME -> setProgrammaticTitle(getString(R.string.fav_home))
-                FavoriteCategory.WORK -> setProgrammaticTitle(getString(R.string.fav_work))
-                FavoriteCategory.STATION -> setProgrammaticTitle(
-                    resolvedSuggestion.ifBlank { getString(R.string.fav_station) }
-                )
-                FavoriteCategory.CUSTOM,
-                FavoriteCategory.NONE -> if (resolvedSuggestion.isNotBlank()) {
-                    setProgrammaticTitle(resolvedSuggestion)
-                }
-            }
-        }
-
-        dialogBinding.etQuickAssignTitle.doAfterTextChanged {
-            if (!isProgrammaticTitleUpdate) {
-                userEditedTitle = !it.isNullOrBlank() || dialogBinding.etQuickAssignTitle.hasFocus()
-            }
-        }
-
-        fun syncQuickAssignIcon() {
-            val (iconRes, tintColorRes) = when (selectedCategory) {
-                FavoriteCategory.HOME -> R.drawable.ic_home to R.color.uber_green
-                FavoriteCategory.WORK -> R.drawable.ic_work to R.color.uber_amber_ink
-                FavoriteCategory.STATION -> R.drawable.ic_train to R.color.uber_blue
-                FavoriteCategory.CUSTOM -> R.drawable.ic_star to R.color.uber_blue
-                FavoriteCategory.NONE -> R.drawable.ic_alarm_bell to R.color.uber_cta_bg
-            }
-            dialogBinding.ivQuickAssignIcon.setImageResource(iconRes)
-            dialogBinding.ivQuickAssignIcon.setColorFilter(
-                ContextCompat.getColor(this, tintColorRes)
-            )
-        }
-
-        dialogBinding.chipAssignHome.isChecked = true
-        applyCategoryTitleIfUntouched()
-        syncQuickAssignIcon()
-
-        dialogBinding.chipGroupQuickAssign.setOnCheckedStateChangeListener { _, checkedIds ->
-            val checkedId = checkedIds.firstOrNull() ?: return@setOnCheckedStateChangeListener
-            selectedCategory = when (checkedId) {
-                R.id.chipAssignHome -> FavoriteCategory.HOME
-                R.id.chipAssignWork -> FavoriteCategory.WORK
-                R.id.chipAssignStation -> FavoriteCategory.STATION
-                R.id.chipAssignOther -> FavoriteCategory.CUSTOM
-                R.id.chipAssignPin -> FavoriteCategory.NONE
-                else -> FavoriteCategory.CUSTOM
-            }
-            applyCategoryTitleIfUntouched()
-            syncQuickAssignIcon()
-        }
-
-        val radiusController = SmartRadiusPickerController(
-            rootView = dialogBinding.includeQuickAssignRadius.root,
-            initialRadiusMeters = 500
-        )
-
-        var selectedRingtoneUri: String? = null
-        var selectedRingtoneTitle: String = getString(R.string.ringtone_default_alarm)
-        dialogBinding.tvQuickAssignRingtone.text = selectedRingtoneTitle
-
-        dialogBinding.rowQuickAssignRingtone.setOnClickListener {
-            launchRingtonePicker(selectedRingtoneUri) { pickedUri, pickedTitle ->
-                selectedRingtoneUri = pickedUri
-                selectedRingtoneTitle = pickedTitle
-                dialogBinding.tvQuickAssignRingtone.text = pickedTitle
-            }
-        }
-
-        dialogBinding.rowQuickAssignAlarmToggle.setOnClickListener {
-            dialogBinding.switchQuickAssignActive.isChecked =
-                !dialogBinding.switchQuickAssignActive.isChecked
-        }
-
-        dialogBinding.rowQuickAssignVibrateToggle.setOnClickListener {
-            dialogBinding.switchQuickAssignVibrate.isChecked =
-                !dialogBinding.switchQuickAssignVibrate.isChecked
-        }
-
-        TransitionHelper.attachLuxuryPressFeedback(dialogBinding.btnQuickAssignConfirm)
-
-        val lang = LanguageManager.getCurrentLanguageCode(this)
-        viewModel.reverseGeocodeCoordinate(latitude, longitude, lang) { suggestedTitle, resolvedAddress ->
-            if (isDestroyed || isFinishing || !dialog.isShowing) return@reverseGeocodeCoordinate
-            resolvedSuggestion = suggestedTitle
-            resolvedAddressText = resolvedAddress.ifBlank {
-                getString(R.string.map_unknown_address, latitude, longitude)
-            }
-            dialogBinding.tvQuickAssignAddress.text = resolvedAddressText
-            if (!userEditedTitle &&
-                (selectedCategory == FavoriteCategory.STATION || selectedCategory == FavoriteCategory.CUSTOM)
-            ) {
-                applyCategoryTitleIfUntouched()
-            }
-        }
-
-        dialogBinding.btnQuickAssignConfirm.setOnClickListener {
-            val rawTitle = dialogBinding.etQuickAssignTitle.text?.toString()?.trim().orEmpty()
-            val finalTitle = rawTitle.ifBlank {
-                when (selectedCategory) {
-                    FavoriteCategory.HOME -> getString(R.string.fav_home)
-                    FavoriteCategory.WORK -> getString(R.string.fav_work)
-                    FavoriteCategory.STATION -> getString(R.string.fav_station)
-                    FavoriteCategory.CUSTOM,
-                    FavoriteCategory.NONE -> resolvedSuggestion.ifBlank { getString(R.string.fav_custom) }
-                }
-            }
-            val finalAddress = resolvedAddressText.ifBlank {
-                getString(R.string.map_unknown_address, latitude, longitude)
-            }
-            val radiusMeters = radiusController.radiusMeters
-            viewModel.saveQuickAssignedLocation(
-                category = selectedCategory,
-                title = finalTitle,
-                address = finalAddress,
-                latitude = latitude,
-                longitude = longitude,
-                radiusMeters = radiusMeters,
-                isActive = false,
-                vibrateEnabled = dialogBinding.switchQuickAssignVibrate.isChecked,
-                ringtoneUri = selectedRingtoneUri,
-                ringtoneTitle = selectedRingtoneTitle
-            ) { savedId, _ ->
-                if (isDestroyed || isFinishing) return@saveQuickAssignedLocation
-                focusedPlaceLockId = savedId
-                lastHeroCameraKey = null
-                Toast.makeText(
-                    this,
-                    getString(R.string.quick_assign_saved_toast, finalTitle),
-                    Toast.LENGTH_SHORT
-                ).show()
-                dialog.dismiss()
-            }
-        }
-
-        dialog.show()
     }
 
     private fun openQuickEditForAlarm(alarm: GeoAlarmEntity) {

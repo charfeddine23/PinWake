@@ -361,15 +361,6 @@ class SettingsActivity : AppCompatActivity() {
             }
         }
 
-        binding.rowBatterySaver.setOnClickListener {
-            binding.switchBatterySaver.toggle()
-        }
-        binding.switchBatterySaver.setOnCheckedChangeListener { _, isChecked ->
-            if (isSyncingEnforcementSwitches) return@setOnCheckedChangeListener
-            PreAlertPreferences.setBatterySaverEnabled(this, isChecked)
-            syncTrackingServiceIfPossible()
-        }
-
         binding.rowSmartAdaptivePolling.setOnClickListener {
             binding.switchSmartAdaptivePolling.toggle()
         }
@@ -565,7 +556,6 @@ class SettingsActivity : AppCompatActivity() {
         isSyncingEnforcementSwitches = true
         binding.switchForceGpsKeepOn.isChecked = PreAlertPreferences.isForcedGpsKeepOnEnabled(this)
         binding.switchForceSilentOverride.isChecked = PreAlertPreferences.isForceSilentOverrideEnabled(this)
-        binding.switchBatterySaver.isChecked = PreAlertPreferences.isBatterySaverEnabled(this)
         binding.switchSmartAdaptivePolling.isChecked = PreAlertPreferences.isSmartAdaptivePollingEnabled(this)
         isSyncingEnforcementSwitches = false
     }

@@ -1115,7 +1115,7 @@
                 android:focusable="true"
                 android:gravity="center"
                 android:maxLines="1"
-                android:text="@string/nav_assist_navigate"
+                android:text="@string/map_save_place"
                 android:textColor="@color/text_primary"
                 android:textSize="14sp"
                 android:textStyle="bold" />
@@ -1131,9 +1131,9 @@
                 android:focusable="true"
                 android:gravity="center"
                 android:maxLines="1"
-                android:text="@string/map_save_place"
+                android:text="@string/lollipop_action_save_navigate"
                 android:textColor="@color/uber_cta_ink"
-                android:textSize="15sp"
+                android:textSize="14sp"
                 android:textStyle="bold" />
         </LinearLayout>
     </androidx.constraintlayout.widget.ConstraintLayout>

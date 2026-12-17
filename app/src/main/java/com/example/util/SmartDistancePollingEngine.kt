@@ -204,4 +204,21 @@ object SmartDistancePollingEngine {
             }
         }
     }
+
+    /**
+     * Human-readable remaining time until the next scheduled wakeup check during sleep-cycle mode.
+     */
+    fun formatNextCheckCountdown(
+        context: Context,
+        nextCheckAtMs: Long,
+        nowMs: Long = System.currentTimeMillis()
+    ): String {
+        val remainingMs = (nextCheckAtMs - nowMs).coerceAtLeast(0L)
+        return if (remainingMs < INTERVAL_1_MIN_MS) {
+            context.getString(R.string.smart_poll_next_check_soon)
+        } else {
+            val mins = ((remainingMs + 30_000L) / 60_000L).toInt().coerceAtLeast(1)
+            context.getString(R.string.smart_poll_next_check_mins, mins)
+        }
+    }
 }

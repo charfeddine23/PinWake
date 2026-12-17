@@ -605,5 +605,8 @@
     <string name="smart_poll_short_one_min">كل دقيقة</string>
     <string name="smart_poll_short_secs">كل %1$d ث</string>
     <string name="hero_summary_armed_smart_format">%1$d منبه مفعّل · فحص %2$s</string>
+    <string name="hero_summary_armed_smart_next_format">%1$d منبه مفعّل · %2$s · الفحص القادم بعد %3$s</string>
+    <string name="smart_poll_next_check_mins">%1$d د</string>
+    <string name="smart_poll_next_check_soon">أقل من د</string>
     <string name="hero_live_radar_smart">%1$s</string>
 </resources>

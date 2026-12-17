@@ -890,11 +890,11 @@ class MapPickerActivity : AppCompatActivity() {
         }
 
         binding.btnSaveFavoriteOnly.setOnClickListener {
-            startNavigateFlowFromPicker()
+            submitMapAlarm(activateNow = false)
         }
 
         binding.btnSaveAlarm.setOnClickListener {
-            submitMapAlarm(activateNow = false)
+            startNavigateFlowFromPicker()
         }
     }
 

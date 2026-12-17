@@ -605,5 +605,8 @@
     <string name="smart_poll_short_one_min">Every 1m</string>
     <string name="smart_poll_short_secs">Every %1$ds</string>
     <string name="hero_summary_armed_smart_format">%1$d active alarm · Check %2$s</string>
+    <string name="hero_summary_armed_smart_next_format">%1$d active alarm · %2$s · Next in %3$s</string>
+    <string name="smart_poll_next_check_mins">%1$dm</string>
+    <string name="smart_poll_next_check_soon">&lt;1m</string>
     <string name="hero_live_radar_smart">%1$s</string>
 </resources>

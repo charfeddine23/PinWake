@@ -197,9 +197,6 @@ class AlarmAdapter(
                 stopActiveEffects()
             }
 
-            binding.switchAlarmActive.setOnCheckedChangeListener(null)
-            binding.switchAlarmActive.visibility = View.GONE
-
             binding.btnEditAlarm.setOnClickListener { onEditClick(item) }
             binding.btnNavigateAlarm.setOnClickListener { onNavigateClick(item) }
             binding.btnAlarmMore.setOnClickListener { anchor -> onMoreClick(anchor, item) }

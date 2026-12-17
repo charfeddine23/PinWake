@@ -1076,13 +1076,13 @@ class ExampleRobolectricTest {
     fun `dedicated alarms and trips history layouts resolve and radius sliders enforce 5m minimum`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val themedContext = androidx.appcompat.view.ContextThemeWrapper(context, R.style.Theme_PinWake)
-        val quickAssignView = android.view.LayoutInflater.from(themedContext)
-            .inflate(R.layout.dialog_quick_assign_pin, null)
-        val quickSlider = quickAssignView.findViewById<com.google.android.material.slider.Slider>(
+        val smartPickerView = android.view.LayoutInflater.from(themedContext)
+            .inflate(R.layout.view_smart_radius_picker, null)
+        val smartSlider = smartPickerView.findViewById<com.google.android.material.slider.Slider>(
             R.id.sliderSmartRadius
         )
-        assertEquals(5.0f, quickSlider.valueFrom, 0.01f)
-        assertEquals(5.0f, quickSlider.stepSize, 0.01f)
+        assertEquals(5.0f, smartSlider.valueFrom, 0.01f)
+        assertEquals(5.0f, smartSlider.stepSize, 0.01f)
 
         val quickEditView = android.view.LayoutInflater.from(themedContext)
             .inflate(R.layout.dialog_quick_edit_alarm, null)
@@ -1936,9 +1936,8 @@ class ExampleRobolectricTest {
         ).use { controller ->
             val activity = controller.setup().get()
             val circleChip = activity.findViewById<android.view.View>(R.id.chipFilterCircle)
-            val armedChip = activity.findViewById<android.view.View>(R.id.chipFilterArmed)
-            assertTrue(circleChip != null)
-            assertEquals(android.view.View.GONE, armedChip.visibility)
+            val allChip = activity.findViewById<android.view.View>(R.id.chipFilterAll)
+            assertTrue(circleChip != null && allChip != null)
         }
     }
 
@@ -2062,6 +2061,34 @@ class ExampleRobolectricTest {
         assertFalse(com.example.util.PreAlertPreferences.isSmartAdaptivePollingEnabled(context))
         com.example.util.PreAlertPreferences.setSmartAdaptivePollingEnabled(context, true)
         assertTrue(com.example.util.PreAlertPreferences.isSmartAdaptivePollingEnabled(context))
+
+        val now = 1_700_000_000_000L
+        val next29m = com.example.util.SmartDistancePollingEngine.formatNextCheckCountdown(
+            context = context,
+            nextCheckAtMs = now + 29 * 60_000L,
+            nowMs = now
+        )
+        assertEquals("29m", next29m)
+        val nextSoon = com.example.util.SmartDistancePollingEngine.formatNextCheckCountdown(
+            context = context,
+            nextCheckAtMs = now + 35_000L,
+            nowMs = now
+        )
+        assertEquals("<1m", nextSoon)
+
+        // Ensure legacy hidden switchAlarmActive is removed from item_alarm_card.xml
+        val cardParser = context.resources.getLayout(R.layout.item_alarm_card)
+        val cardXmlText = buildString {
+            var ev = cardParser.eventType
+            while (ev != org.xmlpull.v1.XmlPullParser.END_DOCUMENT) {
+                if (ev == org.xmlpull.v1.XmlPullParser.START_TAG) {
+                    append(cardParser.getAttributeValue(androidNs, "id") ?: "")
+                }
+                ev = cardParser.next()
+            }
+        }
+        cardParser.close()
+        assertFalse(cardXmlText.contains("switchAlarmActive"))
     }
 }
 
