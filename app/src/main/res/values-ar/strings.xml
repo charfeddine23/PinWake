@@ -342,13 +342,16 @@
 
     <!-- منتقي النطاق الذكي ثلاثي المستويات -->
     <string name="radius_preset_50m">50م</string>
+    <string name="radius_preset_100m">100م</string>
     <string name="radius_preset_150m">150م</string>
     <string name="radius_preset_300m">300م</string>
     <string name="radius_preset_500m">500م</string>
     <string name="radius_preset_1km">1كم</string>
     <string name="radius_preset_2km">2كم</string>
+    <string name="radius_preset_5km">5كم</string>
+    <string name="radius_preset_10km">10كم</string>
     <string name="radius_manual_dialog_title">النطاق الدقيق بالمتر</string>
-    <string name="radius_manual_hint">من 5 إلى 5000 متر</string>
+    <string name="radius_manual_hint">من 5 إلى 20000 متر</string>
     <string name="cd_radius_decrease">إنقاص نطاق التنبيه</string>
     <string name="cd_radius_increase">زيادة نطاق التنبيه</string>
     <string name="cd_radius_manual_edit">اضغط لإدخال المسافة بالأمتار</string>
@@ -520,4 +523,74 @@
     <string name="nav_tab_pin">تثبيت</string>
     <string name="watchdog_restart_blocked_title">اضغط لاستئناف مراقبة Pin Wake</string>
     <string name="watchdog_restart_blocked_body">أوقف النظام إعادة التشغيل التلقائية لـ %1$d منبّه نشط. اضغط لاستئناف التتبع بالـ GPS.</string>
+
+    <!-- نظام تنبيه مسافة الوصول الجديد أثناء الملاحة -->
+    <string name="fav_saved_place">اضغط للعرض على الخريطة</string>
+    <string name="fav_recent_map_sub">عرض الوجهة على الخريطة</string>
+    <string name="carousel_cta_view">الخريطة</string>
+    <string name="map_save_place">حفظ المكان</string>
+    <string name="nav_wake_2km">قبل 2 كم</string>
+    <string name="nav_wake_5km">قبل 5 كم</string>
+    <string name="nav_wake_10km">قبل 10 كم</string>
+    <string name="trip_alert_sheet_title">إعدادات التنبيه والملاحة</string>
+    <string name="trip_alert_question">نبّهني عندما تصبح المسافة المتبقية للوجهة:</string>
+    <string name="trip_alert_toggle_on">تفعيل منبه المسافة المتبقية</string>
+    <string name="trip_alert_toggle_off_sub">الملاحة فقط بدون منبه وصول</string>
+    <string name="trip_alert_preset_off">بدون تنبيه</string>
+    <string name="trip_alert_start_nav">بدء الرحلة والملاحة</string>
+    <string name="trip_alert_armed_info">سينبهك الهاتف قبل الوصول بمسافة %1$s إلى %2$s</string>
+    <string name="trip_alert_no_alert_info">ملاحة داخل التطبيق فقط · بدون منبه وصول</string>
+
+    <!-- ميزة منبه الدائرة (Circle Alarm) -->
+    <string name="circle_alarm_title">Circle Alarm</string>
+    <string name="circle_alarm_sub">اختر أي نقطة وكبّر أو صغّر الدائرة للتنبيه</string>
+    <string name="circle_alarm_active_sub">نشط · %1$s (نطاق %2$s)</string>
+    <string name="circle_alarm_name_hint">اسم النقطة (مثال: منطقة الالتقاء)</string>
+    <string name="circle_alarm_activate">تفعيل منبه الدائرة</string>
+    <string name="circle_alarm_update">تحديث نطاق الدائرة</string>
+    <string name="circle_alarm_stop">إيقاف الدائرة</string>
+    <string name="circle_alarm_activated_toast">تم تفعيل Circle Alarm لـ %1$s (%2$s)</string>
+    <string name="circle_alarm_stopped_toast">تم إيقاف منبه الدائرة</string>
+    <string name="circle_alarm_tap_map_hint">اضغط في أي مكان على الخريطة لنقل الدائرة</string>
+    <string name="cd_circle_enlarge">تكبير نطاق الدائرة</string>
+    <string name="cd_circle_shrink">تصغير نطاق الدائرة</string>
+    <string name="cd_circle_fit">عرض كامل الدائرة على الشاشة</string>
+    <string name="circle_btn_enlarge">تكبير +</string>
+    <string name="circle_btn_shrink">تصغير -</string>
+
+    <!-- دبوس المصاصة على الخريطة والقوائم والملاحظات والأيقونات المخصصة -->
+    <string name="lollipop_pin_hint">اضغط على الدبوس مجدداً للخيارات (Circle Alarm / تنقل / حفظ)</string>
+    <string name="lollipop_sheet_title">نقطة محددة على الخريطة</string>
+    <string name="lollipop_action_circle">تفعيل Circle Alarm في هذه النقطة</string>
+    <string name="lollipop_action_circle_sub">تكبير وتصغير الدائرة والتنبيه فور دخولها</string>
+    <string name="lollipop_action_save_navigate">حفظ والملاحة إليها</string>
+    <string name="lollipop_action_save_list">حفظ في القائمة فقط</string>
+    <string name="lollipop_dismiss_pin">إزالة الدبوس</string>
+    <string name="lollipop_note_hint">إضافة ملاحظة (اختياري، مثل: البوابة 3، موقف السيارات)</string>
+    <string name="lollipop_list_label">تخصيص في قائمة</string>
+    <string name="lollipop_list_default">المفضلة</string>
+    <string name="lollipop_list_trips">رحلات</string>
+    <string name="lollipop_list_food">مطاعم</string>
+    <string name="lollipop_list_shopping">تسوق</string>
+    <string name="lollipop_list_new">+ قائمة جديدة</string>
+    <string name="lollipop_new_list_dialog_title">إنشاء قائمة جديدة</string>
+    <string name="lollipop_new_list_hint">اسم القائمة (مثال: العائلة، العمل، السفر)</string>
+    <string name="lollipop_icon_label">تخصيص الأيقونة</string>
+    <string name="lollipop_saved_toast">تم حفظ %1$s في قائمة %2$s</string>
+    <string name="alarm_saved_list_badge">القائمة: %1$s</string>
+    <string name="alarm_note_prefix">ملاحظة: %1$s</string>
+    <string name="alarm_saved_status">محفوظ</string>
+    <string name="alarm_circle_badge">CIRCLE ALARM</string>
+    <string name="filter_circle_alarms">الدوائر</string>
+    <string name="icon_label_pin">دبوس</string>
+    <string name="icon_label_home">منزل</string>
+    <string name="icon_label_work">عمل</string>
+    <string name="icon_label_station">محطة</string>
+    <string name="icon_label_star">نجمة</string>
+    <string name="icon_label_restaurant">مطعم</string>
+    <string name="icon_label_fuel">وقود</string>
+    <string name="icon_label_mosque">مسجد</string>
+    <string name="icon_label_parking">موقف</string>
+    <string name="icon_label_hospital">طبي</string>
+    <string name="icon_label_bell">منبه</string>
 </resources>

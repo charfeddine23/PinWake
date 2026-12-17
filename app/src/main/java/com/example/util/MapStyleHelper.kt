@@ -779,12 +779,17 @@ object MapStyleHelper {
         registerFavoriteMarkerImages(context, style)
 
         val features = favorites.map { place ->
-            val iconId = when (place.favoriteCategory) {
-                FavoriteCategory.HOME -> MARKER_IMAGE_HOME
-                FavoriteCategory.WORK -> MARKER_IMAGE_WORK
-                FavoriteCategory.STATION -> MARKER_IMAGE_STATION
-                FavoriteCategory.CUSTOM -> MARKER_IMAGE_CUSTOM
-                FavoriteCategory.NONE -> MARKER_IMAGE_ALARM
+            val customIconOpt = PlaceIconCatalog.optionForKey(place.customIconKey)
+            val iconId = if (customIconOpt != null) {
+                "$MARKER_IMAGE_CUSTOM_PREFIX${customIconOpt.key}"
+            } else {
+                when (place.favoriteCategory) {
+                    FavoriteCategory.HOME -> MARKER_IMAGE_HOME
+                    FavoriteCategory.WORK -> MARKER_IMAGE_WORK
+                    FavoriteCategory.STATION -> MARKER_IMAGE_STATION
+                    FavoriteCategory.CUSTOM -> MARKER_IMAGE_CUSTOM
+                    FavoriteCategory.NONE -> MARKER_IMAGE_ALARM
+                }
             }
             val label = buildSavedPlaceLabel(context, place)
             Feature.fromGeometry(Point.fromLngLat(place.longitude, place.latitude)).apply {
@@ -949,6 +954,13 @@ object MapStyleHelper {
         specs.forEach { (id, drawableRes, ringAccentColor) ->
             if (style.getImage(id) == null) {
                 style.addImage(id, buildMarkerBitmap(context, drawableRes, uberInk, ringAccentColor))
+            }
+        }
+        PlaceIconCatalog.options.forEach { opt ->
+            val id = "$MARKER_IMAGE_CUSTOM_PREFIX${opt.key}"
+            if (style.getImage(id) == null) {
+                val ringColor = ContextCompat.getColor(context, opt.tintColorRes)
+                style.addImage(id, buildMarkerBitmap(context, opt.drawableRes, uberInk, ringColor))
             }
         }
     }
@@ -1715,11 +1727,214 @@ object MapStyleHelper {
         return bitmap
     }
 
+    fun fitCameraToCircle(
+        map: MapLibreMap,
+        lat: Double,
+        lon: Double,
+        radiusMeters: Int,
+        paddingLeft: Int = 64,
+        paddingTop: Int = 200,
+        paddingRight: Int = 64,
+        paddingBottom: Int = 340,
+        animate: Boolean = true
+    ) {
+        val circleFeature = createGeodesicCircleFeature(
+            lat = lat,
+            lon = lon,
+            radiusMeters = radiusMeters.coerceAtLeast(30),
+            steps = 36
+        )
+        val polygon = circleFeature.geometry() as? Polygon ?: return
+        val outerRing = polygon.coordinates().firstOrNull().orEmpty()
+        val navPoints = outerRing.map { NavPoint(it.latitude(), it.longitude()) }
+        if (navPoints.size < 2) return
+        fitCameraToPoints(
+            map = map,
+            points = navPoints,
+            paddingLeft = paddingLeft,
+            paddingTop = paddingTop,
+            paddingRight = paddingRight,
+            paddingBottom = paddingBottom,
+            animate = animate
+        )
+    }
+
+    /**
+     * Renders a crisp candy lollipop marker standing vertically at a tapped coordinate.
+     * Anchored at ICON_ANCHOR_BOTTOM so the stick tip rests directly on (lat, lon).
+     */
+    fun ensureLollipopPinLayer(
+        context: Context,
+        style: Style,
+        sourceId: String,
+        haloLayerId: String,
+        symbolLayerId: String,
+        latitude: Double?,
+        longitude: Double?,
+        isDark: Boolean
+    ) {
+        if (!style.isFullyLoaded) return
+        val imageId = if (isDark) MARKER_LOLLIPOP_DARK else MARKER_LOLLIPOP_LIGHT
+        if (style.getImage(imageId) == null) {
+            style.addImage(imageId, buildLollipopPinBitmap(context, isDark))
+        }
+
+        val features = if (latitude != null && longitude != null) {
+            listOf(
+                Feature.fromGeometry(Point.fromLngLat(longitude, latitude)).apply {
+                    addStringProperty("icon", imageId)
+                    addNumberProperty("lat", latitude)
+                    addNumberProperty("lon", longitude)
+                }
+            )
+        } else {
+            emptyList()
+        }
+        val collection = FeatureCollection.fromFeatures(features)
+
+        val existingSource = style.getSourceAs<GeoJsonSource>(sourceId)
+        if (existingSource == null) {
+            style.addSource(GeoJsonSource(sourceId, collection))
+        } else {
+            existingSource.setGeoJson(collection)
+        }
+
+        if (style.getLayer(haloLayerId) == null) {
+            style.addLayer(
+                CircleLayer(haloLayerId, sourceId).apply {
+                    setProperties(
+                        PropertyFactory.circleRadius(12f),
+                        PropertyFactory.circleColor("#276EF1"),
+                        PropertyFactory.circleOpacity(0.22f),
+                        PropertyFactory.circleStrokeWidth(1.5f),
+                        PropertyFactory.circleStrokeColor("#FFFFFF"),
+                        PropertyFactory.circleStrokeOpacity(0.75f)
+                    )
+                }
+            )
+        }
+
+        val existingSymbol = style.getLayerAs<SymbolLayer>(symbolLayerId)
+        if (existingSymbol == null) {
+            style.addLayer(
+                SymbolLayer(symbolLayerId, sourceId).apply {
+                    setProperties(
+                        PropertyFactory.iconImage(Expression.get("icon")),
+                        PropertyFactory.iconAnchor(Property.ICON_ANCHOR_BOTTOM),
+                        PropertyFactory.iconAllowOverlap(true),
+                        PropertyFactory.iconIgnorePlacement(true)
+                    )
+                }
+            )
+        } else {
+            existingSymbol.setProperties(
+                PropertyFactory.iconImage(Expression.get("icon")),
+                PropertyFactory.iconAnchor(Property.ICON_ANCHOR_BOTTOM),
+                PropertyFactory.iconAllowOverlap(true),
+                PropertyFactory.iconIgnorePlacement(true)
+            )
+        }
+    }
+
+    private fun buildLollipopPinBitmap(context: Context, isDark: Boolean): Bitmap {
+        val density = context.resources.displayMetrics.density.coerceAtLeast(1.5f)
+        val widthPx = (44f * density).toInt()
+        val heightPx = (62f * density).toInt()
+        val bitmap = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+
+        val cx = widthPx / 2f
+        val baseTipY = heightPx - 4f * density
+        val headRadius = 15.5f * density
+        val headCenterY = 6f * density + headRadius
+
+        // 1. Base contact shadow dot at the lollipop tip
+        val tipShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.argb(110, 0, 0, 0)
+            style = Paint.Style.FILL
+        }
+        canvas.drawOval(
+            cx - 6f * density,
+            baseTipY - 2.6f * density,
+            cx + 6f * density,
+            baseTipY + 2.6f * density,
+            tipShadowPaint
+        )
+
+        // 2. White outer stem outline + sleek dark/steel stem (the lollipop stick)
+        val stemOuterPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            style = Paint.Style.STROKE
+            strokeWidth = 5.2f * density
+            strokeCap = Paint.Cap.ROUND
+        }
+        canvas.drawLine(cx, headCenterY + headRadius - 2f * density, cx, baseTipY, stemOuterPaint)
+
+        val stemInnerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = if (isDark) Color.parseColor("#E2E8F0") else Color.parseColor("#111317")
+            style = Paint.Style.STROKE
+            strokeWidth = 3.0f * density
+            strokeCap = Paint.Cap.ROUND
+        }
+        canvas.drawLine(cx, headCenterY + headRadius - 2f * density, cx, baseTipY, stemInnerPaint)
+
+        // 3. Soft head drop shadow
+        val headShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.argb(95, 10, 14, 30)
+            style = Paint.Style.FILL
+        }
+        canvas.drawCircle(cx, headCenterY + 2.2f * density, headRadius + 1.0f * density, headShadowPaint)
+
+        // 4. Crisp glossy lollipop candy sphere (Uber Blue / Vibrant Coral accent rim)
+        val candyHeadPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.parseColor("#276EF1")
+            style = Paint.Style.FILL
+        }
+        canvas.drawCircle(cx, headCenterY, headRadius, candyHeadPaint)
+
+        // White candy border ring
+        val candyBorderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            style = Paint.Style.STROKE
+            strokeWidth = 2.6f * density
+        }
+        canvas.drawCircle(cx, headCenterY, headRadius - 1.3f * density, candyBorderPaint)
+
+        // Specular candy gloss highlight + bright center pupil
+        val swirlPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.argb(95, 255, 255, 255)
+            style = Paint.Style.STROKE
+            strokeWidth = 2.0f * density
+            strokeCap = Paint.Cap.ROUND
+        }
+        canvas.drawArc(
+            cx - headRadius * 0.56f,
+            headCenterY - headRadius * 0.56f,
+            cx + headRadius * 0.56f,
+            headCenterY + headRadius * 0.56f,
+            205f,
+            95f,
+            false,
+            swirlPaint
+        )
+
+        val centerDotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            style = Paint.Style.FILL
+        }
+        canvas.drawCircle(cx, headCenterY, 4.6f * density, centerDotPaint)
+
+        return bitmap
+    }
+
     private const val MARKER_IMAGE_HOME = "pinwake-marker-home"
     private const val MARKER_IMAGE_WORK = "pinwake-marker-work"
     private const val MARKER_IMAGE_STATION = "pinwake-marker-station"
     private const val MARKER_IMAGE_CUSTOM = "pinwake-marker-custom"
     private const val MARKER_IMAGE_ALARM = "pinwake-marker-alarm"
+    private const val MARKER_IMAGE_CUSTOM_PREFIX = "pinwake-marker-opt-"
+    private const val MARKER_LOLLIPOP_LIGHT = "pinwake-lollipop-light"
+    private const val MARKER_LOLLIPOP_DARK = "pinwake-lollipop-dark"
     private const val MARKER_ALERT_TRAFFIC = "pinwake-alert-traffic"
     private const val MARKER_ALERT_POLICE = "pinwake-alert-police"
     private const val MARKER_ALERT_ACCIDENT = "pinwake-alert-accident"

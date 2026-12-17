@@ -3,12 +3,16 @@ package com.example.util
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.location.Location
 import android.location.LocationManager
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.provider.Settings
 import android.telephony.TelephonyManager
+import android.view.LayoutInflater
+import android.widget.TextView
 import androidx.core.location.LocationManagerCompat
 import com.example.R
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -105,37 +109,48 @@ object GpsEnforcementHelper {
         onOpenSettings: (() -> Unit)? = null,
         onDismissed: (() -> Unit)? = null
     ) {
-        val titleRes = if (mandatoryForActiveTracking) {
-            R.string.gps_mandatory_dialog_title
-        } else {
-            R.string.gps_enable_dialog_title
-        }
         val msgRes = if (mandatoryForActiveTracking) {
             R.string.gps_mandatory_dialog_message
         } else {
             R.string.gps_enable_dialog_message
         }
-        MaterialAlertDialogBuilder(context)
-            .setTitle(titleRes)
-            .setMessage(msgRes)
+        val contentView = LayoutInflater.from(context)
+            .inflate(R.layout.dialog_gps_disabled_alert, null)
+        contentView.findViewById<TextView>(R.id.tvGpsDialogTitle).setText(R.string.gps_disabled_banner_title)
+        contentView.findViewById<TextView>(R.id.tvGpsDialogMessage).setText(msgRes)
+        val btnTurnOn = contentView.findViewById<TextView>(R.id.btnGpsDialogTurnOn)
+        val btnCancel = contentView.findViewById<TextView>(R.id.btnGpsDialogCancel)
+        TransitionHelper.attachLuxuryPressFeedback(btnTurnOn)
+        TransitionHelper.attachLuxuryPressFeedback(btnCancel)
+
+        val dialog = MaterialAlertDialogBuilder(context)
+            .setView(contentView)
             .setCancelable(!mandatoryForActiveTracking)
-            .setPositiveButton(R.string.gps_turn_on_now) { _, _ ->
-                onOpenSettings?.invoke()
-                runCatching {
-                    context.startActivity(buildLocationSettingsIntent())
-                }
+            .create()
+
+        dialog.setOnCancelListener {
+            onDismissed?.invoke()
+        }
+        btnTurnOn.setOnClickListener {
+            dialog.dismiss()
+            onOpenSettings?.invoke()
+            runCatching {
+                context.startActivity(buildLocationSettingsIntent())
             }
-            .apply {
-                if (!mandatoryForActiveTracking) {
-                    setNegativeButton(android.R.string.cancel) { _, _ ->
-                        onDismissed?.invoke()
-                    }
-                } else {
-                    setNeutralButton(android.R.string.cancel) { _, _ ->
-                        onDismissed?.invoke()
-                    }
-                }
-            }
-            .show()
+        }
+        btnCancel.setOnClickListener {
+            dialog.dismiss()
+            onDismissed?.invoke()
+        }
+
+        dialog.show()
+        dialog.window?.let { win ->
+            win.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            val dm = context.resources.displayMetrics
+            val maxW = (380f * dm.density).toInt()
+            val horizMargin = (40f * dm.density).toInt()
+            val targetW = minOf(maxW, (dm.widthPixels - horizMargin).coerceAtLeast((260f * dm.density).toInt()))
+            win.setLayout(targetW, android.view.ViewGroup.LayoutParams.WRAP_CONTENT)
+        }
     }
 }

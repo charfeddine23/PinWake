@@ -227,7 +227,8 @@
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center_vertical"
-                    android:orientation="horizontal">
+                    android:orientation="horizontal"
+                    android:visibility="gone">
 
                     <ImageView
                         android:layout_width="18dp"
@@ -257,7 +258,8 @@
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
-                    android:background="@color/glass_stroke_subtle" />
+                    android:background="@color/glass_stroke_subtle"
+                    android:visibility="gone" />
 
                 <LinearLayout
                     android:id="@+id/rowQuickAssignRingtone"
@@ -350,7 +352,7 @@
         android:clickable="true"
         android:focusable="true"
         android:gravity="center"
-        android:text="@string/quick_assign_save"
+        android:text="@string/map_save_place"
         android:textColor="@color/uber_cta_ink"
         android:textSize="15sp"
         android:textStyle="bold"

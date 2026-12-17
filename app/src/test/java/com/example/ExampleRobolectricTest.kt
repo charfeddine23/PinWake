@@ -431,7 +431,7 @@ class ExampleRobolectricTest {
         assertEquals(1, parsed.alarms.size)
         assertEquals(120, parsed.alarms[0].title.length)
         assertEquals(240, parsed.alarms[0].address.length)
-        assertEquals(5000, parsed.alarms[0].radiusMeters)
+        assertEquals(20000, parsed.alarms[0].radiusMeters)
     }
 
     @Test
@@ -1820,6 +1820,125 @@ class ExampleRobolectricTest {
             assertFalse(manager.verifyApkSignatureMatchesCurrentApp(fakeApk))
         } finally {
             fakeApk.delete()
+        }
+    }
+
+    @Test
+    fun `migration 3 to 4 adds note customListName and customIconKey while preserving rows`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val openHelper = androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory().create(
+            androidx.sqlite.db.SupportSQLiteOpenHelper.Configuration.builder(context)
+                .name(null)
+                .callback(object : androidx.sqlite.db.SupportSQLiteOpenHelper.Callback(3) {
+                    override fun onCreate(sqDb: androidx.sqlite.db.SupportSQLiteDatabase) {
+                        sqDb.execSQL(
+                            "CREATE TABLE IF NOT EXISTS geo_alarms (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, title TEXT NOT NULL)"
+                        )
+                        sqDb.execSQL("INSERT INTO geo_alarms (id, title) VALUES (7, 'Airport')")
+                    }
+                    override fun onUpgrade(sqDb: androidx.sqlite.db.SupportSQLiteDatabase, oldV: Int, newV: Int) {}
+                }).build()
+        )
+        val rawDb = openHelper.writableDatabase
+        try {
+            com.example.data.local.AppDatabase.MIGRATION_3_4.migrate(rawDb)
+            val cursor = rawDb.query("SELECT id, title, note, customListName, customIconKey FROM geo_alarms WHERE id = 7")
+            assertTrue(cursor.moveToFirst())
+            assertEquals("Airport", cursor.getString(1))
+            assertEquals("", cursor.getString(2))
+            assertEquals("", cursor.getString(3))
+            assertEquals("", cursor.getString(4))
+            cursor.close()
+        } finally {
+            rawDb.close()
+        }
+    }
+
+    @Test
+    fun `placeIconCatalog resolves custom keys and trip or lollipop sheets inflate cleanly`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val alarmWithMosque = com.example.data.local.entity.GeoAlarmEntity(
+            title = "Great Mosque",
+            address = "Center",
+            latitude = 36.75,
+            longitude = 3.05,
+            radiusMeters = 5000,
+            isActive = false,
+            customIconKey = "mosque"
+        )
+        val iconSpec = com.example.util.PlaceIconCatalog.resolveForAlarm(alarmWithMosque)
+        assertEquals("mosque", iconSpec.key)
+        assertEquals(R.drawable.ic_mosque, iconSpec.drawableRes)
+
+        val inflater = android.view.LayoutInflater.from(
+            android.view.ContextThemeWrapper(context, R.style.Theme_PinWake)
+        )
+        val tripBinding = com.example.databinding.DialogTripAlertSettingsBinding.inflate(inflater)
+        assertTrue(tripBinding.chipTripAlert5km.id == R.id.chipTripAlert5km)
+        assertTrue(tripBinding.chipTripAlert10km.id == R.id.chipTripAlert10km)
+        assertTrue(tripBinding.btnStartTripNavigate.id == R.id.btnStartTripNavigate)
+
+        val lollipopBinding = com.example.databinding.DialogLollipopPinActionsBinding.inflate(inflater)
+        assertTrue(lollipopBinding.btnLollipopCircleAlarm.id == R.id.btnLollipopCircleAlarm)
+        assertTrue(lollipopBinding.btnLollipopSaveOnly.id == R.id.btnLollipopSaveOnly)
+        assertTrue(lollipopBinding.btnLollipopSaveNavigate.id == R.id.btnLollipopSaveNavigate)
+        assertTrue(lollipopBinding.etLollipopNote.id == R.id.etLollipopNote)
+    }
+
+    @Test
+    fun `circleAlarmActivity layout ids resize step logic and alarms filter chips work cleanly`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val androidNs = "http://schemas.android.com/apk/res/android"
+        val ids = mutableSetOf<Int>()
+        val parser = context.resources.getLayout(R.layout.activity_circle_alarm)
+        var eventType = parser.eventType
+        while (eventType != org.xmlpull.v1.XmlPullParser.END_DOCUMENT) {
+            if (eventType == org.xmlpull.v1.XmlPullParser.START_TAG) {
+                val idRes = parser.getAttributeResourceValue(androidNs, "id", 0)
+                if (idRes != 0) ids.add(idRes)
+            }
+            eventType = parser.next()
+        }
+        parser.close()
+
+        assertTrue(ids.contains(R.id.btnCircleShrinkFloat))
+        assertTrue(ids.contains(R.id.btnCircleEnlargeFloat))
+        assertTrue(ids.contains(R.id.sliderCircleRadius))
+        assertTrue(ids.contains(R.id.chipCircle10km))
+        assertTrue(ids.contains(R.id.btnActivateCircleAlarm))
+
+        assertEquals(
+            1250,
+            com.example.ui.circle.CircleAlarmActivity.stepRadius(1000, increasing = true)
+        )
+        assertEquals(
+            750,
+            com.example.ui.circle.CircleAlarmActivity.stepRadius(1000, increasing = false)
+        )
+        assertEquals(
+            20000,
+            com.example.ui.circle.CircleAlarmActivity.stepRadius(19500, increasing = true)
+        )
+        assertEquals(
+            50,
+            com.example.ui.circle.CircleAlarmActivity.stepRadius(100, increasing = false)
+        )
+
+        com.example.util.CircleAlarmPreferences.setActiveCircleAlarmId(context, 42L)
+        assertEquals(42L, com.example.util.CircleAlarmPreferences.getActiveCircleAlarmId(context))
+        assertTrue(com.example.util.CircleAlarmPreferences.getCircleAlarmIds(context).contains(42L))
+        val savedList = com.example.util.CircleAlarmPreferences.addCustomListName(context, "Weekend")
+        assertEquals("Weekend", savedList)
+        assertTrue(com.example.util.CircleAlarmPreferences.getCustomListNames(context).contains("Weekend"))
+
+        org.robolectric.Robolectric.buildActivity(
+            com.example.ui.alarms.AlarmsActivity::class.java
+        ).use { controller ->
+            val activity = controller.setup().get()
+            val circleChip = activity.findViewById<android.view.View>(R.id.chipFilterCircle)
+            val armedChip = activity.findViewById<android.view.View>(R.id.chipFilterArmed)
+            assertTrue(circleChip != null)
+            assertEquals(android.view.View.GONE, armedChip.visibility)
         }
     }
 }

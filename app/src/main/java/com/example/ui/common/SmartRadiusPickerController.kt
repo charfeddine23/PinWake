@@ -24,13 +24,15 @@ class SmartRadiusPickerController(
     private val btnIncrease: ImageButton = rootView.findViewById(R.id.btnRadiusIncrease)
     val slider: Slider = rootView.findViewById(R.id.sliderSmartRadius)
 
-    private val presetChips: List<Pair<Int, TextView>> = listOf(
+    private val presetChips: List<Pair<Int, TextView?>> = listOf(
         50 to rootView.findViewById(R.id.chipRadius50),
         150 to rootView.findViewById(R.id.chipRadius150),
         300 to rootView.findViewById(R.id.chipRadius300),
         500 to rootView.findViewById(R.id.chipRadius500),
         1000 to rootView.findViewById(R.id.chipRadius1000),
-        2000 to rootView.findViewById(R.id.chipRadius2000)
+        2000 to rootView.findViewById(R.id.chipRadius2000),
+        5000 to rootView.findViewById(R.id.chipRadius5000),
+        10000 to rootView.findViewById(R.id.chipRadius10000)
     )
 
     var radiusMeters: Int = clampAndSnap(initialRadiusMeters)
@@ -40,7 +42,7 @@ class SmartRadiusPickerController(
 
     init {
         presetChips.forEach { (preset, chip) ->
-            chip.setOnClickListener { setRadius(preset, notify = true) }
+            chip?.setOnClickListener { setRadius(preset, notify = true) }
         }
 
         btnDecrease.setOnClickListener {
@@ -87,6 +89,7 @@ class SmartRadiusPickerController(
         val activeColor = ContextCompat.getColor(context, R.color.uber_blue)
         val inactiveColor = ContextCompat.getColor(context, R.color.text_secondary)
         presetChips.forEach { (preset, chip) ->
+            if (chip == null) return@forEach
             val selected = preset == radiusMeters
             chip.setBackgroundResource(
                 if (selected) R.drawable.bg_badge_cyan else R.drawable.bg_luxury_glass_pill
@@ -132,8 +135,8 @@ class SmartRadiusPickerController(
 
     companion object {
         fun clampAndSnap(meters: Int): Int {
-            val clamped = meters.coerceIn(5, 5000)
-            return ((clamped / 5.0).roundToInt() * 5).coerceIn(5, 5000)
+            val clamped = meters.coerceIn(5, 20000)
+            return ((clamped / 5.0).roundToInt() * 5).coerceIn(5, 20000)
         }
 
         private fun stepDeltaFor(current: Int, increasing: Boolean): Int {
@@ -144,7 +147,11 @@ class SmartRadiusPickerController(
                 !increasing && current <= 200 -> 25
                 increasing && current < 1000 -> 50
                 !increasing && current <= 1000 -> 50
-                else -> 100
+                increasing && current < 2000 -> 100
+                !increasing && current <= 2000 -> 100
+                increasing && current < 5000 -> 500
+                !increasing && current <= 5000 -> 500
+                else -> 1000
             }
         }
     }

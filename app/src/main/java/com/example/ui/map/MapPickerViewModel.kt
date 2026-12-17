@@ -251,7 +251,7 @@ class MapPickerViewModel(
     }
 
     fun updateRadius(radiusMeters: Int) {
-        _uiState.value = _uiState.value.copy(radiusMeters = radiusMeters.coerceIn(5, 5000))
+        _uiState.value = _uiState.value.copy(radiusMeters = radiusMeters.coerceIn(5, 20000))
     }
 
     fun updateCategory(category: FavoriteCategory) {
@@ -281,7 +281,7 @@ class MapPickerViewModel(
         val current = _uiState.value
         _uiState.value = current.copy(
             suggestedTitle = title?.takeIf { it.isNotBlank() } ?: current.suggestedTitle,
-            radiusMeters = radiusMeters?.coerceIn(5, 5000) ?: current.radiusMeters,
+            radiusMeters = radiusMeters?.coerceIn(5, 20000) ?: current.radiusMeters,
             selectedCategory = category ?: current.selectedCategory,
             vibrateEnabled = vibrateEnabled ?: current.vibrateEnabled,
             ringtoneUri = if (hasRingtoneOverride) ringtoneUri else current.ringtoneUri,

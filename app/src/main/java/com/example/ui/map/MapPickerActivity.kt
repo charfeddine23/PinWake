@@ -44,6 +44,8 @@ import com.example.data.local.entity.FavoriteCategory
 import com.example.databinding.ActivityMapPickerBinding
 import com.example.service.PinWakeService
 import com.example.ui.common.SmartRadiusPickerController
+import com.example.ui.common.TripAlertSelection
+import com.example.ui.common.TripAlertSettingsSheet
 import com.example.util.DistanceFormatter
 import com.example.util.GpsEnforcementHelper
 import com.example.util.LanguageManager
@@ -102,14 +104,17 @@ class MapPickerActivity : AppCompatActivity() {
     private var isPinLifted = false
     private var lockedGeocodeCoord: Pair<Double, Double>? = null
     private var pendingCameraTarget: Triple<Double, Double, Double>? = null
-    private var pendingSaveArgs: Pair<String, String>? = null
+    private var pendingNavigateSelection: Triple<String, String, TripAlertSelection>? = null
+    private var pendingRingtoneCallback: ((uri: String?, title: String) -> Unit)? = null
     private var currentLat: Double = 25.2048
     private var currentLon: Double = 55.2708
     private lateinit var radiusController: SmartRadiusPickerController
     private var isStepTwoDetailsOpen = false
     private var isExistingEditMode = false
     private var isPickStopMode = false
-    private var promptedGpsThisSession = false
+    private var isGpsDialogShowing = false
+    private var pendingCenterAfterGps = false
+    private var pendingNavigationAfterGps: (() -> Unit)? = null
     private val safeLocationEngine by lazy { SafeMapLocationEngine(this) }
     private val uiHandler = android.os.Handler(Looper.getMainLooper())
     private var singleFixTimeoutRunnable: Runnable? = null
@@ -133,13 +138,19 @@ class MapPickerActivity : AppCompatActivity() {
     private val ringtonePickerLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
+        val callback = pendingRingtoneCallback
+        pendingRingtoneCallback = null
         if (result.resultCode != Activity.RESULT_OK) return@registerForActivityResult
         val pickedUri = result.data?.let {
             IntentCompat.getParcelableExtra(it, RingtoneManager.EXTRA_RINGTONE_PICKED_URI, Uri::class.java)
         }
         val defaultUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
         if (pickedUri == null || pickedUri == defaultUri) {
-            viewModel.updateRingtone(uri = null, title = null)
+            if (callback != null) {
+                callback(null, getString(R.string.ringtone_default_alarm))
+            } else {
+                viewModel.updateRingtone(uri = null, title = null)
+            }
         } else {
             val resolvedTitle = runCatching {
                 RingtoneManager.getRingtone(this, pickedUri)?.getTitle(this)
@@ -148,10 +159,15 @@ class MapPickerActivity : AppCompatActivity() {
                 ?.takeIf { it.isNotBlank() }
                 ?: pickedUri.lastPathSegment
                 ?: getString(R.string.ringtone_default_alarm)
-            viewModel.updateRingtone(
-                uri = pickedUri.toString(),
-                title = resolvedTitle.take(80)
-            )
+            val cleanTitle = resolvedTitle.take(80)
+            if (callback != null) {
+                callback(pickedUri.toString(), cleanTitle)
+            } else {
+                viewModel.updateRingtone(
+                    uri = pickedUri.toString(),
+                    title = cleanTitle
+                )
+            }
         }
     }
 
@@ -159,30 +175,17 @@ class MapPickerActivity : AppCompatActivity() {
         ActivityResultContracts.RequestMultiplePermissions()
     ) { results ->
         val granted = results.values.any { it }
-        val pendingSave = pendingSaveArgs
-        pendingSaveArgs = null
-        if (pendingSave != null) {
-            if (granted) {
-                viewModel.saveAndActivateAlarm(pendingSave.first, pendingSave.second, activateNow = true) {
-                    PinWakeService.startOrSync(this)
-                    if (!GpsEnforcementHelper.isGpsProviderEnabled(this)) {
-                        GpsEnforcementHelper.showEnableGpsDialog(
-                            context = this,
-                            mandatoryForActiveTracking = true,
-                            onOpenSettings = { TransitionHelper.finishSmooth(this) },
-                            onDismissed = { TransitionHelper.finishSmooth(this) }
-                        )
-                    } else {
-                        PermissionHelper.promptMandatoryBackgroundReadinessIfNeeded(this) {
-                            if (!isDestroyed && !isFinishing) TransitionHelper.finishSmooth(this)
-                        }
-                    }
-                }
-            } else {
-                viewModel.saveAndActivateAlarm(pendingSave.first, pendingSave.second, activateNow = false) {
-                    Toast.makeText(this, R.string.perm_location_needed_to_arm, Toast.LENGTH_LONG).show()
-                    TransitionHelper.finishSmooth(this)
-                }
+        val pendingNav = pendingNavigateSelection
+        pendingNavigateSelection = null
+        if (pendingNav != null) {
+            val (title, fallbackAddress, selection) = pendingNav
+            commitPickerNavigateSelection(
+                finalTitle = title,
+                fallbackAddress = fallbackAddress,
+                selection = selection.copy(alertEnabled = selection.alertEnabled && granted)
+            )
+            if (!granted && selection.alertEnabled) {
+                Toast.makeText(this, R.string.perm_location_needed_to_arm, Toast.LENGTH_LONG).show()
             }
             return@registerForActivityResult
         }
@@ -265,7 +268,7 @@ class MapPickerActivity : AppCompatActivity() {
 
         val overrideTitle = intent.getStringExtra(EXTRA_OVERRIDE_TITLE)?.takeIf { it.isNotBlank() }
         val overrideRadius = if (intent.hasExtra(EXTRA_OVERRIDE_RADIUS)) {
-            intent.getIntExtra(EXTRA_OVERRIDE_RADIUS, -1).takeIf { it in 5..5000 }
+            intent.getIntExtra(EXTRA_OVERRIDE_RADIUS, -1).takeIf { it in 5..20000 }
         } else {
             null
         }
@@ -792,10 +795,8 @@ class MapPickerActivity : AppCompatActivity() {
         binding.fabMyLocation.setOnClickListener {
             if (hasLocationPermission()) {
                 if (!GpsEnforcementHelper.isGpsProviderEnabled(this)) {
-                    GpsEnforcementHelper.showEnableGpsDialog(
-                        context = this,
-                        mandatoryForActiveTracking = false
-                    )
+                    pendingCenterAfterGps = true
+                    showGpsEnablePromptIfNeeded(mandatory = false)
                     centerOnCurrentLocation(silentIfUnavailable = true)
                 } else {
                     centerOnCurrentLocation(silentIfUnavailable = false)
@@ -885,26 +886,99 @@ class MapPickerActivity : AppCompatActivity() {
         }
 
         binding.btnPickerNavigate.setOnClickListener {
-            val state = viewModel.uiState.value
-            val label = binding.etAlarmTitle.text?.toString()?.trim()
-                ?.takeIf { it.isNotBlank() }
-                ?: state.suggestedTitle.ifBlank { state.resolvedAddress }
+            startNavigateFlowFromPicker()
+        }
+
+        binding.btnSaveFavoriteOnly.setOnClickListener {
+            startNavigateFlowFromPicker()
+        }
+
+        binding.btnSaveAlarm.setOnClickListener {
+            submitMapAlarm(activateNow = false)
+        }
+    }
+
+    private fun startNavigateFlowFromPicker() {
+        val state = viewModel.uiState.value
+        val isOffline = GpsEnforcementHelper.isOffline(this)
+        val enteredTitle = binding.etAlarmTitle.text?.toString()?.trim().orEmpty()
+        val label = enteredTitle.ifBlank {
+            state.suggestedTitle.ifBlank {
+                state.resolvedAddress.ifBlank {
+                    getString(R.string.map_picker_top_title)
+                }
+            }
+        }
+        val fallbackAddress = if (isOffline) {
+            getString(R.string.offline_gps_pin_address, state.latitude, state.longitude)
+        } else {
+            getString(R.string.map_unknown_address, state.latitude, state.longitude)
+        }
+
+        if (!GpsEnforcementHelper.isGpsProviderEnabled(this)) {
+            pendingNavigationAfterGps = { startNavigateFlowFromPicker() }
+            showGpsEnablePromptIfNeeded(mandatory = true)
+            return
+        }
+
+        TripAlertSettingsSheet(
+            context = this,
+            destinationTitle = label,
+            initialRadiusMeters = state.radiusMeters.coerceIn(50, 20000),
+            initialAlertEnabled = true,
+            initialVibrateEnabled = state.vibrateEnabled,
+            initialRingtoneUri = state.ringtoneUri,
+            initialRingtoneTitle = state.ringtoneTitle,
+            onPickRingtone = { currentUri, onPicked ->
+                pendingRingtoneCallback = onPicked
+                launchRingtonePickerWithUri(currentUri)
+            },
+            onConfirmStart = { selection ->
+                if (selection.alertEnabled && !PermissionHelper.hasTrackingLocation(this)) {
+                    pendingNavigateSelection = Triple(label, fallbackAddress, selection)
+                    locationPermissionLauncher.launch(
+                        arrayOf(
+                            Manifest.permission.ACCESS_FINE_LOCATION,
+                            Manifest.permission.ACCESS_COARSE_LOCATION
+                        )
+                    )
+                } else {
+                    commitPickerNavigateSelection(
+                        finalTitle = label,
+                        fallbackAddress = fallbackAddress,
+                        selection = selection
+                    )
+                }
+            }
+        ).show()
+    }
+
+    private fun commitPickerNavigateSelection(
+        finalTitle: String,
+        fallbackAddress: String,
+        selection: TripAlertSelection
+    ) {
+        viewModel.updateRadius(selection.radiusMeters.coerceIn(50, 20000))
+        viewModel.updateVibrateEnabled(selection.vibrateEnabled)
+        viewModel.updateRingtone(selection.ringtoneUri, selection.ringtoneTitle)
+        viewModel.saveAndActivateAlarm(
+            title = finalTitle,
+            fallbackAddress = fallbackAddress,
+            activateNow = selection.alertEnabled
+        ) { savedId ->
+            if (isDestroyed || isFinishing) return@saveAndActivateAlarm
+            if (selection.alertEnabled && PermissionHelper.hasTrackingLocation(this)) {
+                PinWakeService.startOrSync(this)
+            }
             NavigationAssistHelper.launchTurnByTurnNavigation(
                 context = this,
                 latitude = currentLat,
                 longitude = currentLon,
-                label = label,
-                alarmId = state.existingAlarm?.id ?: -1L,
-                radiusMeters = state.radiusMeters
+                label = finalTitle,
+                alarmId = savedId,
+                radiusMeters = selection.radiusMeters.coerceIn(50, 20000)
             )
-        }
-
-        binding.btnSaveFavoriteOnly.setOnClickListener {
-            submitMapAlarm(activateNow = false)
-        }
-
-        binding.btnSaveAlarm.setOnClickListener {
-            submitMapAlarm(activateNow = true)
+            TransitionHelper.finishSmooth(this)
         }
     }
 
@@ -944,37 +1018,8 @@ class MapPickerActivity : AppCompatActivity() {
             getString(R.string.map_unknown_address, state.latitude, state.longitude)
         }
 
-        if (!activateNow) {
-            viewModel.saveAndActivateAlarm(finalTitle, fallbackAddress, activateNow = false) {
-                TransitionHelper.finishSmooth(this)
-            }
-            return
-        }
-
-        if (PermissionHelper.hasTrackingLocation(this)) {
-            viewModel.saveAndActivateAlarm(finalTitle, fallbackAddress, activateNow = true) {
-                PinWakeService.startOrSync(this)
-                if (!GpsEnforcementHelper.isGpsProviderEnabled(this)) {
-                    GpsEnforcementHelper.showEnableGpsDialog(
-                        context = this,
-                        mandatoryForActiveTracking = true,
-                        onOpenSettings = { TransitionHelper.finishSmooth(this) },
-                        onDismissed = { TransitionHelper.finishSmooth(this) }
-                    )
-                } else {
-                    PermissionHelper.promptMandatoryBackgroundReadinessIfNeeded(this) {
-                        if (!isDestroyed && !isFinishing) TransitionHelper.finishSmooth(this)
-                    }
-                }
-            }
-        } else {
-            pendingSaveArgs = finalTitle to fallbackAddress
-            locationPermissionLauncher.launch(
-                arrayOf(
-                    Manifest.permission.ACCESS_FINE_LOCATION,
-                    Manifest.permission.ACCESS_COARSE_LOCATION
-                )
-            )
+        viewModel.saveAndActivateAlarm(finalTitle, fallbackAddress, activateNow = false) {
+            TransitionHelper.finishSmooth(this)
         }
     }
 
@@ -1028,7 +1073,11 @@ class MapPickerActivity : AppCompatActivity() {
     }
 
     private fun launchRingtonePicker() {
-        val currentUriString = viewModel.uiState.value.ringtoneUri
+        pendingRingtoneCallback = null
+        launchRingtonePickerWithUri(viewModel.uiState.value.ringtoneUri)
+    }
+
+    private fun launchRingtonePickerWithUri(currentUriString: String?) {
         val defaultUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
         val existingUri = currentUriString?.let { runCatching { Uri.parse(it) }.getOrNull() } ?: defaultUri
         val pickerIntent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
@@ -1509,16 +1558,34 @@ class MapPickerActivity : AppCompatActivity() {
         }
         startOrSyncNavAssistLocationUpdates()
         renderPickerNavAssist()
-        if (!promptedGpsThisSession &&
-            hasLocationPermission() &&
-            !GpsEnforcementHelper.isGpsProviderEnabled(this)
-        ) {
-            promptedGpsThisSession = true
-            GpsEnforcementHelper.showEnableGpsDialog(
-                context = this,
-                mandatoryForActiveTracking = false
-            )
+        if (GpsEnforcementHelper.isGpsProviderEnabled(this)) {
+            if (pendingCenterAfterGps && hasLocationPermission()) {
+                pendingCenterAfterGps = false
+                centerOnCurrentLocation(silentIfUnavailable = false)
+            }
+            pendingNavigationAfterGps?.let { action ->
+                pendingNavigationAfterGps = null
+                action()
+            }
+        } else {
+            pendingNavigationAfterGps = null
         }
+    }
+
+    private fun showGpsEnablePromptIfNeeded(mandatory: Boolean) {
+        if (isDestroyed || isFinishing || isGpsDialogShowing) return
+        if (GpsEnforcementHelper.isGpsProviderEnabled(this)) return
+        isGpsDialogShowing = true
+        GpsEnforcementHelper.showEnableGpsDialog(
+            context = this,
+            mandatoryForActiveTracking = mandatory,
+            onOpenSettings = { isGpsDialogShowing = false },
+            onDismissed = {
+                isGpsDialogShowing = false
+                pendingCenterAfterGps = false
+                pendingNavigationAfterGps = null
+            }
+        )
     }
 
     override fun onPause() {

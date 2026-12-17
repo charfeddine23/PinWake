@@ -19,11 +19,12 @@ import com.example.data.local.entity.FavoriteCategory
 import com.example.data.local.entity.GeoAlarmEntity
 import com.example.databinding.ItemAlarmCardBinding
 import com.example.util.DistanceFormatter
+import com.example.util.PlaceIconCatalog
 import com.example.util.TransitionHelper
 import java.util.Locale
 
 class AlarmAdapter(
-    private val onToggleActive: (GeoAlarmEntity, Boolean) -> Unit,
+    private val onToggleActive: (GeoAlarmEntity, Boolean) -> Unit = { _, _ -> },
     private val onEditClick: (GeoAlarmEntity) -> Unit,
     private val onNavigateClick: (GeoAlarmEntity) -> Unit,
     private val onMoreClick: (View, GeoAlarmEntity) -> Unit
@@ -31,6 +32,13 @@ class AlarmAdapter(
 
     private val seenAlarmIds = mutableSetOf<Long>()
     private val baselineDistancesMeters = mutableMapOf<Long, Float>()
+    private var circleAlarmIds: Set<Long> = emptySet()
+
+    fun updateCircleAlarmIds(ids: Set<Long>) {
+        if (circleAlarmIds == ids) return
+        circleAlarmIds = ids
+        notifyDataSetChanged()
+    }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): AlarmViewHolder {
         val binding = ItemAlarmCardBinding.inflate(
@@ -67,6 +75,7 @@ class AlarmAdapter(
         fun bind(item: GeoAlarmEntity) {
             val ctx = binding.root.context
             val density = ctx.resources.displayMetrics.density
+            val isCircleAlarm = circleAlarmIds.contains(item.id)
 
             binding.cardAlarmRoot.setBackgroundResource(
                 if (item.isActive) R.drawable.bg_alarm_card_luxury_active
@@ -77,41 +86,45 @@ class AlarmAdapter(
             binding.tvAlarmName.text = item.title
             binding.tvAlarmAddress.text = item.address
 
-            val iconRes = when (item.favoriteCategory) {
-                FavoriteCategory.HOME -> R.drawable.ic_home
-                FavoriteCategory.WORK -> R.drawable.ic_work
-                FavoriteCategory.STATION -> R.drawable.ic_train
-                FavoriteCategory.CUSTOM -> R.drawable.ic_star
-                FavoriteCategory.NONE -> R.drawable.ic_pin_wake
+            val cleanListName = item.customListName.trim()
+            if (cleanListName.isNotEmpty()) {
+                binding.tvAlarmListBadge.visibility = View.VISIBLE
+                binding.tvAlarmListBadge.text = ctx.getString(R.string.alarm_saved_list_badge, cleanListName)
+            } else {
+                binding.tvAlarmListBadge.visibility = View.GONE
             }
-            binding.ivCategoryIcon.setImageResource(iconRes)
 
-            val iconTintColor = ContextCompat.getColor(
-                ctx,
-                when (item.favoriteCategory) {
-                    FavoriteCategory.HOME -> R.color.uber_green
-                    FavoriteCategory.WORK -> R.color.uber_amber_ink
-                    FavoriteCategory.STATION -> R.color.uber_blue
-                    FavoriteCategory.CUSTOM -> R.color.uber_blue
-                    FavoriteCategory.NONE -> R.color.text_primary
-                }
-            )
+            val cleanNote = item.note.trim()
+            if (cleanNote.isNotEmpty()) {
+                binding.tvAlarmNote.visibility = View.VISIBLE
+                binding.tvAlarmNote.text = ctx.getString(R.string.alarm_note_prefix, cleanNote)
+            } else {
+                binding.tvAlarmNote.visibility = View.GONE
+            }
+
+            val iconSpec = PlaceIconCatalog.resolveForAlarm(item)
+            binding.ivCategoryIcon.setImageResource(iconSpec.drawableRes)
+            val iconTintColor = ContextCompat.getColor(ctx, iconSpec.tintColorRes)
             ImageViewCompat.setImageTintList(
                 binding.ivCategoryIcon,
                 ColorStateList.valueOf(iconTintColor)
             )
 
-            val categoryLabel = when (item.favoriteCategory) {
-                FavoriteCategory.HOME -> ctx.getString(R.string.fav_home)
-                FavoriteCategory.WORK -> ctx.getString(R.string.fav_work)
-                FavoriteCategory.STATION -> ctx.getString(R.string.fav_station)
-                FavoriteCategory.CUSTOM -> ctx.getString(R.string.fav_custom)
-                FavoriteCategory.NONE -> ctx.getString(R.string.alarm_category_default)
+            val categoryLabel = if (isCircleAlarm) {
+                ctx.getString(R.string.alarm_circle_badge)
+            } else {
+                when (item.favoriteCategory) {
+                    FavoriteCategory.HOME -> ctx.getString(R.string.fav_home)
+                    FavoriteCategory.WORK -> ctx.getString(R.string.fav_work)
+                    FavoriteCategory.STATION -> ctx.getString(R.string.fav_station)
+                    FavoriteCategory.CUSTOM -> ctx.getString(R.string.fav_custom)
+                    FavoriteCategory.NONE -> ctx.getString(R.string.alarm_category_default)
+                }
             }
             val statusLabel = if (item.isActive) {
                 ctx.getString(R.string.alarm_card_armed)
             } else {
-                ctx.getString(R.string.status_standby)
+                ctx.getString(R.string.alarm_saved_status)
             }
             binding.tvAlarmCategoryEyebrow.text = ctx.getString(
                 R.string.alarm_eyebrow_format,
@@ -176,7 +189,7 @@ class AlarmAdapter(
                 binding.tvDistanceBadge.setTextColor(
                     ContextCompat.getColor(ctx, R.color.text_secondary)
                 )
-                binding.tvDistanceBadge.text = ctx.getString(R.string.status_standby)
+                binding.tvDistanceBadge.text = ctx.getString(R.string.alarm_saved_status)
                 binding.dotAlarmStatus.setBackgroundResource(R.drawable.bg_liquid_glass_pill)
                 binding.tvAlarmCategoryEyebrow.setTextColor(
                     ContextCompat.getColor(ctx, R.color.text_secondary)
@@ -184,13 +197,8 @@ class AlarmAdapter(
                 stopActiveEffects()
             }
 
-            binding.switchAlarmActive.contentDescription =
-                ctx.getString(R.string.cd_switch_alarm, item.title)
             binding.switchAlarmActive.setOnCheckedChangeListener(null)
-            binding.switchAlarmActive.isChecked = item.isActive
-            binding.switchAlarmActive.setOnCheckedChangeListener { _, isChecked ->
-                onToggleActive(item, isChecked)
-            }
+            binding.switchAlarmActive.visibility = View.GONE
 
             binding.btnEditAlarm.setOnClickListener { onEditClick(item) }
             binding.btnNavigateAlarm.setOnClickListener { onNavigateClick(item) }

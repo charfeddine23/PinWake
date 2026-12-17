@@ -30,7 +30,7 @@ object NavigationAssistHelper {
             if (alarmId > 0L) {
                 putExtra(InAppNavigationActivity.EXTRA_ALARM_ID, alarmId)
             }
-            putExtra(InAppNavigationActivity.EXTRA_RADIUS_METERS, radiusMeters.coerceIn(5, 5000))
+            putExtra(InAppNavigationActivity.EXTRA_RADIUS_METERS, radiusMeters.coerceIn(5, 20000))
             putExtra(InAppNavigationActivity.EXTRA_TRAVEL_PROFILE, profile.name)
             putExtra(InAppNavigationActivity.EXTRA_SELECTED_ROUTE_INDEX, selectedRouteIndex)
             if (waypoints.isNotEmpty()) {

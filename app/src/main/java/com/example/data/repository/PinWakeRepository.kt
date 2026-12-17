@@ -86,7 +86,7 @@ class PinWakeRepository(
         val cleanAlarm = alarm.copy(
             title = sanitizedTitle,
             address = sanitizedAddress,
-            radiusMeters = alarm.radiusMeters.coerceIn(5, 5000)
+            radiusMeters = alarm.radiusMeters.coerceIn(5, 20000)
         )
         return if (cleanAlarm.id == 0L) {
             geoAlarmDao.insertAlarm(cleanAlarm.copy(createdAt = now, updatedAt = now))
@@ -118,7 +118,10 @@ class PinWakeRepository(
         isActive: Boolean,
         vibrateEnabled: Boolean = true,
         ringtoneUri: String? = null,
-        ringtoneTitle: String? = null
+        ringtoneTitle: String? = null,
+        note: String = "",
+        customListName: String = "",
+        customIconKey: String = ""
     ): Long {
         val now = System.currentTimeMillis()
         val isCanonicalSlot = category == FavoriteCategory.HOME ||
@@ -131,19 +134,25 @@ class PinWakeRepository(
         }
         val cleanTitle = NominatimPlaceDto.stripUnsupportedGlyphs(title).ifBlank { title.trim() }
         val cleanAddress = NominatimPlaceDto.stripUnsupportedGlyphs(address).ifBlank { cleanTitle }
+        val cleanNote = NominatimPlaceDto.stripUnsupportedGlyphs(note).trim().take(240)
+        val cleanListName = NominatimPlaceDto.stripUnsupportedGlyphs(customListName).trim().take(48)
+        val cleanIconKey = customIconKey.trim().take(24)
         return if (existing != null) {
             val updated = existing.copy(
                 title = cleanTitle,
                 address = cleanAddress,
                 latitude = latitude,
                 longitude = longitude,
-                radiusMeters = radiusMeters.coerceIn(5, 5000),
+                radiusMeters = radiusMeters.coerceIn(5, 20000),
                 isActive = isActive,
                 isFavorite = true,
                 favoriteCategory = category,
                 vibrateEnabled = vibrateEnabled,
                 ringtoneUri = ringtoneUri ?: existing.ringtoneUri,
                 ringtoneTitle = ringtoneTitle ?: existing.ringtoneTitle,
+                note = cleanNote.ifBlank { existing.note },
+                customListName = cleanListName.ifBlank { existing.customListName },
+                customIconKey = cleanIconKey.ifBlank { existing.customIconKey },
                 lastDistanceMeters = null,
                 snoozedUntilMs = 0L,
                 updatedAt = now
@@ -157,13 +166,16 @@ class PinWakeRepository(
                     address = cleanAddress,
                     latitude = latitude,
                     longitude = longitude,
-                    radiusMeters = radiusMeters.coerceIn(5, 5000),
+                    radiusMeters = radiusMeters.coerceIn(5, 20000),
                     isActive = isActive,
-                    isFavorite = category != FavoriteCategory.NONE,
+                    isFavorite = category != FavoriteCategory.NONE || cleanListName.isNotBlank(),
                     favoriteCategory = category,
                     vibrateEnabled = vibrateEnabled,
                     ringtoneUri = ringtoneUri,
                     ringtoneTitle = ringtoneTitle,
+                    note = cleanNote,
+                    customListName = cleanListName,
+                    customIconKey = cleanIconKey,
                     createdAt = now,
                     updatedAt = now
                 )
@@ -192,7 +204,7 @@ class PinWakeRepository(
         val delta = snoozeMeters.coerceAtLeast(50)
         val shrunkRadius = when {
             currentDistanceMeters != null && currentDistanceMeters > (delta + 120f) ->
-                (currentDistanceMeters - delta).toInt().coerceIn(5, 4500)
+                (currentDistanceMeters - delta).toInt().coerceIn(5, 19500)
             alarm.radiusMeters > (delta + 120) ->
                 (alarm.radiusMeters - delta).coerceAtLeast(5)
             alarm.radiusMeters > (delta / 2) ->
@@ -288,7 +300,7 @@ class PinWakeRepository(
                     address = cleanAddress,
                     latitude = trip.latitude,
                     longitude = trip.longitude,
-                    radiusMeters = trip.radiusMeters.coerceIn(5, 5000),
+                    radiusMeters = trip.radiusMeters.coerceIn(5, 20000),
                     isActive = false,
                     isFavorite = true,
                     favoriteCategory = category,
@@ -345,7 +357,7 @@ class PinWakeRepository(
                 address = cleanAddress.take(240),
                 latitude = trip.latitude,
                 longitude = trip.longitude,
-                radiusMeters = trip.radiusMeters.coerceIn(5, 5000),
+                radiusMeters = trip.radiusMeters.coerceIn(5, 20000),
                 isActive = true,
                 isFavorite = false,
                 favoriteCategory = FavoriteCategory.NONE,
@@ -397,7 +409,7 @@ class PinWakeRepository(
                 address = cleanAddress,
                 latitude = item.latitude,
                 longitude = item.longitude,
-                radiusMeters = item.radiusMeters.coerceIn(5, 5000),
+                radiusMeters = item.radiusMeters.coerceIn(5, 20000),
                 isActive = item.isActive,
                 isFavorite = item.isFavorite || base.isFavorite,
                 favoriteCategory = if (item.favoriteCategory != FavoriteCategory.NONE) {
@@ -408,6 +420,9 @@ class PinWakeRepository(
                 vibrateEnabled = item.vibrateEnabled,
                 ringtoneUri = item.ringtoneUri ?: base.ringtoneUri,
                 ringtoneTitle = item.ringtoneTitle ?: base.ringtoneTitle,
+                note = item.note.ifBlank { base.note },
+                customListName = item.customListName.ifBlank { base.customListName },
+                customIconKey = item.customIconKey.ifBlank { base.customIconKey },
                 lastDistanceMeters = null,
                 snoozedUntilMs = 0L,
                 updatedAt = now
@@ -428,7 +443,7 @@ class PinWakeRepository(
                         id = 0L,
                         title = cleanTitle,
                         address = cleanAddress,
-                        radiusMeters = item.radiusMeters.coerceIn(5, 5000),
+                        radiusMeters = item.radiusMeters.coerceIn(5, 20000),
                         lastDistanceMeters = null,
                         snoozedUntilMs = 0L,
                         updatedAt = now

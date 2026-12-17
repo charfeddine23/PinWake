@@ -80,7 +80,7 @@
         android:layout_height="48dp"
         android:background="@drawable/bg_luxury_glass_pill"
         android:clickable="true"
-        android:contentDescription="@string/cd_rearm_trip"
+        android:contentDescription="@string/nav_assist_navigate"
         android:focusable="true"
         android:gravity="center"
         android:minHeight="48dp"
@@ -91,14 +91,14 @@
             android:layout_width="14dp"
             android:layout_height="14dp"
             android:importantForAccessibility="no"
-            android:src="@drawable/ic_replay"
-            app:tint="@color/text_primary" />
+            android:src="@drawable/ic_navigation"
+            app:tint="@color/uber_blue" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="5dp"
-            android:text="@string/action_rearm_trip"
+            android:text="@string/nav_assist_navigate"
             android:textColor="@color/text_primary"
             android:textSize="11sp"
             android:textStyle="bold" />

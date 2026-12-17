@@ -192,6 +192,49 @@ class DashboardViewModel(
         }
     }
 
+    fun prepareTripNavigationAlarm(
+        trip: TripHistoryEntity,
+        radiusMeters: Int,
+        vibrateEnabled: Boolean,
+        ringtoneUri: String?,
+        ringtoneTitle: String?,
+        onReady: (GeoAlarmEntity) -> Unit
+    ) {
+        viewModelScope.launch {
+            val existing = if (trip.alarmId > 0L) repository.getAlarmById(trip.alarmId) else null
+            val alarm = if (existing != null) {
+                val updated = existing.copy(
+                    radiusMeters = radiusMeters.coerceIn(5, 20000),
+                    isActive = true,
+                    vibrateEnabled = vibrateEnabled,
+                    ringtoneUri = ringtoneUri ?: existing.ringtoneUri,
+                    ringtoneTitle = ringtoneTitle ?: existing.ringtoneTitle,
+                    lastDistanceMeters = null,
+                    snoozedUntilMs = 0L
+                )
+                repository.saveAlarm(updated)
+                repository.getAlarmById(existing.id) ?: updated
+            } else {
+                val created = GeoAlarmEntity(
+                    title = trip.alarmTitle.ifBlank { trip.address }.take(120),
+                    address = trip.address.ifBlank { trip.alarmTitle }.take(240),
+                    latitude = trip.latitude,
+                    longitude = trip.longitude,
+                    radiusMeters = radiusMeters.coerceIn(5, 20000),
+                    isActive = true,
+                    isFavorite = false,
+                    favoriteCategory = FavoriteCategory.NONE,
+                    vibrateEnabled = vibrateEnabled,
+                    ringtoneUri = ringtoneUri,
+                    ringtoneTitle = ringtoneTitle
+                )
+                val newId = repository.saveAlarm(created)
+                repository.getAlarmById(newId) ?: created.copy(id = newId)
+            }
+            onReady(alarm)
+        }
+    }
+
     fun exportBackupJson(preAlertMeters: Int, onReady: (count: Int, json: String) -> Unit) {
         viewModelScope.launch {
             val alarms = repository.getAllAlarmsOnce()

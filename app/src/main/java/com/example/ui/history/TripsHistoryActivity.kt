@@ -27,6 +27,8 @@ import com.example.data.local.entity.TripHistoryEntity
 import com.example.data.local.entity.TripOutcome
 import com.example.databinding.ActivityTripsHistoryBinding
 import com.example.service.PinWakeService
+import com.example.ui.common.TripAlertSelection
+import com.example.ui.common.TripAlertSettingsSheet
 import com.example.ui.dashboard.DashboardUiState
 import com.example.ui.dashboard.DashboardViewModel
 import com.example.ui.dashboard.HistoryListItem
@@ -34,6 +36,7 @@ import com.example.ui.dashboard.TripHistoryAdapter
 import com.example.util.BottomNavHelper
 import com.example.util.BottomNavTab
 import com.example.util.GpsEnforcementHelper
+import com.example.util.NavigationAssistHelper
 import com.example.util.PermissionHelper
 import com.example.util.ThemeManager
 import com.example.util.TransitionHelper
@@ -53,7 +56,9 @@ class TripsHistoryActivity : AppCompatActivity() {
     }
 
     private lateinit var historyAdapter: TripHistoryAdapter
-    private var pendingArmAlarm: GeoAlarmEntity? = null
+    private var pendingTripNav: TripHistoryEntity? = null
+    private var pendingTripSelection: TripAlertSelection? = null
+    private var pendingNavigationLaunch: (() -> Unit)? = null
     private var isGpsDialogShowing = false
     private var activeFilter: HistoryOutcomeFilter = HistoryOutcomeFilter.ALL
     private var lastState: DashboardUiState = DashboardUiState()
@@ -61,28 +66,17 @@ class TripsHistoryActivity : AppCompatActivity() {
     private val fineLocationLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) {
-        val pending = pendingArmAlarm
-        pendingArmAlarm = null
+        val trip = pendingTripNav
+        val selection = pendingTripSelection
+        pendingTripNav = null
+        pendingTripSelection = null
+        if (trip == null || selection == null) return@registerForActivityResult
+
         if (PermissionHelper.hasTrackingLocation(this)) {
-            if (pending != null) {
-                viewModel.setAlarmActive(pending, true) { hasActive ->
-                    if (hasActive) {
-                        PinWakeService.startOrSync(this)
-                        if (!GpsEnforcementHelper.isGpsProviderEnabled(this)) {
-                            showGpsEnablePromptIfNeeded(mandatory = true)
-                        } else {
-                            PermissionHelper.promptMandatoryBackgroundReadinessIfNeeded(this)
-                        }
-                        Toast.makeText(
-                            this,
-                            getString(R.string.trip_rearmed_toast, pending.title),
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
-                }
-            }
-        } else if (pending != null) {
+            commitTripNavigation(trip, selection)
+        } else {
             Toast.makeText(this, R.string.perm_location_needed_to_arm, Toast.LENGTH_LONG).show()
+            launchTripNavigationOnly(trip, selection.radiusMeters)
         }
     }
 
@@ -120,6 +114,14 @@ class TripsHistoryActivity : AppCompatActivity() {
             isLightNavBar = isDay
         )
         setupBottomNav()
+        if (GpsEnforcementHelper.isGpsProviderEnabled(this)) {
+            pendingNavigationLaunch?.let { action ->
+                pendingNavigationLaunch = null
+                action()
+            }
+        } else {
+            pendingNavigationLaunch = null
+        }
     }
 
     private fun setupBottomNav() {
@@ -329,35 +331,71 @@ class TripsHistoryActivity : AppCompatActivity() {
     }
 
     private fun replayTrip(trip: TripHistoryEntity) {
-        val hasPerm = PermissionHelper.hasTrackingLocation(this)
-        viewModel.replayTrip(trip) { rearmedAlarm, hasActive ->
-            if (isDestroyed || isFinishing) return@replayTrip
-            if (!hasPerm) {
-                viewModel.setAlarmActive(rearmedAlarm, false) {
-                    pendingArmAlarm = rearmedAlarm
-                    fineLocationLauncher.launch(
-                        arrayOf(
-                            Manifest.permission.ACCESS_FINE_LOCATION,
-                            Manifest.permission.ACCESS_COARSE_LOCATION
-                        )
-                    )
+        val openAlertSheet = {
+            TripAlertSettingsSheet(
+                context = this,
+                destinationTitle = trip.alarmTitle,
+                initialRadiusMeters = trip.radiusMeters.coerceIn(5, 20000),
+                initialAlertEnabled = true,
+                onConfirmStart = { selection ->
+                    commitTripNavigation(trip, selection)
                 }
-                return@replayTrip
-            }
-            if (hasActive) {
-                PinWakeService.startOrSync(this)
-                if (!GpsEnforcementHelper.isGpsProviderEnabled(this)) {
-                    showGpsEnablePromptIfNeeded(mandatory = true)
-                } else {
-                    PermissionHelper.promptMandatoryBackgroundReadinessIfNeeded(this)
-                }
-            }
-            Toast.makeText(
-                this,
-                getString(R.string.trip_rearmed_toast, rearmedAlarm.title),
-                Toast.LENGTH_SHORT
             ).show()
         }
+
+        if (!GpsEnforcementHelper.isGpsProviderEnabled(this)) {
+            pendingNavigationLaunch = openAlertSheet
+            showGpsEnablePromptIfNeeded(mandatory = false)
+        } else {
+            openAlertSheet()
+        }
+    }
+
+    private fun commitTripNavigation(trip: TripHistoryEntity, selection: TripAlertSelection) {
+        if (selection.alertEnabled) {
+            if (!PermissionHelper.hasTrackingLocation(this)) {
+                pendingTripNav = trip
+                pendingTripSelection = selection
+                fineLocationLauncher.launch(
+                    arrayOf(
+                        Manifest.permission.ACCESS_FINE_LOCATION,
+                        Manifest.permission.ACCESS_COARSE_LOCATION
+                    )
+                )
+                return
+            }
+            viewModel.prepareTripNavigationAlarm(
+                trip = trip,
+                radiusMeters = selection.radiusMeters,
+                vibrateEnabled = selection.vibrateEnabled,
+                ringtoneUri = selection.ringtoneUri,
+                ringtoneTitle = selection.ringtoneTitle
+            ) { armedAlarm ->
+                if (isDestroyed || isFinishing) return@prepareTripNavigationAlarm
+                PinWakeService.startOrSync(this)
+                NavigationAssistHelper.launchTurnByTurnNavigation(
+                    context = this,
+                    latitude = armedAlarm.latitude,
+                    longitude = armedAlarm.longitude,
+                    label = armedAlarm.title,
+                    alarmId = armedAlarm.id,
+                    radiusMeters = selection.radiusMeters
+                )
+            }
+        } else {
+            launchTripNavigationOnly(trip, selection.radiusMeters)
+        }
+    }
+
+    private fun launchTripNavigationOnly(trip: TripHistoryEntity, radiusMeters: Int) {
+        NavigationAssistHelper.launchTurnByTurnNavigation(
+            context = this,
+            latitude = trip.latitude,
+            longitude = trip.longitude,
+            label = trip.alarmTitle,
+            alarmId = -1L,
+            radiusMeters = radiusMeters
+        )
     }
 
     private fun showTripOverflowMenu(anchor: View, trip: TripHistoryEntity) {
@@ -399,7 +437,10 @@ class TripsHistoryActivity : AppCompatActivity() {
             context = this,
             mandatoryForActiveTracking = mandatory,
             onOpenSettings = { isGpsDialogShowing = false },
-            onDismissed = { isGpsDialogShowing = false }
+            onDismissed = {
+                isGpsDialogShowing = false
+                pendingNavigationLaunch = null
+            }
         )
     }
 

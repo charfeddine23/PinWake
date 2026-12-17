@@ -33,25 +33,30 @@ import com.example.data.local.entity.FavoriteCategory
 import com.example.data.local.entity.GeoAlarmEntity
 import com.example.databinding.ActivityAlarmsBinding
 import com.example.service.PinWakeService
+import com.example.ui.circle.CircleAlarmActivity
 import com.example.ui.common.QuickEditAlarmSheet
+import com.example.ui.common.TripAlertSelection
+import com.example.ui.common.TripAlertSettingsSheet
 import com.example.ui.dashboard.AlarmAdapter
 import com.example.ui.dashboard.DashboardUiState
 import com.example.ui.dashboard.DashboardViewModel
 import com.example.ui.map.MapPickerActivity
 import com.example.util.BottomNavHelper
 import com.example.util.BottomNavTab
+import com.example.util.CircleAlarmPreferences
 import com.example.util.GpsEnforcementHelper
 import com.example.util.NavigationAssistHelper
 import com.example.util.PermissionHelper
 import com.example.util.ShareTripHelper
 import com.example.util.ThemeManager
 import com.example.util.TransitionHelper
+import com.google.android.material.chip.Chip
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.launch
 
 class AlarmsActivity : AppCompatActivity() {
 
-    private enum class AlarmFilter { ALL, ARMED, FAVORITES }
+    private enum class AlarmFilter { ALL, FAVORITES, CIRCLE, CUSTOM_LIST }
 
     private lateinit var binding: ActivityAlarmsBinding
 
@@ -61,9 +66,13 @@ class AlarmsActivity : AppCompatActivity() {
     }
 
     private lateinit var alarmAdapter: AlarmAdapter
-    private var pendingArmAlarm: GeoAlarmEntity? = null
+    private var pendingNavAlarm: GeoAlarmEntity? = null
+    private var pendingNavAlertSelection: TripAlertSelection? = null
+    private var pendingNavigationLaunch: (() -> Unit)? = null
     private var isGpsDialogShowing = false
     private var activeFilter: AlarmFilter = AlarmFilter.ALL
+    private var selectedCustomListName: String? = null
+    private val dynamicListChipIds = linkedMapOf<Int, String>()
     private var lastState: DashboardUiState = DashboardUiState()
     private var ringtoneCallback: ((uri: String?, title: String) -> Unit)? = null
 
@@ -94,25 +103,17 @@ class AlarmsActivity : AppCompatActivity() {
     private val fineLocationLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) {
-        val pending = pendingArmAlarm
-        pendingArmAlarm = null
+        val alarm = pendingNavAlarm
+        val selection = pendingNavAlertSelection
+        pendingNavAlarm = null
+        pendingNavAlertSelection = null
+        if (alarm == null || selection == null) return@registerForActivityResult
+
         if (PermissionHelper.hasTrackingLocation(this)) {
-            if (pending != null) {
-                viewModel.setAlarmActive(pending, true) { hasActive ->
-                    if (hasActive) {
-                        PinWakeService.startOrSync(this)
-                        if (!GpsEnforcementHelper.isGpsProviderEnabled(this)) {
-                            showGpsEnablePromptIfNeeded(mandatory = true)
-                        } else {
-                            PermissionHelper.promptMandatoryBackgroundReadinessIfNeeded(this)
-                        }
-                    }
-                }
-            }
-        } else if (pending != null) {
+            commitNavigationWithSelection(alarm, selection)
+        } else {
             Toast.makeText(this, R.string.perm_location_needed_to_arm, Toast.LENGTH_LONG).show()
-            val idx = alarmAdapter.currentList.indexOfFirst { it.id == pending.id }
-            if (idx >= 0) alarmAdapter.notifyItemChanged(idx)
+            launchNavigationOnly(alarm, selection.radiusMeters)
         }
     }
 
@@ -150,6 +151,15 @@ class AlarmsActivity : AppCompatActivity() {
             isLightNavBar = isDay
         )
         setupBottomNav()
+        alarmAdapter.updateCircleAlarmIds(CircleAlarmPreferences.getCircleAlarmIds(this))
+        if (GpsEnforcementHelper.isGpsProviderEnabled(this)) {
+            pendingNavigationLaunch?.let { action ->
+                pendingNavigationLaunch = null
+                action()
+            }
+        } else {
+            pendingNavigationLaunch = null
+        }
     }
 
     private fun setupBottomNav() {
@@ -211,26 +221,24 @@ class AlarmsActivity : AppCompatActivity() {
 
     private fun setupRecyclerView() {
         alarmAdapter = AlarmAdapter(
-            onToggleActive = { alarm, active ->
-                handleToggleAlarm(alarm, active)
-            },
             onEditClick = { alarm ->
-                openQuickEditSheet(alarm)
+                if (CircleAlarmPreferences.getCircleAlarmIds(this).contains(alarm.id) && alarm.isActive) {
+                    val circleIntent = Intent(this, CircleAlarmActivity::class.java).apply {
+                        putExtra(CircleAlarmActivity.EXTRA_ALARM_ID, alarm.id)
+                    }
+                    TransitionHelper.startActivitySmooth(this, circleIntent)
+                } else {
+                    openQuickEditSheet(alarm)
+                }
             },
             onNavigateClick = { alarm ->
-                NavigationAssistHelper.launchTurnByTurnNavigation(
-                    context = this,
-                    latitude = alarm.latitude,
-                    longitude = alarm.longitude,
-                    label = alarm.title,
-                    alarmId = alarm.id,
-                    radiusMeters = alarm.radiusMeters
-                )
+                startNavigateWithAlertSetup(alarm)
             },
             onMoreClick = { anchor, alarm ->
                 showAlarmOverflowMenu(anchor, alarm)
             }
         )
+        alarmAdapter.updateCircleAlarmIds(CircleAlarmPreferences.getCircleAlarmIds(this))
 
         binding.rvAlarmsPage.apply {
             layoutManager = LinearLayoutManager(this@AlarmsActivity)
@@ -245,19 +253,13 @@ class AlarmsActivity : AppCompatActivity() {
 
         val swipeCallback = object : ItemTouchHelper.SimpleCallback(
             0,
-            ItemTouchHelper.START or ItemTouchHelper.END
+            ItemTouchHelper.START
         ) {
             private val deleteBgPaint = android.graphics.Paint().apply {
                 color = ContextCompat.getColor(this@AlarmsActivity, R.color.accent_rose)
             }
-            private val toggleBgPaint = android.graphics.Paint().apply {
-                color = ContextCompat.getColor(this@AlarmsActivity, R.color.accent_emerald)
-            }
             private val deleteIcon = ContextCompat.getDrawable(this@AlarmsActivity, R.drawable.ic_delete)?.mutate()?.apply {
                 setTint(android.graphics.Color.WHITE)
-            }
-            private val toggleIcon = ContextCompat.getDrawable(this@AlarmsActivity, R.drawable.ic_alarm_bell)?.mutate()?.apply {
-                setTint(ContextCompat.getColor(this@AlarmsActivity, R.color.text_on_accent))
             }
 
             override fun onMove(
@@ -277,10 +279,6 @@ class AlarmsActivity : AppCompatActivity() {
             ) {
                 val itemView = viewHolder.itemView
                 if (kotlin.math.abs(dX) > 4f) {
-                    val isRtl = itemView.layoutDirection == View.LAYOUT_DIRECTION_RTL
-                    val isDeleteSwipe = if (isRtl) dX > 0f else dX < 0f
-                    val paint = if (isDeleteSwipe) deleteBgPaint else toggleBgPaint
-                    val icon = if (isDeleteSwipe) deleteIcon else toggleIcon
                     val corner = 20f * resources.displayMetrics.density
                     val rect = if (dX > 0f) {
                         android.graphics.RectF(
@@ -297,8 +295,8 @@ class AlarmsActivity : AppCompatActivity() {
                             itemView.bottom.toFloat()
                         )
                     }
-                    c.drawRoundRect(rect, corner, corner, paint)
-                    icon?.let { drawable ->
+                    c.drawRoundRect(rect, corner, corner, deleteBgPaint)
+                    deleteIcon?.let { drawable ->
                         val size = (24f * resources.displayMetrics.density).toInt()
                         val margin = (20f * resources.displayMetrics.density).toInt()
                         val cy = (itemView.top + itemView.bottom) / 2
@@ -319,12 +317,7 @@ class AlarmsActivity : AppCompatActivity() {
                 val pos = viewHolder.bindingAdapterPosition
                 if (pos == RecyclerView.NO_POSITION) return
                 val alarm = alarmAdapter.currentList.getOrNull(pos) ?: return
-                if (direction == ItemTouchHelper.START) {
-                    deleteAlarmWithUndo(alarm)
-                } else {
-                    alarmAdapter.notifyItemChanged(pos)
-                    handleToggleAlarm(alarm, !alarm.isActive)
-                }
+                deleteAlarmWithUndo(alarm)
             }
         }
         ItemTouchHelper(swipeCallback).attachToRecyclerView(binding.rvAlarmsPage)
@@ -337,13 +330,30 @@ class AlarmsActivity : AppCompatActivity() {
         TransitionHelper.attachLuxuryPressFeedback(binding.fabAlarmsPageNew)
 
         binding.chipGroupAlarmFilter.setOnCheckedStateChangeListener { _, checkedIds ->
-            activeFilter = when (checkedIds.firstOrNull()) {
-                R.id.chipFilterAll -> AlarmFilter.ALL
-                R.id.chipFilterArmed -> AlarmFilter.ARMED
-                R.id.chipFilterFavorites -> AlarmFilter.FAVORITES
-                else -> AlarmFilter.ALL
+            val checkedId = checkedIds.firstOrNull()
+            when {
+                checkedId == R.id.chipFilterAll -> {
+                    activeFilter = AlarmFilter.ALL
+                    selectedCustomListName = null
+                }
+                checkedId == R.id.chipFilterFavorites -> {
+                    activeFilter = AlarmFilter.FAVORITES
+                    selectedCustomListName = null
+                }
+                checkedId == R.id.chipFilterCircle -> {
+                    activeFilter = AlarmFilter.CIRCLE
+                    selectedCustomListName = null
+                }
+                checkedId != null && dynamicListChipIds.containsKey(checkedId) -> {
+                    activeFilter = AlarmFilter.CUSTOM_LIST
+                    selectedCustomListName = dynamicListChipIds[checkedId]
+                }
+                else -> {
+                    activeFilter = AlarmFilter.ALL
+                    selectedCustomListName = null
+                }
             }
-            renderState(lastState)
+            renderFilteredList(lastState)
         }
     }
 
@@ -359,10 +369,64 @@ class AlarmsActivity : AppCompatActivity() {
     }
 
     private fun renderState(state: DashboardUiState) {
+        alarmAdapter.updateCircleAlarmIds(CircleAlarmPreferences.getCircleAlarmIds(this))
+        syncCustomListFilterChips(state.alarms)
+        renderFilteredList(state)
+    }
+
+    private fun syncCustomListFilterChips(alarms: List<GeoAlarmEntity>) {
+        val listNames = alarms
+            .mapNotNull { it.customListName.trim().takeIf(String::isNotEmpty) }
+            .distinctBy { it.lowercase() }
+        val existingNames = dynamicListChipIds.values.toList()
+        if (existingNames == listNames) return
+
+        dynamicListChipIds.keys.toList().forEach { chipId ->
+            binding.chipGroupAlarmFilter.findViewById<View>(chipId)?.let {
+                binding.chipGroupAlarmFilter.removeView(it)
+            }
+        }
+        dynamicListChipIds.clear()
+
+        var restoredCheckedId: Int? = null
+        listNames.forEach { name ->
+            val chipId = View.generateViewId()
+            val chip = Chip(this).apply {
+                id = chipId
+                text = name
+                isCheckable = true
+                isClickable = true
+            }
+            binding.chipGroupAlarmFilter.addView(chip)
+            dynamicListChipIds[chipId] = name
+            if (activeFilter == AlarmFilter.CUSTOM_LIST &&
+                selectedCustomListName.equals(name, ignoreCase = true)
+            ) {
+                restoredCheckedId = chipId
+            }
+        }
+
+        if (activeFilter == AlarmFilter.CUSTOM_LIST) {
+            if (restoredCheckedId != null) {
+                binding.chipGroupAlarmFilter.check(restoredCheckedId!!)
+            } else {
+                activeFilter = AlarmFilter.ALL
+                selectedCustomListName = null
+                binding.chipGroupAlarmFilter.check(R.id.chipFilterAll)
+            }
+        }
+    }
+
+    private fun renderFilteredList(state: DashboardUiState) {
+        val circleIds = CircleAlarmPreferences.getCircleAlarmIds(this)
         val filtered = when (activeFilter) {
             AlarmFilter.ALL -> state.alarms
-            AlarmFilter.ARMED -> state.alarms.filter { it.isActive }
             AlarmFilter.FAVORITES -> state.alarms.filter { it.isFavorite }
+            AlarmFilter.CIRCLE -> state.alarms.filter { circleIds.contains(it.id) }
+            AlarmFilter.CUSTOM_LIST -> {
+                val targetList = selectedCustomListName.orEmpty()
+                state.alarms.filter { it.customListName.trim().equals(targetList, ignoreCase = true) }
+            }
         }
         alarmAdapter.submitList(filtered)
         binding.emptyAlarmsCard.visibility = if (filtered.isEmpty()) View.VISIBLE else View.GONE
@@ -382,31 +446,94 @@ class AlarmsActivity : AppCompatActivity() {
         }
     }
 
-    private fun handleToggleAlarm(alarm: GeoAlarmEntity, active: Boolean) {
-        if (active && !PermissionHelper.hasTrackingLocation(this)) {
-            pendingArmAlarm = alarm
-            val idx = alarmAdapter.currentList.indexOfFirst { it.id == alarm.id }
-            if (idx >= 0) alarmAdapter.notifyItemChanged(idx)
-            fineLocationLauncher.launch(
-                arrayOf(
-                    Manifest.permission.ACCESS_FINE_LOCATION,
-                    Manifest.permission.ACCESS_COARSE_LOCATION
-                )
-            )
-            return
-        }
-        viewModel.setAlarmActive(alarm, active) { hasActive ->
-            if (hasActive && PermissionHelper.hasTrackingLocation(this)) {
-                PinWakeService.startOrSync(this)
-                if (active && !GpsEnforcementHelper.isGpsProviderEnabled(this)) {
-                    showGpsEnablePromptIfNeeded(mandatory = true)
-                } else if (active) {
-                    PermissionHelper.promptMandatoryBackgroundReadinessIfNeeded(this)
+    private fun startNavigateWithAlertSetup(alarm: GeoAlarmEntity) {
+        val openAlertSheet = {
+            TripAlertSettingsSheet(
+                context = this,
+                destinationTitle = alarm.title,
+                initialRadiusMeters = alarm.radiusMeters,
+                initialAlertEnabled = true,
+                initialVibrateEnabled = alarm.vibrateEnabled,
+                initialRingtoneUri = alarm.ringtoneUri,
+                initialRingtoneTitle = alarm.ringtoneTitle,
+                onPickRingtone = { currentUri, onPicked ->
+                    ringtoneCallback = onPicked
+                    launchRingtonePicker(currentUri)
+                },
+                onConfirmStart = { selection ->
+                    commitNavigationWithSelection(alarm, selection)
                 }
-            } else if (!hasActive) {
-                PinWakeService.stopTracking(this)
+            ).show()
+        }
+
+        if (!GpsEnforcementHelper.isGpsProviderEnabled(this)) {
+            pendingNavigationLaunch = openAlertSheet
+            showGpsEnablePromptIfNeeded(mandatory = false)
+        } else {
+            openAlertSheet()
+        }
+    }
+
+    private fun commitNavigationWithSelection(alarm: GeoAlarmEntity, selection: TripAlertSelection) {
+        if (selection.alertEnabled) {
+            if (!PermissionHelper.hasTrackingLocation(this)) {
+                pendingNavAlarm = alarm
+                pendingNavAlertSelection = selection
+                fineLocationLauncher.launch(
+                    arrayOf(
+                        Manifest.permission.ACCESS_FINE_LOCATION,
+                        Manifest.permission.ACCESS_COARSE_LOCATION
+                    )
+                )
+                return
+            }
+            val updated = alarm.copy(
+                radiusMeters = selection.radiusMeters,
+                isActive = true,
+                vibrateEnabled = selection.vibrateEnabled,
+                ringtoneUri = selection.ringtoneUri,
+                ringtoneTitle = selection.ringtoneTitle,
+                lastDistanceMeters = null,
+                snoozedUntilMs = 0L
+            )
+            viewModel.updateAlarmInline(updated) { hasActive ->
+                if (hasActive) {
+                    PinWakeService.startOrSync(this)
+                }
+                NavigationAssistHelper.launchTurnByTurnNavigation(
+                    context = this,
+                    latitude = updated.latitude,
+                    longitude = updated.longitude,
+                    label = updated.title,
+                    alarmId = updated.id,
+                    radiusMeters = selection.radiusMeters
+                )
+            }
+        } else {
+            if (alarm.isActive) {
+                viewModel.setAlarmActive(alarm, false) { hasActive ->
+                    if (!hasActive) {
+                        PinWakeService.stopTracking(this)
+                    } else {
+                        PinWakeService.startOrSync(this)
+                    }
+                    launchNavigationOnly(alarm, selection.radiusMeters)
+                }
+            } else {
+                launchNavigationOnly(alarm, selection.radiusMeters)
             }
         }
+    }
+
+    private fun launchNavigationOnly(alarm: GeoAlarmEntity, radiusMeters: Int) {
+        NavigationAssistHelper.launchTurnByTurnNavigation(
+            context = this,
+            latitude = alarm.latitude,
+            longitude = alarm.longitude,
+            label = alarm.title,
+            alarmId = -1L,
+            radiusMeters = radiusMeters
+        )
     }
 
     private fun openQuickEditSheet(alarm: GeoAlarmEntity) {
@@ -462,12 +589,25 @@ class AlarmsActivity : AppCompatActivity() {
     private fun showAlarmOverflowMenu(anchor: View, alarm: GeoAlarmEntity) {
         val popup = PopupMenu(this, anchor)
         popup.menu.add(0, 1, 0, getString(R.string.action_edit_on_map))
-        popup.menu.add(0, 2, 1, getString(R.string.action_duplicate_alarm))
-        popup.menu.add(0, 3, 2, getString(R.string.action_share_alarm))
-        popup.menu.add(0, 4, 3, getString(R.string.action_delete_alarm))
+        popup.menu.add(0, 5, 1, getString(R.string.circle_alarm_title))
+        popup.menu.add(0, 2, 2, getString(R.string.action_duplicate_alarm))
+        popup.menu.add(0, 3, 3, getString(R.string.action_share_alarm))
+        popup.menu.add(0, 4, 4, getString(R.string.action_delete_alarm))
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 1 -> openMapPicker(alarmId = alarm.id)
+                5 -> {
+                    val circleIntent = Intent(this, CircleAlarmActivity::class.java).apply {
+                        putExtra(CircleAlarmActivity.EXTRA_INITIAL_LAT, alarm.latitude)
+                        putExtra(CircleAlarmActivity.EXTRA_INITIAL_LON, alarm.longitude)
+                        putExtra(CircleAlarmActivity.EXTRA_INITIAL_TITLE, alarm.title)
+                        putExtra(CircleAlarmActivity.EXTRA_INITIAL_RADIUS, alarm.radiusMeters)
+                        if (CircleAlarmPreferences.getCircleAlarmIds(this@AlarmsActivity).contains(alarm.id)) {
+                            putExtra(CircleAlarmActivity.EXTRA_ALARM_ID, alarm.id)
+                        }
+                    }
+                    TransitionHelper.startActivitySmooth(this, circleIntent)
+                }
                 2 -> viewModel.duplicateAlarm(alarm) { copy ->
                     Toast.makeText(
                         this,
@@ -488,6 +628,10 @@ class AlarmsActivity : AppCompatActivity() {
     }
 
     private fun deleteAlarmWithUndo(alarm: GeoAlarmEntity) {
+        val wasCircle = CircleAlarmPreferences.getCircleAlarmIds(this).contains(alarm.id)
+        if (wasCircle) {
+            CircleAlarmPreferences.markCircleAlarmId(this, alarm.id, false)
+        }
         viewModel.deleteAlarm(alarm.id) { hasActive ->
             if (!hasActive) {
                 PinWakeService.stopTracking(this)
@@ -498,6 +642,9 @@ class AlarmsActivity : AppCompatActivity() {
             getString(R.string.alarm_deleted_undo, alarm.title),
             Snackbar.LENGTH_LONG
         ).setAction(R.string.action_undo) {
+            if (wasCircle) {
+                CircleAlarmPreferences.markCircleAlarmId(this, alarm.id, true)
+            }
             viewModel.restoreAlarm(alarm) { hasActive ->
                 if (hasActive && PermissionHelper.hasTrackingLocation(this)) {
                     PinWakeService.startOrSync(this)
@@ -540,7 +687,10 @@ class AlarmsActivity : AppCompatActivity() {
             context = this,
             mandatoryForActiveTracking = mandatory,
             onOpenSettings = { isGpsDialogShowing = false },
-            onDismissed = { isGpsDialogShowing = false }
+            onDismissed = {
+                isGpsDialogShowing = false
+                pendingNavigationLaunch = null
+            }
         )
     }
 }

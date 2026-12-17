@@ -105,6 +105,13 @@
             android:theme="@style/Theme.PinWake" />
 
         <activity
+            android:name=".ui.circle.CircleAlarmActivity"
+            android:exported="false"
+            android:parentActivityName=".MainActivity"
+            android:theme="@style/Theme.PinWake"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".ui.alarm.AlarmRingingActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
             android:excludeFromRecents="true"

@@ -40,13 +40,16 @@ object BackupManager {
                         put("address", alarm.address)
                         put("latitude", alarm.latitude)
                         put("longitude", alarm.longitude)
-                        put("radiusMeters", alarm.radiusMeters.coerceIn(5, 5000))
+                        put("radiusMeters", alarm.radiusMeters.coerceIn(5, 20000))
                         put("isActive", alarm.isActive)
                         put("isFavorite", alarm.isFavorite)
                         put("favoriteCategory", alarm.favoriteCategory.name)
                         put("vibrateEnabled", alarm.vibrateEnabled)
                         alarm.ringtoneUri?.takeIf { isValidRingtoneUri(it) }?.let { put("ringtoneUri", it) }
                         alarm.ringtoneTitle?.takeIf { it.isNotBlank() }?.let { put("ringtoneTitle", it) }
+                        if (alarm.note.isNotBlank()) put("note", alarm.note)
+                        if (alarm.customListName.isNotBlank()) put("customListName", alarm.customListName)
+                        if (alarm.customIconKey.isNotBlank()) put("customIconKey", alarm.customIconKey)
                         put("createdAt", alarm.createdAt)
                         put("updatedAt", alarm.updatedAt)
                     }
@@ -108,6 +111,14 @@ object BackupManager {
                 obj.optString("ringtoneTitle", "")
             ).take(80).trim().takeIf { it.isNotBlank() }
 
+            val rawNote = NominatimPlaceDto.stripUnsupportedGlyphs(
+                obj.optString("note", "")
+            ).take(240).trim()
+            val rawCustomList = NominatimPlaceDto.stripUnsupportedGlyphs(
+                obj.optString("customListName", "")
+            ).take(48).trim()
+            val rawCustomIcon = obj.optString("customIconKey", "").take(24).trim()
+
             parsed.add(
                 GeoAlarmEntity(
                     id = 0L,
@@ -115,13 +126,16 @@ object BackupManager {
                     address = rawAddress.ifBlank { rawTitle },
                     latitude = lat,
                     longitude = lon,
-                    radiusMeters = obj.optInt("radiusMeters", 500).coerceIn(5, 5000),
+                    radiusMeters = obj.optInt("radiusMeters", 500).coerceIn(5, 20000),
                     isActive = obj.optBoolean("isActive", false),
                     isFavorite = isFavorite,
                     favoriteCategory = category,
                     vibrateEnabled = obj.optBoolean("vibrateEnabled", true),
                     ringtoneUri = rawRingtoneUri,
                     ringtoneTitle = rawRingtoneTitle,
+                    note = rawNote,
+                    customListName = rawCustomList,
+                    customIconKey = rawCustomIcon,
                     lastDistanceMeters = null,
                     snoozedUntilMs = 0L,
                     createdAt = obj.optLong("createdAt", now),

@@ -38,6 +38,7 @@ import com.example.data.local.entity.RoadAlertEntity
 import com.example.data.local.entity.RoadAlertType
 import com.example.databinding.ActivityInAppNavigationBinding
 import com.example.service.PinWakeService
+import com.example.ui.common.TripAlertSettingsSheet
 import com.example.util.DistanceFormatter
 import com.example.util.GpsEnforcementHelper
 import com.example.util.InAppNavigationEngine
@@ -117,6 +118,7 @@ class InAppNavigationActivity : AppCompatActivity() {
     private val stepsAdapter = NavStepsAdapter()
     private val announcedAlertIds = HashSet<Long>()
     private var dismissedBannerAlertId: Long? = null
+    private var isGpsDialogShowing = false
     private var sysTopInset = 0
     private var sysBottomInset = 0
     private var sysLeftInset = 0
@@ -169,7 +171,7 @@ class InAppNavigationActivity : AppCompatActivity() {
         destLon = intent.getDoubleExtra(EXTRA_DEST_LON, 0.0)
         destLabel = intent.getStringExtra(EXTRA_DEST_LABEL).orEmpty().trim()
         alarmId = intent.getLongExtra(EXTRA_ALARM_ID, -1L)
-        radiusMeters = intent.getIntExtra(EXTRA_RADIUS_METERS, 500).coerceIn(5, 5000)
+        radiusMeters = intent.getIntExtra(EXTRA_RADIUS_METERS, 500).coerceIn(5, 20000)
 
         val profileRaw = intent.getStringExtra(EXTRA_TRAVEL_PROFILE).orEmpty()
         travelProfile = TravelProfile.entries.firstOrNull { it.name == profileRaw } ?: TravelProfile.DRIVING
@@ -358,7 +360,7 @@ class InAppNavigationActivity : AppCompatActivity() {
 
     private fun setupControls() {
         binding.btnNavBack.setOnClickListener { TransitionHelper.finishSmooth(this) }
-        binding.btnEndNavigation.setOnClickListener { TransitionHelper.finishSmooth(this) }
+        binding.btnEndNavigation.setOnClickListener { endTripAndFinish() }
 
         listOf(
             binding.btnNavBack,
@@ -431,6 +433,9 @@ class InAppNavigationActivity : AppCompatActivity() {
         }
 
         binding.btnRecenterNav.setOnClickListener {
+            if (!GpsEnforcementHelper.isGpsProviderEnabled(this)) {
+                showGpsEnablePromptIfNeeded(mandatory = linkedAlarm?.isActive == true)
+            }
             isCameraFollowing = true
             isOverviewMode = false
             renderRecenterButton()
@@ -513,7 +518,7 @@ class InAppNavigationActivity : AppCompatActivity() {
         lifecycleScope.launch {
             linkedAlarm = repository.getAlarmById(alarmId)
             linkedAlarm?.let { alarm ->
-                radiusMeters = alarm.radiusMeters.coerceIn(5, 5000)
+                radiusMeters = alarm.radiusMeters.coerceIn(5, 20000)
                 if (destLabel.isBlank()) {
                     destLabel = alarm.title
                     binding.tvNavDestTitle.text = if (waypoints.isNotEmpty()) {
@@ -529,46 +534,62 @@ class InAppNavigationActivity : AppCompatActivity() {
         }
     }
 
-    private fun showPinWakeBeforeArrivalDialog() {
-        val distances = intArrayOf(200, 500, 1000, 1500)
-        val items = mutableListOf(
-            getString(R.string.nav_wake_200m),
-            getString(R.string.nav_wake_500m),
-            getString(R.string.nav_wake_1km),
-            getString(R.string.nav_wake_1500m)
-        )
-        val currentlyArmed = linkedAlarm?.isActive == true
-        if (currentlyArmed) {
-            items.add(getString(R.string.nav_wake_off))
-        }
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.nav_wake_dialog_title)
-            .setItems(items.toTypedArray()) { _, which ->
-                if (currentlyArmed && which == distances.size) {
-                    val alarm = linkedAlarm ?: return@setItems
-                    lifecycleScope.launch {
-                        repository.setAlarmActive(alarm.id, false, null)
-                        linkedAlarm = repository.getAlarmById(alarm.id)
-                        if (repository.getActiveAlarmsOnce().isEmpty()) {
-                            PinWakeService.stopTracking(this@InAppNavigationActivity)
-                        }
-                        renderWakeStatusBadge()
-                        Toast.makeText(
-                            this@InAppNavigationActivity,
-                            R.string.nav_wake_disarmed_toast,
-                            Toast.LENGTH_SHORT
-                        ).show()
-                    }
+    private fun endTripAndFinish() {
+        val alarm = linkedAlarm
+        if (alarm != null && alarm.isActive) {
+            lifecycleScope.launch {
+                repository.setAlarmActive(alarm.id, false, null)
+                if (repository.getActiveAlarmsOnce().isEmpty()) {
+                    PinWakeService.stopTracking(this@InAppNavigationActivity)
                 } else {
-                    val chosenRadius = distances.getOrElse(which) { 500 }
-                    armWakeAlarmBeforeArrival(chosenRadius)
+                    PinWakeService.startOrSync(this@InAppNavigationActivity)
                 }
+                TransitionHelper.finishSmooth(this@InAppNavigationActivity)
             }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+        } else {
+            TransitionHelper.finishSmooth(this)
+        }
     }
 
-    private fun armWakeAlarmBeforeArrival(chosenRadiusMeters: Int) {
+    private fun showPinWakeBeforeArrivalDialog() {
+        val alarm = linkedAlarm
+        TripAlertSettingsSheet(
+            context = this,
+            destinationTitle = destLabel.ifBlank { getString(R.string.nav_title) },
+            initialRadiusMeters = alarm?.radiusMeters ?: radiusMeters,
+            initialAlertEnabled = alarm?.isActive == true,
+            initialVibrateEnabled = alarm?.vibrateEnabled ?: true,
+            onConfirmStart = { selection ->
+                if (!selection.alertEnabled) {
+                    val activeAlarm = linkedAlarm
+                    if (activeAlarm != null && activeAlarm.isActive) {
+                        lifecycleScope.launch {
+                            repository.setAlarmActive(activeAlarm.id, false, null)
+                            linkedAlarm = repository.getAlarmById(activeAlarm.id)
+                            if (repository.getActiveAlarmsOnce().isEmpty()) {
+                                PinWakeService.stopTracking(this@InAppNavigationActivity)
+                            } else {
+                                PinWakeService.startOrSync(this@InAppNavigationActivity)
+                            }
+                            renderWakeStatusBadge()
+                            Toast.makeText(
+                                this@InAppNavigationActivity,
+                                R.string.nav_wake_disarmed_toast,
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    }
+                } else {
+                    armWakeAlarmBeforeArrival(selection.radiusMeters, selection.vibrateEnabled)
+                }
+            }
+        ).show()
+    }
+
+    private fun armWakeAlarmBeforeArrival(
+        chosenRadiusMeters: Int,
+        vibrateEnabled: Boolean = true
+    ) {
         if (!PermissionHelper.hasTrackingLocation(this)) {
             Toast.makeText(this, R.string.perm_location_needed_to_arm, Toast.LENGTH_LONG).show()
             return
@@ -577,8 +598,9 @@ class InAppNavigationActivity : AppCompatActivity() {
             val existing = linkedAlarm
             val finalAlarm = if (existing != null) {
                 val updated = existing.copy(
-                    radiusMeters = chosenRadiusMeters,
+                    radiusMeters = chosenRadiusMeters.coerceIn(5, 20000),
                     isActive = true,
+                    vibrateEnabled = vibrateEnabled,
                     lastDistanceMeters = null,
                     snoozedUntilMs = 0L
                 )
@@ -592,24 +614,24 @@ class InAppNavigationActivity : AppCompatActivity() {
                     address = address,
                     latitude = destLat,
                     longitude = destLon,
-                    radiusMeters = chosenRadiusMeters,
+                    radiusMeters = chosenRadiusMeters.coerceIn(5, 20000),
                     isActive = true,
                     isFavorite = false,
                     favoriteCategory = FavoriteCategory.NONE,
-                    vibrateEnabled = true
+                    vibrateEnabled = vibrateEnabled
                 )
                 val newId = repository.saveAlarm(created)
                 alarmId = newId
                 repository.getAlarmById(newId) ?: created.copy(id = newId)
             }
             linkedAlarm = finalAlarm
-            radiusMeters = chosenRadiusMeters
+            radiusMeters = chosenRadiusMeters.coerceIn(5, 20000)
             PinWakeService.startOrSync(this@InAppNavigationActivity)
             updateMapOverlays(lastProgressState)
             renderWakeStatusBadge()
             Toast.makeText(
                 this@InAppNavigationActivity,
-                getString(R.string.nav_wake_armed_toast, chosenRadiusMeters),
+                getString(R.string.nav_wake_armed_toast, radiusMeters),
                 Toast.LENGTH_SHORT
             ).show()
         }
@@ -1420,11 +1442,20 @@ class InAppNavigationActivity : AppCompatActivity() {
         }
         startLiveLocationUpdates()
         if (!GpsEnforcementHelper.isGpsProviderEnabled(this)) {
-            GpsEnforcementHelper.showEnableGpsDialog(
-                context = this,
-                mandatoryForActiveTracking = linkedAlarm?.isActive == true
-            )
+            showGpsEnablePromptIfNeeded(mandatory = linkedAlarm?.isActive == true)
         }
+    }
+
+    private fun showGpsEnablePromptIfNeeded(mandatory: Boolean) {
+        if (isDestroyed || isFinishing || isGpsDialogShowing) return
+        if (GpsEnforcementHelper.isGpsProviderEnabled(this)) return
+        isGpsDialogShowing = true
+        GpsEnforcementHelper.showEnableGpsDialog(
+            context = this,
+            mandatoryForActiveTracking = mandatory,
+            onOpenSettings = { isGpsDialogShowing = false },
+            onDismissed = { isGpsDialogShowing = false }
+        )
     }
 
     override fun onPause() {

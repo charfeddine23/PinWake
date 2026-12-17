@@ -342,13 +342,16 @@
 
     <!-- Smart 3-Tier Radius Picker -->
     <string name="radius_preset_50m">50m</string>
+    <string name="radius_preset_100m">100m</string>
     <string name="radius_preset_150m">150m</string>
     <string name="radius_preset_300m">300m</string>
     <string name="radius_preset_500m">500m</string>
     <string name="radius_preset_1km">1km</string>
     <string name="radius_preset_2km">2km</string>
+    <string name="radius_preset_5km">5km</string>
+    <string name="radius_preset_10km">10km</string>
     <string name="radius_manual_dialog_title">Exact Geofence Radius (meters)</string>
-    <string name="radius_manual_hint">5 to 5000 meters</string>
+    <string name="radius_manual_hint">5 to 20000 meters</string>
     <string name="cd_radius_decrease">Decrease geofence radius</string>
     <string name="cd_radius_increase">Increase geofence radius</string>
     <string name="cd_radius_manual_edit">Tap to enter exact meters</string>
@@ -520,4 +523,74 @@
     <string name="nav_tab_pin">Pin</string>
     <string name="watchdog_restart_blocked_title">Tap to Resume Pin Wake</string>
     <string name="watchdog_restart_blocked_body">Android paused background restart for %1$d active alarm(s). Tap to resume GPS tracking.</string>
+
+    <!-- New Trip Distance Alert Workflow -->
+    <string name="fav_saved_place">Tap to view on map</string>
+    <string name="fav_recent_map_sub">View recent on map</string>
+    <string name="carousel_cta_view">Map</string>
+    <string name="map_save_place">Save Place</string>
+    <string name="nav_wake_2km">2 km before</string>
+    <string name="nav_wake_5km">5 km before</string>
+    <string name="nav_wake_10km">10 km before</string>
+    <string name="trip_alert_sheet_title">Navigation &amp; Arrival Alert</string>
+    <string name="trip_alert_question">Alert me when remaining distance to destination is:</string>
+    <string name="trip_alert_toggle_on">Enable Arrival Distance Alert</string>
+    <string name="trip_alert_toggle_off_sub">Navigate without arrival alarm</string>
+    <string name="trip_alert_preset_off">No Alert</string>
+    <string name="trip_alert_start_nav">Start Trip &amp; Navigate</string>
+    <string name="trip_alert_armed_info">Phone will alert %1$s before reaching %2$s</string>
+    <string name="trip_alert_no_alert_info">Turn-by-turn navigation only · No arrival alarm</string>
+
+    <!-- Circle Alarm Feature -->
+    <string name="circle_alarm_title">Circle Alarm</string>
+    <string name="circle_alarm_sub">Pick any map spot &amp; resize detection circle</string>
+    <string name="circle_alarm_active_sub">Active · %1$s (%2$s zone)</string>
+    <string name="circle_alarm_name_hint">Zone Name (e.g. Pickup Area)</string>
+    <string name="circle_alarm_activate">Activate Circle Alarm</string>
+    <string name="circle_alarm_update">Update Circle Zone</string>
+    <string name="circle_alarm_stop">Stop Circle</string>
+    <string name="circle_alarm_activated_toast">Circle Alarm active for %1$s (%2$s)</string>
+    <string name="circle_alarm_stopped_toast">Circle Alarm stopped</string>
+    <string name="circle_alarm_tap_map_hint">Tap anywhere on map to move the circle</string>
+    <string name="cd_circle_enlarge">Enlarge circle radius</string>
+    <string name="cd_circle_shrink">Shrink circle radius</string>
+    <string name="cd_circle_fit">Fit entire circle on screen</string>
+    <string name="circle_btn_enlarge">Enlarge +</string>
+    <string name="circle_btn_shrink">Shrink -</string>
+
+    <!-- Lollipop Dropped Pin + Saved Lists, Notes & Custom Icons -->
+    <string name="lollipop_pin_hint">Tap pin again for Circle Alarm, Navigate or Save</string>
+    <string name="lollipop_sheet_title">Dropped Map Pin</string>
+    <string name="lollipop_action_circle">Activate Circle Alarm Here</string>
+    <string name="lollipop_action_circle_sub">Resize circle &amp; ring on entering this zone</string>
+    <string name="lollipop_action_save_navigate">Save &amp; Navigate</string>
+    <string name="lollipop_action_save_list">Save to List Only</string>
+    <string name="lollipop_dismiss_pin">Remove Pin</string>
+    <string name="lollipop_note_hint">Note (optional, e.g. Gate 3, parking floor)</string>
+    <string name="lollipop_list_label">Saved List</string>
+    <string name="lollipop_list_default">Favorites</string>
+    <string name="lollipop_list_trips">Trips</string>
+    <string name="lollipop_list_food">Food</string>
+    <string name="lollipop_list_shopping">Shopping</string>
+    <string name="lollipop_list_new">+ New List</string>
+    <string name="lollipop_new_list_dialog_title">Create Custom List</string>
+    <string name="lollipop_new_list_hint">List name (e.g. Weekend, Family)</string>
+    <string name="lollipop_icon_label">Pin Icon</string>
+    <string name="lollipop_saved_toast">Saved %1$s to %2$s</string>
+    <string name="alarm_saved_list_badge">List: %1$s</string>
+    <string name="alarm_note_prefix">Note: %1$s</string>
+    <string name="alarm_saved_status">SAVED</string>
+    <string name="alarm_circle_badge">CIRCLE ALARM</string>
+    <string name="filter_circle_alarms">Circles</string>
+    <string name="icon_label_pin">Pin</string>
+    <string name="icon_label_home">Home</string>
+    <string name="icon_label_work">Work</string>
+    <string name="icon_label_station">Transit</string>
+    <string name="icon_label_star">Star</string>
+    <string name="icon_label_restaurant">Food</string>
+    <string name="icon_label_fuel">Fuel</string>
+    <string name="icon_label_mosque">Mosque</string>
+    <string name="icon_label_parking">Parking</string>
+    <string name="icon_label_hospital">Medical</string>
+    <string name="icon_label_bell">Bell</string>
 </resources>

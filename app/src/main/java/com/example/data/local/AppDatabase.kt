@@ -43,7 +43,7 @@ class PinWakeConverters {
 
 @Database(
     entities = [GeoAlarmEntity::class, TripHistoryEntity::class, RoadAlertEntity::class],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 @TypeConverters(PinWakeConverters::class)
@@ -81,6 +81,14 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE geo_alarms ADD COLUMN note TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE geo_alarms ADD COLUMN customListName TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE geo_alarms ADD COLUMN customIconKey TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         fun getInstance(context: Context): AppDatabase {
             return INSTANCE ?: synchronized(this) {
                 INSTANCE ?: Room.databaseBuilder(
@@ -88,7 +96,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "pin_wake_database.db"
                 )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .build()
                     .also { INSTANCE = it }
             }
