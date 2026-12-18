@@ -75,6 +75,15 @@ class AlarmsActivity : AppCompatActivity() {
     private val dynamicListChipIds = linkedMapOf<Int, String>()
     private var lastState: DashboardUiState = DashboardUiState()
     private var ringtoneCallback: ((uri: String?, title: String) -> Unit)? = null
+    private var pendingPostNotificationNav: (() -> Unit)? = null
+
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) {
+        val pending = pendingPostNotificationNav
+        pendingPostNotificationNav = null
+        pending?.invoke()
+    }
 
     private val ringtonePickerLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -466,12 +475,7 @@ class AlarmsActivity : AppCompatActivity() {
             ).show()
         }
 
-        if (!GpsEnforcementHelper.isGpsProviderEnabled(this)) {
-            pendingNavigationLaunch = openAlertSheet
-            showGpsEnablePromptIfNeeded(mandatory = false)
-        } else {
-            openAlertSheet()
-        }
+        openAlertSheet()
     }
 
     private fun commitNavigationWithSelection(alarm: GeoAlarmEntity, selection: TripAlertSelection) {
@@ -500,17 +504,28 @@ class AlarmsActivity : AppCompatActivity() {
                 if (hasActive) {
                     PinWakeService.startOrSync(this)
                 }
-                NavigationAssistHelper.launchTurnByTurnNavigation(
-                    context = this,
-                    latitude = updated.latitude,
-                    longitude = updated.longitude,
-                    label = updated.title,
-                    alarmId = updated.id,
-                    radiusMeters = selection.radiusMeters
-                )
+                val startNav: () -> Unit = {
+                    NavigationAssistHelper.launchTurnByTurnNavigation(
+                        context = this,
+                        latitude = updated.latitude,
+                        longitude = updated.longitude,
+                        label = updated.title,
+                        alarmId = updated.id,
+                        radiusMeters = selection.radiusMeters
+                    )
+                }
+                if (!PermissionHelper.hasNotificationPermission(this) &&
+                    android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU
+                ) {
+                    pendingPostNotificationNav = startNav
+                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    startNav()
+                }
             }
         } else {
             if (alarm.isActive) {
+                CircleAlarmPreferences.clearActiveCircleAlarmIdIfMatches(this, alarm.id)
                 viewModel.setAlarmActive(alarm, false) { hasActive ->
                     if (!hasActive) {
                         PinWakeService.stopTracking(this)
@@ -632,6 +647,7 @@ class AlarmsActivity : AppCompatActivity() {
         if (wasCircle) {
             CircleAlarmPreferences.markCircleAlarmId(this, alarm.id, false)
         }
+        CircleAlarmPreferences.clearActiveCircleAlarmIdIfMatches(this, alarm.id)
         viewModel.deleteAlarm(alarm.id) { hasActive ->
             if (!hasActive) {
                 PinWakeService.stopTracking(this)
@@ -673,6 +689,10 @@ class AlarmsActivity : AppCompatActivity() {
                 putExtra(MapPickerActivity.EXTRA_HAS_OVERRIDE_RINGTONE, true)
                 putExtra(MapPickerActivity.EXTRA_OVERRIDE_RINGTONE_URI, draftAlarm.ringtoneUri)
                 putExtra(MapPickerActivity.EXTRA_OVERRIDE_RINGTONE_TITLE, draftAlarm.ringtoneTitle)
+                putExtra(MapPickerActivity.EXTRA_HAS_OVERRIDE_METADATA, true)
+                putExtra(MapPickerActivity.EXTRA_OVERRIDE_NOTE, draftAlarm.note)
+                putExtra(MapPickerActivity.EXTRA_OVERRIDE_LIST_NAME, draftAlarm.customListName)
+                putExtra(MapPickerActivity.EXTRA_OVERRIDE_ICON_KEY, draftAlarm.customIconKey)
             }
             putExtra(MapPickerActivity.EXTRA_DEFAULT_CATEGORY, FavoriteCategory.NONE.name)
         }

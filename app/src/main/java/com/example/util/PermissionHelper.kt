@@ -60,6 +60,17 @@ object PermissionHelper {
         }
     }
 
+    fun hasNotificationPermission(context: Context): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+        } else {
+            true
+        }
+    }
+
     fun checkStatus(context: Context): PermissionStatus {
         val fine = ContextCompat.checkSelfPermission(
             context,
@@ -75,14 +86,7 @@ object PermissionHelper {
             true
         }
 
-        val notifications = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.POST_NOTIFICATIONS
-            ) == PackageManager.PERMISSION_GRANTED
-        } else {
-            true
-        }
+        val notifications = hasNotificationPermission(context)
 
         val notificationManager = context.getSystemService(NotificationManager::class.java)
         val fullScreen = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -107,6 +111,7 @@ object PermissionHelper {
 
     fun promptMandatoryBackgroundReadinessIfNeeded(
         activity: AppCompatActivity,
+        onOpenedSettings: (() -> Unit)? = null,
         onComplete: (() -> Unit)? = null
     ) {
         if (activity.isDestroyed || activity.isFinishing) {
@@ -150,8 +155,13 @@ object PermissionHelper {
                 } else {
                     buildBatteryOptimizationIntent(activity)
                 }
+                if (onOpenedSettings != null) {
+                    onOpenedSettings.invoke()
+                }
                 runCatching { activity.startActivity(targetIntent) }
-                onComplete?.invoke()
+                if (onOpenedSettings == null) {
+                    onComplete?.invoke()
+                }
             }
             .setNegativeButton(R.string.update_btn_maybe_later) { _, _ ->
                 onComplete?.invoke()

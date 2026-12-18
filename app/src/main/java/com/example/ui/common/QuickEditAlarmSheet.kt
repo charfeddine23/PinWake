@@ -235,10 +235,10 @@ class QuickEditAlarmSheet(
                 ?: alarm.title
             val enteredNote = binding.etQuickEditNote.text?.toString()?.trim().orEmpty()
             val selectedCategory = currentSelectedCategory()
-            val savedList = if (selectedListName.isNotBlank()) {
-                CircleAlarmPreferences.addCustomListName(context, selectedListName).ifBlank { selectedListName }
-            } else {
-                ""
+            val savedList = when {
+                selectedListName.isBlank() -> ""
+                CircleAlarmPreferences.isBuiltInDefaultListName(context, selectedListName) -> selectedListName.trim()
+                else -> CircleAlarmPreferences.addCustomListName(context, selectedListName).ifBlank { selectedListName.trim() }
             }
             dialog.dismiss()
             onMoveOnMap(
@@ -268,10 +268,10 @@ class QuickEditAlarmSheet(
             }
             val enteredNote = binding.etQuickEditNote.text?.toString()?.trim().orEmpty()
             val selectedCategory = currentSelectedCategory()
-            val savedList = if (selectedListName.isNotBlank()) {
-                CircleAlarmPreferences.addCustomListName(context, selectedListName).ifBlank { selectedListName }
-            } else {
-                ""
+            val savedList = when {
+                selectedListName.isBlank() -> ""
+                CircleAlarmPreferences.isBuiltInDefaultListName(context, selectedListName) -> selectedListName.trim()
+                else -> CircleAlarmPreferences.addCustomListName(context, selectedListName).ifBlank { selectedListName.trim() }
             }
             val updated = alarm.copy(
                 title = enteredTitle,

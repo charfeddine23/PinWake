@@ -21,6 +21,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.speech.RecognizerIntent
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
@@ -50,6 +51,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.example.data.local.entity.FavoriteCategory
 import com.example.data.local.entity.GeoAlarmEntity
 import com.example.data.local.entity.TripHistoryEntity
+import com.example.data.local.entity.TripOutcome
 import com.example.data.remote.dto.NominatimPlaceDto
 import com.example.databinding.ActivityMainBinding
 import com.example.databinding.DialogInstallUpdateBinding
@@ -143,6 +145,8 @@ class MainActivity : AppCompatActivity() {
     private var droppedLollipopTitle: String = ""
     private var droppedLollipopAddress: String = ""
     private var lollipopReverseJob: Job? = null
+    private var activeLollipopDialog: BottomSheetDialog? = null
+    private var lastLollipopHoldAtMs: Long = 0L
     private val mapHoldHandler = Handler(Looper.getMainLooper())
     private var pendingMapHoldRunnable: Runnable? = null
     private var installUpdateDialog: BottomSheetDialog? = null
@@ -150,8 +154,10 @@ class MainActivity : AppCompatActivity() {
     private var heroRadarDotPulseAnimator: ObjectAnimator? = null
     private var pendingInstallApk: File? = null
     private var isGpsDialogShowing = false
+    private var hasPromptedGpsThisSession = false
     private var providersReceiverRegistered = false
     private var pendingRingtoneCallback: ((uri: String?, title: String) -> Unit)? = null
+    private var pendingPostNotificationNav: (() -> Unit)? = null
 
     private val repository by lazy { (application as PinWakeApplication).container.repository }
     private var selectedPreviewProfile: TravelProfile = TravelProfile.DRIVING
@@ -162,11 +168,20 @@ class MainActivity : AppCompatActivity() {
     private var previewRouteRequestKey: String? = null
     private var lastFittedRouteKey: String? = null
     private var hasUserPannedHeroMap: Boolean = false
+    private var isManualHeroCameraFocus: Boolean = false
     private var isHeroGestureDragging: Boolean = false
     private var heroPoiCategoryKey: String? = null
     private var heroPoiMarkers: List<NominatimPlaceDto> = emptyList()
     private var heroPoiSearchJob: Job? = null
     private var lastHeroAlertsKey: String? = null
+
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) {
+        val pending = pendingPostNotificationNav
+        pendingPostNotificationNav = null
+        pending?.invoke()
+    }
 
     private val voiceSearchLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -753,6 +768,7 @@ class MainActivity : AppCompatActivity() {
         } else {
             focusedPlaceLockId = null
             hasUserPannedHeroMap = false
+            isManualHeroCameraFocus = false
             isHeroGestureDragging = false
             cancelPendingMapHold()
             binding.btnMapHeroTap.visibility = View.VISIBLE
@@ -823,6 +839,9 @@ class MainActivity : AppCompatActivity() {
                 if (sheetBehavior.state != BottomSheetBehavior.STATE_COLLAPSED) {
                     return@addOnMapClickListener false
                 }
+                if (activeLollipopDialog?.isShowing == true) {
+                    return@addOnMapClickListener true
+                }
                 val screenPt = map.projection.toScreenLocation(point)
                 val etaFeatures = map.queryRenderedFeatures(screenPt, HERO_ROUTE_ETA_BUBBLES_SYMBOL_ID)
                 val tappedRouteIdx = etaFeatures.firstOrNull()?.getNumberProperty("routeIndex")?.toInt()
@@ -879,6 +898,9 @@ class MainActivity : AppCompatActivity() {
                 val clickedId = features.firstOrNull()?.getNumberProperty("alarmId")?.toLong()
                 if (clickedId != null && clickedId > 0L) {
                     openMapPicker(alarmId = clickedId)
+                    return@addOnMapClickListener true
+                }
+                if (SystemClock.elapsedRealtime() - lastLollipopHoldAtMs < 650L) {
                     return@addOnMapClickListener true
                 }
                 dropLollipopPinAt(point)
@@ -1021,7 +1043,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         val isFullMap = sheetBehavior.state == BottomSheetBehavior.STATE_COLLAPSED
-        if (isFullMap && hasUserPannedHeroMap && !forceRefresh) {
+        if (isFullMap && (hasUserPannedHeroMap || isManualHeroCameraFocus) && !forceRefresh) {
             return
         }
         val lockedPlace = if (isFullMap && focusedPlaceLockId != null) {
@@ -1120,6 +1142,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupClicks() {
         binding.cardHeroFromLocation.setOnClickListener {
+            isManualHeroCameraFocus = true
             enterFullMapMode()
             if (hasFineOrCoarseLocation()) {
                 centerHeroOnCurrentLocation(silentIfUnavailable = false)
@@ -1161,6 +1184,7 @@ class MainActivity : AppCompatActivity() {
         }
         binding.btnHeroRecenterMap.setOnClickListener {
             hasUserPannedHeroMap = false
+            isManualHeroCameraFocus = false
             focusedPlaceLockId = null
             lastHeroCameraKey = null
             renderFullMapActionPillsVisibility()
@@ -1214,6 +1238,7 @@ class MainActivity : AppCompatActivity() {
             selectedQuickNavCategory = null
             selectedRecentTripTarget = null
             focusedPlaceLockId = null
+            isManualHeroCameraFocus = false
             clearRoutePreviewSelectionState()
             val currentState = viewModel.uiState.value
             renderFullMapQuickDockStates(currentState)
@@ -1237,6 +1262,7 @@ class MainActivity : AppCompatActivity() {
             selectedRecentTripTarget = null
             focusedPlaceLockId = null
             hasUserPannedHeroMap = false
+            isManualHeroCameraFocus = true
             renderFullMapActionPillsVisibility()
             val currentState = viewModel.uiState.value
             renderFullMapQuickDockStates(currentState)
@@ -1287,6 +1313,7 @@ class MainActivity : AppCompatActivity() {
                             val map = heroMap ?: return@Runnable
                             val latLng = map.projection.fromScreenLocation(PointF(downX, downY))
                             view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                            lastLollipopHoldAtMs = SystemClock.elapsedRealtime()
                             val targetZoom = maxOf(map.cameraPosition.zoom, 15.5)
                             moveHeroCameraWithSheetPadding(
                                 map = map,
@@ -1608,6 +1635,7 @@ class MainActivity : AppCompatActivity() {
                     .setTitle(R.string.dialog_disarm_all_title)
                     .setMessage(R.string.dialog_disarm_all_message)
                     .setPositiveButton(R.string.action_disarm_all) { _, _ ->
+                        CircleAlarmPreferences.clearActiveCircleAlarmId(this)
                         viewModel.deactivateAllAlarms {
                             PinWakeService.stopTracking(this)
                         }
@@ -1636,6 +1664,7 @@ class MainActivity : AppCompatActivity() {
             binding.btnHeroQuickPin.contentDescription = getString(R.string.btn_new_alarm)
             binding.btnHeroQuickPin.setOnClickListener { openMapPicker() }
             binding.cardHeroFromLocation.setOnClickListener {
+                isManualHeroCameraFocus = true
                 enterFullMapMode()
                 if (hasFineOrCoarseLocation()) {
                     if (!GpsEnforcementHelper.isGpsProviderEnabled(this)) {
@@ -1697,7 +1726,7 @@ class MainActivity : AppCompatActivity() {
                     com.example.util.SmartDistancePollingEngine.formatIntervalBadge(
                         this,
                         smartIntervalMs!!,
-                        telemetry.isBatterySaver
+                        false
                     )
                 )
             } else {
@@ -1759,6 +1788,7 @@ class MainActivity : AppCompatActivity() {
                 selectedRecentTripTarget = latestTrip
                 focusedPlaceLockId = null
                 hasUserPannedHeroMap = false
+                isManualHeroCameraFocus = true
                 enterFullMapMode()
                 heroMap?.let { map ->
                     lastHeroCameraKey = "recent:${latestTrip.id}:${latestTrip.latitude}:${latestTrip.longitude}"
@@ -1844,6 +1874,7 @@ class MainActivity : AppCompatActivity() {
                 selectedQuickNavCategory = category
                 focusedPlaceLockId = favorite.id
                 hasUserPannedHeroMap = false
+                isManualHeroCameraFocus = false
                 lastHeroCameraKey = "alarm:full:${favorite.id}:${favorite.latitude}:${favorite.longitude}"
                 enterFullMapMode()
                 heroMap?.let { map ->
@@ -1898,7 +1929,7 @@ class MainActivity : AppCompatActivity() {
             address = recent.address,
             latitude = recent.latitude,
             longitude = recent.longitude,
-            radiusMeters = recent.radiusMeters.coerceIn(50, 20000),
+            radiusMeters = recent.radiusMeters.coerceIn(5, 20000),
             isActive = false,
             favoriteCategory = FavoriteCategory.NONE
         )
@@ -1955,6 +1986,7 @@ class MainActivity : AppCompatActivity() {
                     selectedQuickNavCategory = category
                     focusedPlaceLockId = favorite.id
                     hasUserPannedHeroMap = false
+                    isManualHeroCameraFocus = false
                     lastHeroCameraKey =
                         "alarm:full:${favorite.id}:${favorite.latitude}:${favorite.longitude}"
                     heroMap?.let { map ->
@@ -2654,7 +2686,7 @@ class MainActivity : AppCompatActivity() {
             return
         }
 
-        val desiredIntervalMs = if (PreAlertPreferences.isBatterySaverEnabled(this)) 8_000L else 4_000L
+        val desiredIntervalMs = 4_000L
         if (onDemandNavLocationListener != null && onDemandNavIntervalMs == desiredIntervalMs) {
             return
         }
@@ -2991,6 +3023,10 @@ class MainActivity : AppCompatActivity() {
                 putExtra(MapPickerActivity.EXTRA_HAS_OVERRIDE_RINGTONE, true)
                 putExtra(MapPickerActivity.EXTRA_OVERRIDE_RINGTONE_URI, draftAlarm.ringtoneUri)
                 putExtra(MapPickerActivity.EXTRA_OVERRIDE_RINGTONE_TITLE, draftAlarm.ringtoneTitle)
+                putExtra(MapPickerActivity.EXTRA_HAS_OVERRIDE_METADATA, true)
+                putExtra(MapPickerActivity.EXTRA_OVERRIDE_NOTE, draftAlarm.note)
+                putExtra(MapPickerActivity.EXTRA_OVERRIDE_LIST_NAME, draftAlarm.customListName)
+                putExtra(MapPickerActivity.EXTRA_OVERRIDE_ICON_KEY, draftAlarm.customIconKey)
             }
         }
         TransitionHelper.startActivitySmooth(this, intent)
@@ -3001,22 +3037,10 @@ class MainActivity : AppCompatActivity() {
         waypoints: List<NavWaypoint> = emptyList(),
         savePlaceEvenIfAlertOff: Boolean = false
     ) {
-        if (!GpsEnforcementHelper.isGpsProviderEnabled(this)) {
-            pendingNavigationLaunch = {
-                startNavigateWithAlertSetup(
-                    targetAlarm = targetAlarm,
-                    waypoints = waypoints,
-                    savePlaceEvenIfAlertOff = savePlaceEvenIfAlertOff
-                )
-            }
-            showGpsEnablePromptIfNeeded(mandatory = true)
-            return
-        }
-
         TripAlertSettingsSheet(
             context = this,
             destinationTitle = targetAlarm.title,
-            initialRadiusMeters = targetAlarm.radiusMeters.coerceIn(50, 20000),
+            initialRadiusMeters = targetAlarm.radiusMeters.coerceIn(5, 20000),
             initialAlertEnabled = true,
             initialVibrateEnabled = targetAlarm.vibrateEnabled,
             initialRingtoneUri = targetAlarm.ringtoneUri,
@@ -3027,7 +3051,7 @@ class MainActivity : AppCompatActivity() {
             onConfirmStart = { selection ->
                 if (selection.alertEnabled) {
                     val armedEntity = targetAlarm.copy(
-                        radiusMeters = selection.radiusMeters.coerceIn(50, 20000),
+                        radiusMeters = selection.radiusMeters.coerceIn(5, 20000),
                         isActive = true,
                         vibrateEnabled = selection.vibrateEnabled,
                         ringtoneUri = selection.ringtoneUri,
@@ -3044,12 +3068,17 @@ class MainActivity : AppCompatActivity() {
                     lifecycleScope.launch {
                         var launchAlarmId = targetAlarm.id
                         if (targetAlarm.id > 0L) {
+                            val existingAlarm = repository.getAlarmById(targetAlarm.id)
+                            if (existingAlarm != null && existingAlarm.isActive) {
+                                repository.recordTripOutcome(existingAlarm, TripOutcome.CANCELLED)
+                            }
+                            CircleAlarmPreferences.clearActiveCircleAlarmIdIfMatches(this@MainActivity, targetAlarm.id)
                             repository.setAlarmActive(targetAlarm.id, false, null)
                         } else if (savePlaceEvenIfAlertOff) {
                             launchAlarmId = repository.saveAlarm(
                                 targetAlarm.copy(
                                     isActive = false,
-                                    radiusMeters = selection.radiusMeters.coerceIn(50, 20000),
+                                    radiusMeters = selection.radiusMeters.coerceIn(5, 20000),
                                     vibrateEnabled = selection.vibrateEnabled,
                                     ringtoneUri = selection.ringtoneUri,
                                     ringtoneTitle = selection.ringtoneTitle,
@@ -3081,11 +3110,21 @@ class MainActivity : AppCompatActivity() {
             if (PermissionHelper.hasTrackingLocation(this@MainActivity)) {
                 PinWakeService.startOrSync(this@MainActivity)
             }
-            launchTurnByTurnWithoutAlarm(
-                targetAlarm = armedEntity.copy(id = savedId),
-                radiusMeters = selection.radiusMeters,
-                waypoints = waypoints
-            )
+            val startNav = {
+                launchTurnByTurnWithoutAlarm(
+                    targetAlarm = armedEntity.copy(id = savedId),
+                    radiusMeters = selection.radiusMeters,
+                    waypoints = waypoints
+                )
+            }
+            if (!PermissionHelper.hasNotificationPermission(this@MainActivity) &&
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+            ) {
+                pendingPostNotificationNav = startNav
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                startNav()
+            }
         }
     }
 
@@ -3100,7 +3139,7 @@ class MainActivity : AppCompatActivity() {
             longitude = targetAlarm.longitude,
             label = targetAlarm.title,
             alarmId = if (targetAlarm.id > 0L) targetAlarm.id else -1L,
-            radiusMeters = radiusMeters.coerceIn(50, 20000),
+            radiusMeters = radiusMeters.coerceIn(5, 20000),
             profile = selectedPreviewProfile,
             selectedRouteIndex = selectedPreviewRouteIndex,
             waypoints = waypoints
@@ -3180,13 +3219,15 @@ class MainActivity : AppCompatActivity() {
 
     private fun showLollipopActionSheet() {
         val pin = droppedLollipopLatLng ?: return
-        LollipopPinActionSheet(
+        if (activeLollipopDialog?.isShowing == true) return
+        activeLollipopDialog = LollipopPinActionSheet(
             context = this,
             latitude = pin.latitude,
             longitude = pin.longitude,
             initialTitle = droppedLollipopTitle,
             initialAddress = droppedLollipopAddress,
             onActivateCircleAlarm = { draft ->
+                activeLollipopDialog = null
                 clearDroppedLollipopPin()
                 val circleIntent = Intent(this, CircleAlarmActivity::class.java).apply {
                     putExtra(CircleAlarmActivity.EXTRA_INITIAL_LAT, draft.latitude)
@@ -3196,6 +3237,7 @@ class MainActivity : AppCompatActivity() {
                 TransitionHelper.startActivitySmooth(this, circleIntent)
             },
             onSaveToListOnly = { draft ->
+                activeLollipopDialog = null
                 clearDroppedLollipopPin()
                 val now = System.currentTimeMillis()
                 lifecycleScope.launch {
@@ -3225,6 +3267,7 @@ class MainActivity : AppCompatActivity() {
                 }
             },
             onSaveAndNavigate = { draft ->
+                activeLollipopDialog = null
                 clearDroppedLollipopPin()
                 val now = System.currentTimeMillis()
                 val draftEntity = GeoAlarmEntity(
@@ -3249,6 +3292,7 @@ class MainActivity : AppCompatActivity() {
                 )
             },
             onDismissPin = {
+                activeLollipopDialog = null
                 clearDroppedLollipopPin()
             }
         ).show()
@@ -3256,6 +3300,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun checkGpsOnResume() {
         if (GpsEnforcementHelper.isGpsProviderEnabled(this)) {
+            hasPromptedGpsThisSession = false
             if (pendingCenterOnLocation && hasFineOrCoarseLocation()) {
                 pendingCenterOnLocation = false
                 centerHeroOnCurrentLocation(silentIfUnavailable = false)
@@ -3268,9 +3313,9 @@ class MainActivity : AppCompatActivity() {
         }
         pendingNavigationLaunch = null
         val hasActive = viewModel.uiState.value.activeCount > 0
-        val mandatory = hasActive && PreAlertPreferences.isForcedGpsKeepOnEnabled(this)
-        if (mandatory) {
-            showGpsEnablePromptIfNeeded(mandatory = true)
+        if (hasActive && PreAlertPreferences.isForcedGpsKeepOnEnabled(this) && !hasPromptedGpsThisSession) {
+            hasPromptedGpsThisSession = true
+            showGpsEnablePromptIfNeeded(mandatory = false)
         }
     }
 
@@ -3278,7 +3323,7 @@ class MainActivity : AppCompatActivity() {
         if (incoming?.getBooleanExtra(EXTRA_PROMPT_ENABLE_GPS, false) == true &&
             !GpsEnforcementHelper.isGpsProviderEnabled(this)
         ) {
-            showGpsEnablePromptIfNeeded(mandatory = true)
+            showGpsEnablePromptIfNeeded(mandatory = false)
         }
     }
 

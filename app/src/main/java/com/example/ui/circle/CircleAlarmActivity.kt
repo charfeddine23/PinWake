@@ -28,6 +28,7 @@ import com.example.PinWakeApplication
 import com.example.R
 import com.example.data.local.entity.FavoriteCategory
 import com.example.data.local.entity.GeoAlarmEntity
+import com.example.data.local.entity.TripOutcome
 import com.example.databinding.ActivityCircleAlarmBinding
 import com.example.service.PinWakeService
 import com.example.ui.map.SearchResultAdapter
@@ -81,9 +82,16 @@ class CircleAlarmActivity : AppCompatActivity() {
     private var pendingActivateAfterGps: Boolean = false
     private var pendingActivateAfterPermission: Boolean = false
     private var pendingCenterAfterPermission: Boolean = false
+    private var pendingFinishAfterReadinessSettings: Boolean = false
     private var isGpsDialogShowing: Boolean = false
 
     private lateinit var searchAdapter: SearchResultAdapter
+
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) {
+        promptReadinessAndFinish()
+    }
 
     private val locationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -541,8 +549,13 @@ class CircleAlarmActivity : AppCompatActivity() {
             val stopId = existingCircleAlarmId
             if (stopId > 0L) {
                 lifecycleScope.launch {
+                    val existing = repository.getAlarmById(stopId)
+                    if (existing != null && existing.isActive) {
+                        repository.recordTripOutcome(existing, TripOutcome.CANCELLED)
+                    }
                     repository.setAlarmActive(stopId, false, null)
                     CircleAlarmPreferences.markCircleAlarmId(this@CircleAlarmActivity, stopId, isCircle = false)
+                    CircleAlarmPreferences.clearActiveCircleAlarmIdIfMatches(this@CircleAlarmActivity, stopId)
                     if (repository.getActiveAlarmsOnce().isEmpty()) {
                         PinWakeService.stopTracking(this@CircleAlarmActivity)
                     } else {
@@ -560,11 +573,6 @@ class CircleAlarmActivity : AppCompatActivity() {
     }
 
     private fun activateCircleAlarm() {
-        if (!GpsEnforcementHelper.isGpsProviderEnabled(this)) {
-            pendingActivateAfterGps = true
-            showGpsEnablePromptIfNeeded(mandatory = true)
-            return
-        }
         if (!PermissionHelper.hasTrackingLocation(this)) {
             pendingActivateAfterPermission = true
             locationPermissionLauncher.launch(
@@ -617,12 +625,31 @@ class CircleAlarmActivity : AppCompatActivity() {
                 getString(R.string.circle_alarm_activated_toast, finalTitle, distStr),
                 Toast.LENGTH_SHORT
             ).show()
-            PermissionHelper.promptMandatoryBackgroundReadinessIfNeeded(this@CircleAlarmActivity) {
+            if (!GpsEnforcementHelper.isGpsProviderEnabled(this@CircleAlarmActivity)) {
+                Toast.makeText(this@CircleAlarmActivity, R.string.hero_from_gps_off, Toast.LENGTH_LONG).show()
+            }
+            if (!PermissionHelper.hasNotificationPermission(this@CircleAlarmActivity) &&
+                android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU
+            ) {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                promptReadinessAndFinish()
+            }
+        }
+    }
+
+    private fun promptReadinessAndFinish() {
+        PermissionHelper.promptMandatoryBackgroundReadinessIfNeeded(
+            activity = this@CircleAlarmActivity,
+            onOpenedSettings = {
+                pendingFinishAfterReadinessSettings = true
+            },
+            onComplete = {
                 if (!isDestroyed && !isFinishing) {
                     TransitionHelper.finishSmooth(this@CircleAlarmActivity)
                 }
             }
-        }
+        )
     }
 
     private fun centerOnCurrentGps(silentIfUnavailable: Boolean) {
@@ -739,6 +766,11 @@ class CircleAlarmActivity : AppCompatActivity() {
         if (!TransitionHelper.isRobolectric()) binding.circleMapView.onResume()
         val isDay = !ThemeManager.isNightModeActive(this)
         ThemeManager.applySystemBarIcons(this, isLightBackground = isDay, isLightNavBar = isDay)
+        if (pendingFinishAfterReadinessSettings) {
+            pendingFinishAfterReadinessSettings = false
+            TransitionHelper.finishSmooth(this)
+            return
+        }
         if (pendingActivateAfterGps && GpsEnforcementHelper.isGpsProviderEnabled(this)) {
             pendingActivateAfterGps = false
             activateCircleAlarm()

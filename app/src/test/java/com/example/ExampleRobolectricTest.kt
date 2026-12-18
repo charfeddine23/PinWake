@@ -2090,6 +2090,118 @@ class ExampleRobolectricTest {
         cardParser.close()
         assertFalse(cardXmlText.contains("switchAlarmActive"))
     }
+
+    @Test
+    fun `smartDistancePollingEngine uses zero minDistanceMeters and gates sleep cycle on background location`() {
+        val engine = com.example.util.SmartDistancePollingEngine
+        listOf(300_000f, 100_000f, 20_000f, 2_500f, 800f, 150f).forEach { dist ->
+            val plan = engine.computePlan(dist)
+            assertEquals(0f, plan.minDistanceMeters, 0.001f)
+        }
+        val farPlan = engine.computePlan(250_000f)
+        assertTrue(farPlan.isSleepCycleMode)
+        assertFalse(engine.canEnterSleepCycle(hasBackgroundLocation = false, plan = farPlan))
+        assertTrue(engine.canEnterSleepCycle(hasBackgroundLocation = true, plan = farPlan))
+    }
+
+    @Test
+    fun `pinWakeService stopTracking marks explicitStopRequested and circleAlarmPreferences guards defaults`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        com.example.service.PinWakeService.explicitStopRequested = false
+        com.example.service.PinWakeService.stopTracking(context)
+        assertTrue(com.example.service.PinWakeService.explicitStopRequested)
+
+        com.example.util.CircleAlarmPreferences.setActiveCircleAlarmId(context, 99L)
+        com.example.util.CircleAlarmPreferences.clearActiveCircleAlarmIdIfMatches(context, 100L)
+        assertEquals(99L, com.example.util.CircleAlarmPreferences.getActiveCircleAlarmId(context))
+        com.example.util.CircleAlarmPreferences.clearActiveCircleAlarmIdIfMatches(context, 99L)
+        assertEquals(-1L, com.example.util.CircleAlarmPreferences.getActiveCircleAlarmId(context))
+
+        val defaultName = context.getString(R.string.lollipop_list_default)
+        assertTrue(com.example.util.CircleAlarmPreferences.isBuiltInDefaultListName(context, defaultName))
+        assertEquals(defaultName, com.example.util.CircleAlarmPreferences.addCustomListName(context, defaultName))
+        assertFalse(com.example.util.CircleAlarmPreferences.getCustomListNames(context).contains(defaultName))
+    }
+
+    @Test
+    fun `mapPickerViewModel preserves note customListName customIconKey 15m radius and active flag`() = kotlinx.coroutines.runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val db = androidx.room.Room.inMemoryDatabaseBuilder(
+            context,
+            com.example.data.local.AppDatabase::class.java
+        ).allowMainThreadQueries().build()
+        try {
+            val repo = com.example.data.repository.PinWakeRepository(
+                geoAlarmDao = db.geoAlarmDao(),
+                tripHistoryDao = db.tripHistoryDao(),
+                nominatimApi = com.example.data.remote.NominatimApiService.create(),
+                trackingStateManager = com.example.data.repository.TrackingStateManager()
+            )
+            val originalId = repo.saveAlarm(
+                com.example.data.local.entity.GeoAlarmEntity(
+                    title = "Old Spot",
+                    address = "Street 1",
+                    latitude = 36.75,
+                    longitude = 3.05,
+                    radiusMeters = 250,
+                    isActive = true,
+                    isFavorite = true,
+                    favoriteCategory = com.example.data.local.entity.FavoriteCategory.CUSTOM,
+                    note = "Gate B",
+                    customListName = "Roadtrips",
+                    customIconKey = "coffee"
+                )
+            )
+            val vm = com.example.ui.map.MapPickerViewModel(repo)
+            var initDone = false
+            vm.initialize(originalId, com.example.data.local.entity.FavoriteCategory.NONE, "en") {
+                initDone = true
+            }
+            val initDeadline = System.currentTimeMillis() + 3_000L
+            while (!initDone && System.currentTimeMillis() < initDeadline) {
+                org.robolectric.shadows.ShadowLooper.idleMainLooper()
+                Thread.sleep(10L)
+            }
+            assertTrue(initDone)
+
+            vm.applyDraftOverrides(
+                title = "New Coffee",
+                radiusMeters = 15,
+                category = com.example.data.local.entity.FavoriteCategory.NONE,
+                vibrateEnabled = false,
+                hasRingtoneOverride = false,
+                ringtoneUri = null,
+                ringtoneTitle = null,
+                note = "Updated note",
+                customListName = "Weekend",
+                customIconKey = "coffee",
+                hasMetadataOverride = true
+            )
+
+            var savedId = -1L
+            vm.saveAndActivateAlarm("New Coffee", "Fallback", activateNow = true) { id ->
+                savedId = id
+            }
+            val saveDeadline = System.currentTimeMillis() + 3_000L
+            while (savedId <= 0L && System.currentTimeMillis() < saveDeadline) {
+                org.robolectric.shadows.ShadowLooper.idleMainLooper()
+                Thread.sleep(10L)
+            }
+            assertTrue(savedId > 0L)
+
+            val reloaded = repo.getAlarmById(savedId)!!
+            assertTrue(reloaded.isActive)
+            assertEquals(15, reloaded.radiusMeters)
+            assertEquals("Updated note", reloaded.note)
+            assertEquals("Weekend", reloaded.customListName)
+            assertEquals("coffee", reloaded.customIconKey)
+            assertTrue(reloaded.isFavorite)
+            assertFalse(reloaded.vibrateEnabled)
+        } finally {
+            db.close()
+        }
+    }
 }
+
 
 

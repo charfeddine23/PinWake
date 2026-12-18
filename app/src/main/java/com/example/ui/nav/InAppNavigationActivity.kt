@@ -8,6 +8,9 @@ import android.graphics.Color
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
+import android.media.RingtoneManager
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Looper
 import android.view.Gravity
@@ -23,6 +26,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.constraintlayout.widget.ConstraintSet
 import androidx.core.content.ContextCompat
+import androidx.core.content.IntentCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
@@ -36,9 +40,11 @@ import com.example.data.local.entity.FavoriteCategory
 import com.example.data.local.entity.GeoAlarmEntity
 import com.example.data.local.entity.RoadAlertEntity
 import com.example.data.local.entity.RoadAlertType
+import com.example.data.local.entity.TripOutcome
 import com.example.databinding.ActivityInAppNavigationBinding
 import com.example.service.PinWakeService
 import com.example.ui.common.TripAlertSettingsSheet
+import com.example.util.CircleAlarmPreferences
 import com.example.util.DistanceFormatter
 import com.example.util.GpsEnforcementHelper
 import com.example.util.InAppNavigationEngine
@@ -119,10 +125,39 @@ class InAppNavigationActivity : AppCompatActivity() {
     private val announcedAlertIds = HashSet<Long>()
     private var dismissedBannerAlertId: Long? = null
     private var isGpsDialogShowing = false
+    private var pendingRingtoneCallback: ((uri: String?, title: String) -> Unit)? = null
     private var sysTopInset = 0
     private var sysBottomInset = 0
     private var sysLeftInset = 0
     private var sysRightInset = 0
+
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { }
+
+    private val ringtonePickerLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val callback = pendingRingtoneCallback
+        pendingRingtoneCallback = null
+        if (result.resultCode != RESULT_OK || callback == null) return@registerForActivityResult
+        val pickedUri = result.data?.let {
+            IntentCompat.getParcelableExtra(it, RingtoneManager.EXTRA_RINGTONE_PICKED_URI, Uri::class.java)
+        }
+        val defaultUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+        if (pickedUri == null || pickedUri == defaultUri) {
+            callback(null, getString(R.string.ringtone_default_alarm))
+        } else {
+            val resolvedTitle = runCatching {
+                RingtoneManager.getRingtone(this, pickedUri)?.getTitle(this)
+            }.getOrNull()
+                ?.trim()
+                ?.takeIf { it.isNotBlank() }
+                ?: pickedUri.lastPathSegment
+                ?: getString(R.string.ringtone_default_alarm)
+            callback(pickedUri.toString(), resolvedTitle.take(80))
+        }
+    }
 
     private val locationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -538,6 +573,8 @@ class InAppNavigationActivity : AppCompatActivity() {
         val alarm = linkedAlarm
         if (alarm != null && alarm.isActive) {
             lifecycleScope.launch {
+                repository.recordTripOutcome(alarm, TripOutcome.CANCELLED)
+                CircleAlarmPreferences.clearActiveCircleAlarmIdIfMatches(this@InAppNavigationActivity, alarm.id)
                 repository.setAlarmActive(alarm.id, false, null)
                 if (repository.getActiveAlarmsOnce().isEmpty()) {
                     PinWakeService.stopTracking(this@InAppNavigationActivity)
@@ -559,11 +596,22 @@ class InAppNavigationActivity : AppCompatActivity() {
             initialRadiusMeters = alarm?.radiusMeters ?: radiusMeters,
             initialAlertEnabled = alarm?.isActive == true,
             initialVibrateEnabled = alarm?.vibrateEnabled ?: true,
+            initialRingtoneUri = alarm?.ringtoneUri,
+            initialRingtoneTitle = alarm?.ringtoneTitle,
+            onPickRingtone = { currentUri, onPicked ->
+                pendingRingtoneCallback = onPicked
+                launchRingtonePickerWithUri(currentUri)
+            },
             onConfirmStart = { selection ->
                 if (!selection.alertEnabled) {
                     val activeAlarm = linkedAlarm
                     if (activeAlarm != null && activeAlarm.isActive) {
                         lifecycleScope.launch {
+                            repository.recordTripOutcome(activeAlarm, TripOutcome.CANCELLED)
+                            CircleAlarmPreferences.clearActiveCircleAlarmIdIfMatches(
+                                this@InAppNavigationActivity,
+                                activeAlarm.id
+                            )
                             repository.setAlarmActive(activeAlarm.id, false, null)
                             linkedAlarm = repository.getAlarmById(activeAlarm.id)
                             if (repository.getActiveAlarmsOnce().isEmpty()) {
@@ -580,19 +628,45 @@ class InAppNavigationActivity : AppCompatActivity() {
                         }
                     }
                 } else {
-                    armWakeAlarmBeforeArrival(selection.radiusMeters, selection.vibrateEnabled)
+                    armWakeAlarmBeforeArrival(
+                        chosenRadiusMeters = selection.radiusMeters,
+                        vibrateEnabled = selection.vibrateEnabled,
+                        ringtoneUri = selection.ringtoneUri,
+                        ringtoneTitle = selection.ringtoneTitle
+                    )
                 }
             }
         ).show()
     }
 
+    private fun launchRingtonePickerWithUri(currentUriString: String?) {
+        val defaultUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+        val existingUri = currentUriString?.let { runCatching { Uri.parse(it) }.getOrNull() } ?: defaultUri
+        val pickerIntent = android.content.Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
+            putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM)
+            putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, getString(R.string.map_ringtone_label))
+            putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+            putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
+            putExtra(RingtoneManager.EXTRA_RINGTONE_DEFAULT_URI, defaultUri)
+            putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, existingUri)
+        }
+        runCatching { ringtonePickerLauncher.launch(pickerIntent) }
+    }
+
     private fun armWakeAlarmBeforeArrival(
         chosenRadiusMeters: Int,
-        vibrateEnabled: Boolean = true
+        vibrateEnabled: Boolean = true,
+        ringtoneUri: String? = null,
+        ringtoneTitle: String? = null
     ) {
         if (!PermissionHelper.hasTrackingLocation(this)) {
             Toast.makeText(this, R.string.perm_location_needed_to_arm, Toast.LENGTH_LONG).show()
             return
+        }
+        if (!PermissionHelper.hasNotificationPermission(this) &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+        ) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
         lifecycleScope.launch {
             val existing = linkedAlarm
@@ -601,6 +675,8 @@ class InAppNavigationActivity : AppCompatActivity() {
                     radiusMeters = chosenRadiusMeters.coerceIn(5, 20000),
                     isActive = true,
                     vibrateEnabled = vibrateEnabled,
+                    ringtoneUri = ringtoneUri,
+                    ringtoneTitle = ringtoneTitle,
                     lastDistanceMeters = null,
                     snoozedUntilMs = 0L
                 )
@@ -618,7 +694,9 @@ class InAppNavigationActivity : AppCompatActivity() {
                     isActive = true,
                     isFavorite = false,
                     favoriteCategory = FavoriteCategory.NONE,
-                    vibrateEnabled = vibrateEnabled
+                    vibrateEnabled = vibrateEnabled,
+                    ringtoneUri = ringtoneUri,
+                    ringtoneTitle = ringtoneTitle
                 )
                 val newId = repository.saveAlarm(created)
                 alarmId = newId

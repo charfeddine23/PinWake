@@ -124,12 +124,7 @@ object SmartDistancePollingEngine {
         }
 
         val sleepCycle = intervalMs >= SLEEP_CYCLE_THRESHOLD_MS
-        val minDist = when {
-            sleepCycle -> 0f // during brief wakeup burst we want an immediate single fix
-            intervalMs <= 5_000L -> 0f
-            batterySaverEnabled -> 40f
-            else -> 15f
-        }
+        val minDist = 0f
 
         return SmartPollingPlan(
             intervalMs = intervalMs,
@@ -139,6 +134,15 @@ object SmartDistancePollingEngine {
             remainingToZoneMeters = clampedRemaining
         )
     }
+
+    /**
+     * Sleep-cycle duty-cycling unregisters hardware location listeners and relies on AlarmManager
+     * wakeups to re-register GPS from background. Only safe when background location is granted;
+     * with foreground-only ("while in use") permission, keep continuous FGS updates registered so Android 11+
+     * does not silently drop re-registration.
+     */
+    fun canEnterSleepCycle(hasBackgroundLocation: Boolean, plan: SmartPollingPlan): Boolean =
+        hasBackgroundLocation && plan.isSleepCycleMode
 
     private fun snapToSupportedStep(capMs: Long): Long = when {
         capMs >= INTERVAL_30_MIN_MS -> INTERVAL_30_MIN_MS

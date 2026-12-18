@@ -39,11 +39,12 @@ class LollipopPinActionSheet(
     private val onSaveToListOnly: (LollipopPinDraft) -> Unit,
     private val onDismissPin: () -> Unit
 ) {
-    fun show() {
+    fun show(): BottomSheetDialog {
         val binding = DialogLollipopPinActionsBinding.inflate(LayoutInflater.from(context))
         val dialog = BottomSheetDialog(context)
         dialog.setContentView(binding.root)
         TransitionHelper.configureBottomSheetDialog(dialog)
+        var actionConsumed = false
 
         val cleanCoords = String.format(Locale.US, "%.5f, %.5f", latitude, longitude)
         binding.tvLollipopCoords.text = cleanCoords
@@ -185,8 +186,12 @@ class LollipopPinActionSheet(
                 resolvedAddr.substringBefore(',').take(36)
             } ?: context.getString(R.string.lollipop_sheet_title)
             val note = binding.etLollipopNote.text?.toString()?.trim().orEmpty()
-            val cleanList = CircleAlarmPreferences.addCustomListName(context, selectedListName)
-                .ifBlank { selectedListName }
+            val cleanList = if (CircleAlarmPreferences.isBuiltInDefaultListName(context, selectedListName)) {
+                selectedListName.trim()
+            } else {
+                CircleAlarmPreferences.addCustomListName(context, selectedListName)
+                    .ifBlank { selectedListName.trim() }
+            }
             return LollipopPinDraft(
                 title = title,
                 address = resolvedAddr,
@@ -206,32 +211,43 @@ class LollipopPinActionSheet(
         ).forEach { TransitionHelper.attachLuxuryPressFeedback(it) }
 
         binding.btnLollipopDismiss.setOnClickListener {
+            actionConsumed = true
             dialog.dismiss()
             onDismissPin()
         }
 
         binding.btnLollipopCircleAlarm.setOnClickListener {
+            actionConsumed = true
             val draft = buildDraft()
             dialog.dismiss()
             onActivateCircleAlarm(draft)
         }
 
         binding.btnLollipopSaveOnly.setOnClickListener {
+            actionConsumed = true
             val draft = buildDraft()
             dialog.dismiss()
             onSaveToListOnly(draft)
         }
 
         binding.btnLollipopSaveNavigate.setOnClickListener {
+            actionConsumed = true
             val draft = buildDraft()
             dialog.dismiss()
             onSaveAndNavigate(draft)
+        }
+
+        dialog.setOnDismissListener {
+            if (!actionConsumed) {
+                onDismissPin()
+            }
         }
 
         renderHeaderIcon()
         renderListChips()
         renderIconRow()
         dialog.show()
+        return dialog
     }
 
     private fun promptNewListName(onCreated: (String) -> Unit) {

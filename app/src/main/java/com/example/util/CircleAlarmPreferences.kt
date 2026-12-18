@@ -45,6 +45,12 @@ object CircleAlarmPreferences {
         prefs.edit().putLong(KEY_ACTIVE_CIRCLE_ALARM_ID, -1L).apply()
     }
 
+    fun clearActiveCircleAlarmIdIfMatches(context: Context, alarmId: Long) {
+        if (alarmId > 0L && getActiveCircleAlarmId(context) == alarmId) {
+            clearActiveCircleAlarmId(context)
+        }
+    }
+
     fun getCircleAlarmIds(context: Context): Set<Long> {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val raw = prefs.getString(KEY_ACTIVE_CIRCLE_IDS_CSV, "").orEmpty()
@@ -57,18 +63,30 @@ object CircleAlarmPreferences {
         return result
     }
 
+    fun isBuiltInDefaultListName(context: Context, rawName: String): Boolean {
+        val clean = rawName.replace('\n', ' ').trim()
+        if (clean.isEmpty()) return true
+        val defaults = listOf(
+            context.getString(com.example.R.string.lollipop_list_default),
+            context.getString(com.example.R.string.lollipop_list_trips),
+            context.getString(com.example.R.string.lollipop_list_food),
+            context.getString(com.example.R.string.lollipop_list_shopping)
+        )
+        return defaults.any { it.equals(clean, ignoreCase = true) }
+    }
+
     fun getCustomListNames(context: Context): List<String> {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val raw = prefs.getString(KEY_CUSTOM_LIST_NAMES, "").orEmpty()
         return raw.split('\n')
             .map { it.trim() }
-            .filter { it.isNotEmpty() }
-            .distinct()
+            .filter { it.isNotEmpty() && !isBuiltInDefaultListName(context, it) }
+            .distinctBy { it.lowercase() }
     }
 
     fun addCustomListName(context: Context, rawName: String): String {
         val clean = rawName.replace('\n', ' ').trim().take(48)
-        if (clean.isEmpty()) return ""
+        if (clean.isEmpty() || isBuiltInDefaultListName(context, clean)) return clean
         val existing = getCustomListNames(context).toMutableList()
         if (existing.none { it.equals(clean, ignoreCase = true) }) {
             existing.add(0, clean)

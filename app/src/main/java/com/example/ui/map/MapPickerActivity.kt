@@ -46,6 +46,7 @@ import com.example.service.PinWakeService
 import com.example.ui.common.SmartRadiusPickerController
 import com.example.ui.common.TripAlertSelection
 import com.example.ui.common.TripAlertSettingsSheet
+import com.example.util.CircleAlarmPreferences
 import com.example.util.DistanceFormatter
 import com.example.util.GpsEnforcementHelper
 import com.example.util.LanguageManager
@@ -105,6 +106,8 @@ class MapPickerActivity : AppCompatActivity() {
     private var lockedGeocodeCoord: Pair<Double, Double>? = null
     private var pendingCameraTarget: Triple<Double, Double, Double>? = null
     private var pendingNavigateSelection: Triple<String, String, TripAlertSelection>? = null
+    private var pendingPostNotifyFinish: (() -> Unit)? = null
+    private var pendingSaveActivate: Boolean = false
     private var pendingRingtoneCallback: ((uri: String?, title: String) -> Unit)? = null
     private var currentLat: Double = 25.2048
     private var currentLon: Double = 55.2708
@@ -119,6 +122,14 @@ class MapPickerActivity : AppCompatActivity() {
     private val uiHandler = android.os.Handler(Looper.getMainLooper())
     private var singleFixTimeoutRunnable: Runnable? = null
     private var lastCameraAssistUpdateMs = 0L
+
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) {
+        val pending = pendingPostNotifyFinish
+        pendingPostNotifyFinish = null
+        pending?.invoke()
+    }
 
     private val voiceSearchLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -175,6 +186,14 @@ class MapPickerActivity : AppCompatActivity() {
         ActivityResultContracts.RequestMultiplePermissions()
     ) { results ->
         val granted = results.values.any { it }
+        if (pendingSaveActivate) {
+            pendingSaveActivate = false
+            if (!granted) {
+                Toast.makeText(this, R.string.perm_location_needed_to_arm, Toast.LENGTH_LONG).show()
+            }
+            submitMapAlarm(activateNow = granted)
+            return@registerForActivityResult
+        }
         val pendingNav = pendingNavigateSelection
         pendingNavigateSelection = null
         if (pendingNav != null) {
@@ -283,6 +302,10 @@ class MapPickerActivity : AppCompatActivity() {
         val hasRingtoneOverride = intent.getBooleanExtra(EXTRA_HAS_OVERRIDE_RINGTONE, false)
         val overrideRingtoneUri = intent.getStringExtra(EXTRA_OVERRIDE_RINGTONE_URI)
         val overrideRingtoneTitle = intent.getStringExtra(EXTRA_OVERRIDE_RINGTONE_TITLE)
+        val hasMetadataOverride = intent.getBooleanExtra(EXTRA_HAS_OVERRIDE_METADATA, false)
+        val overrideNote = intent.getStringExtra(EXTRA_OVERRIDE_NOTE)
+        val overrideListName = intent.getStringExtra(EXTRA_OVERRIDE_LIST_NAME)
+        val overrideIconKey = intent.getStringExtra(EXTRA_OVERRIDE_ICON_KEY)
 
         val lang = LanguageManager.getCurrentLanguageCode(this)
         viewModel.initialize(alarmId, defaultCategory, lang, fallbackLat, fallbackLon) { existing ->
@@ -308,7 +331,11 @@ class MapPickerActivity : AppCompatActivity() {
                         vibrateEnabled = overrideVibrate,
                         hasRingtoneOverride = hasRingtoneOverride,
                         ringtoneUri = overrideRingtoneUri,
-                        ringtoneTitle = overrideRingtoneTitle
+                        ringtoneTitle = overrideRingtoneTitle,
+                        note = overrideNote,
+                        customListName = overrideListName,
+                        customIconKey = overrideIconKey,
+                        hasMetadataOverride = hasMetadataOverride
                     )
 
                     setTitleProgrammatically(effectiveTitle)
@@ -894,7 +921,12 @@ class MapPickerActivity : AppCompatActivity() {
         }
 
         binding.btnSaveAlarm.setOnClickListener {
-            startNavigateFlowFromPicker()
+            if (isExistingEditMode) {
+                val keepActive = viewModel.uiState.value.existingAlarm?.isActive == true
+                submitMapAlarm(activateNow = keepActive)
+            } else {
+                startNavigateFlowFromPicker()
+            }
         }
     }
 
@@ -915,16 +947,10 @@ class MapPickerActivity : AppCompatActivity() {
             getString(R.string.map_unknown_address, state.latitude, state.longitude)
         }
 
-        if (!GpsEnforcementHelper.isGpsProviderEnabled(this)) {
-            pendingNavigationAfterGps = { startNavigateFlowFromPicker() }
-            showGpsEnablePromptIfNeeded(mandatory = true)
-            return
-        }
-
         TripAlertSettingsSheet(
             context = this,
             destinationTitle = label,
-            initialRadiusMeters = state.radiusMeters.coerceIn(50, 20000),
+            initialRadiusMeters = state.radiusMeters.coerceIn(5, 20000),
             initialAlertEnabled = true,
             initialVibrateEnabled = state.vibrateEnabled,
             initialRingtoneUri = state.ringtoneUri,
@@ -958,7 +984,7 @@ class MapPickerActivity : AppCompatActivity() {
         fallbackAddress: String,
         selection: TripAlertSelection
     ) {
-        viewModel.updateRadius(selection.radiusMeters.coerceIn(50, 20000))
+        viewModel.updateRadius(selection.radiusMeters.coerceIn(5, 20000))
         viewModel.updateVibrateEnabled(selection.vibrateEnabled)
         viewModel.updateRingtone(selection.ringtoneUri, selection.ringtoneTitle)
         viewModel.saveAndActivateAlarm(
@@ -969,16 +995,36 @@ class MapPickerActivity : AppCompatActivity() {
             if (isDestroyed || isFinishing) return@saveAndActivateAlarm
             if (selection.alertEnabled && PermissionHelper.hasTrackingLocation(this)) {
                 PinWakeService.startOrSync(this)
+            } else if (!selection.alertEnabled) {
+                CircleAlarmPreferences.clearActiveCircleAlarmIdIfMatches(this, savedId)
+                viewModel.checkAnyActiveAlarms { hasActive ->
+                    if (hasActive && PermissionHelper.hasTrackingLocation(this)) {
+                        PinWakeService.startOrSync(this)
+                    } else {
+                        PinWakeService.stopTracking(this)
+                    }
+                }
             }
-            NavigationAssistHelper.launchTurnByTurnNavigation(
-                context = this,
-                latitude = currentLat,
-                longitude = currentLon,
-                label = finalTitle,
-                alarmId = savedId,
-                radiusMeters = selection.radiusMeters.coerceIn(50, 20000)
-            )
-            TransitionHelper.finishSmooth(this)
+            val proceedNav = {
+                NavigationAssistHelper.launchTurnByTurnNavigation(
+                    context = this,
+                    latitude = currentLat,
+                    longitude = currentLon,
+                    label = finalTitle,
+                    alarmId = savedId,
+                    radiusMeters = selection.radiusMeters.coerceIn(5, 20000)
+                )
+                TransitionHelper.finishSmooth(this)
+            }
+            if (selection.alertEnabled &&
+                !PermissionHelper.hasNotificationPermission(this) &&
+                android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU
+            ) {
+                pendingPostNotifyFinish = proceedNav
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                proceedNav()
+            }
         }
     }
 
@@ -1012,14 +1058,49 @@ class MapPickerActivity : AppCompatActivity() {
         }
         binding.tilAlarmTitle.error = null
 
+        if (activateNow && !PermissionHelper.hasTrackingLocation(this)) {
+            pendingSaveActivate = true
+            locationPermissionLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+                )
+            )
+            return
+        }
+
         val fallbackAddress = if (isOffline) {
             getString(R.string.offline_gps_pin_address, state.latitude, state.longitude)
         } else {
             getString(R.string.map_unknown_address, state.latitude, state.longitude)
         }
 
-        viewModel.saveAndActivateAlarm(finalTitle, fallbackAddress, activateNow = false) {
-            TransitionHelper.finishSmooth(this)
+        viewModel.saveAndActivateAlarm(finalTitle, fallbackAddress, activateNow = activateNow) { savedId ->
+            if (isDestroyed || isFinishing) return@saveAndActivateAlarm
+            val finishAfterSync = {
+                TransitionHelper.finishSmooth(this)
+            }
+            if (activateNow && PermissionHelper.hasTrackingLocation(this)) {
+                PinWakeService.startOrSync(this)
+                if (!PermissionHelper.hasNotificationPermission(this) &&
+                    android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU
+                ) {
+                    pendingPostNotifyFinish = finishAfterSync
+                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    finishAfterSync()
+                }
+            } else {
+                CircleAlarmPreferences.clearActiveCircleAlarmIdIfMatches(this, savedId)
+                viewModel.checkAnyActiveAlarms { hasActive ->
+                    if (hasActive && PermissionHelper.hasTrackingLocation(this)) {
+                        PinWakeService.startOrSync(this)
+                    } else {
+                        PinWakeService.stopTracking(this)
+                    }
+                    finishAfterSync()
+                }
+            }
         }
     }
 
@@ -1633,13 +1714,7 @@ class MapPickerActivity : AppCompatActivity() {
             return
         }
         val routeEnabled = PreAlertPreferences.isNavRouteLineEnabled(this)
-        val batterySaver = PreAlertPreferences.isBatterySaverEnabled(this)
-        val desiredIntervalMs = when {
-            batterySaver && routeEnabled -> 8_000L
-            batterySaver -> 20_000L
-            routeEnabled -> 4_000L
-            else -> 10_000L
-        }
+        val desiredIntervalMs = if (routeEnabled) 4_000L else 10_000L
         if (navAssistLocationListener != null && navAssistIntervalMs == desiredIntervalMs) {
             return
         }
@@ -1766,6 +1841,10 @@ class MapPickerActivity : AppCompatActivity() {
         const val EXTRA_HAS_OVERRIDE_RINGTONE = "extra_has_override_ringtone"
         const val EXTRA_OVERRIDE_RINGTONE_URI = "extra_override_ringtone_uri"
         const val EXTRA_OVERRIDE_RINGTONE_TITLE = "extra_override_ringtone_title"
+        const val EXTRA_HAS_OVERRIDE_METADATA = "extra_has_override_metadata"
+        const val EXTRA_OVERRIDE_NOTE = "extra_override_note"
+        const val EXTRA_OVERRIDE_LIST_NAME = "extra_override_list_name"
+        const val EXTRA_OVERRIDE_ICON_KEY = "extra_override_icon_key"
 
         private const val GEOFENCE_SOURCE_ID = "pinwake-geofence-source"
         private const val GEOFENCE_FILL_LAYER_ID = "pinwake-geofence-fill"

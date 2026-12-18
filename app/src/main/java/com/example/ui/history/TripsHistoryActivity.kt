@@ -1,6 +1,10 @@
 package com.example.ui.history
 
 import android.Manifest
+import android.content.Intent
+import android.media.RingtoneManager
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.widget.PopupMenu
@@ -11,6 +15,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import androidx.core.content.IntentCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
@@ -62,6 +67,40 @@ class TripsHistoryActivity : AppCompatActivity() {
     private var isGpsDialogShowing = false
     private var activeFilter: HistoryOutcomeFilter = HistoryOutcomeFilter.ALL
     private var lastState: DashboardUiState = DashboardUiState()
+    private var ringtoneCallback: ((uri: String?, title: String) -> Unit)? = null
+    private var pendingPostNotificationNav: (() -> Unit)? = null
+
+    private val notificationPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) {
+        val pending = pendingPostNotificationNav
+        pendingPostNotificationNav = null
+        pending?.invoke()
+    }
+
+    private val ringtonePickerLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val callback = ringtoneCallback
+        ringtoneCallback = null
+        if (result.resultCode != RESULT_OK || callback == null) return@registerForActivityResult
+        val pickedUri = result.data?.let {
+            IntentCompat.getParcelableExtra(it, RingtoneManager.EXTRA_RINGTONE_PICKED_URI, Uri::class.java)
+        }
+        val defaultUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+        if (pickedUri == null || pickedUri == defaultUri) {
+            callback(null, getString(R.string.ringtone_default_alarm))
+        } else {
+            val resolvedTitle = runCatching {
+                RingtoneManager.getRingtone(this, pickedUri)?.getTitle(this)
+            }.getOrNull()
+                ?.trim()
+                ?.takeIf { it.isNotBlank() }
+                ?: pickedUri.lastPathSegment
+                ?: getString(R.string.ringtone_default_alarm)
+            callback(pickedUri.toString(), resolvedTitle.take(80))
+        }
+    }
 
     private val fineLocationLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -331,24 +370,33 @@ class TripsHistoryActivity : AppCompatActivity() {
     }
 
     private fun replayTrip(trip: TripHistoryEntity) {
-        val openAlertSheet = {
-            TripAlertSettingsSheet(
-                context = this,
-                destinationTitle = trip.alarmTitle,
-                initialRadiusMeters = trip.radiusMeters.coerceIn(5, 20000),
-                initialAlertEnabled = true,
-                onConfirmStart = { selection ->
-                    commitTripNavigation(trip, selection)
-                }
-            ).show()
-        }
+        TripAlertSettingsSheet(
+            context = this,
+            destinationTitle = trip.alarmTitle,
+            initialRadiusMeters = trip.radiusMeters.coerceIn(5, 20000),
+            initialAlertEnabled = true,
+            onPickRingtone = { currentUri, onPicked ->
+                ringtoneCallback = onPicked
+                launchRingtonePicker(currentUri)
+            },
+            onConfirmStart = { selection ->
+                commitTripNavigation(trip, selection)
+            }
+        ).show()
+    }
 
-        if (!GpsEnforcementHelper.isGpsProviderEnabled(this)) {
-            pendingNavigationLaunch = openAlertSheet
-            showGpsEnablePromptIfNeeded(mandatory = false)
-        } else {
-            openAlertSheet()
+    private fun launchRingtonePicker(currentUriString: String?) {
+        val defaultUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+        val existingUri = currentUriString?.let { runCatching { Uri.parse(it) }.getOrNull() } ?: defaultUri
+        val pickerIntent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
+            putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM)
+            putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, getString(R.string.map_ringtone_label))
+            putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+            putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
+            putExtra(RingtoneManager.EXTRA_RINGTONE_DEFAULT_URI, defaultUri)
+            putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, existingUri)
         }
+        runCatching { ringtonePickerLauncher.launch(pickerIntent) }
     }
 
     private fun commitTripNavigation(trip: TripHistoryEntity, selection: TripAlertSelection) {
@@ -373,14 +421,24 @@ class TripsHistoryActivity : AppCompatActivity() {
             ) { armedAlarm ->
                 if (isDestroyed || isFinishing) return@prepareTripNavigationAlarm
                 PinWakeService.startOrSync(this)
-                NavigationAssistHelper.launchTurnByTurnNavigation(
-                    context = this,
-                    latitude = armedAlarm.latitude,
-                    longitude = armedAlarm.longitude,
-                    label = armedAlarm.title,
-                    alarmId = armedAlarm.id,
-                    radiusMeters = selection.radiusMeters
-                )
+                val startNav: () -> Unit = {
+                    NavigationAssistHelper.launchTurnByTurnNavigation(
+                        context = this,
+                        latitude = armedAlarm.latitude,
+                        longitude = armedAlarm.longitude,
+                        label = armedAlarm.title,
+                        alarmId = armedAlarm.id,
+                        radiusMeters = selection.radiusMeters
+                    )
+                }
+                if (!PermissionHelper.hasNotificationPermission(this) &&
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                ) {
+                    pendingPostNotificationNav = startNav
+                    notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    startNav()
+                }
             }
         } else {
             launchTripNavigationOnly(trip, selection.radiusMeters)

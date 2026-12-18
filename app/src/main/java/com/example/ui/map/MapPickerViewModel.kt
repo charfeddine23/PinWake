@@ -35,6 +35,9 @@ data class MapPickerUiState(
     val vibrateEnabled: Boolean = true,
     val ringtoneUri: String? = null,
     val ringtoneTitle: String? = null,
+    val note: String = "",
+    val customListName: String = "",
+    val customIconKey: String = "",
     val activePoiCategoryKey: String? = null,
     val poiMarkers: List<NominatimPlaceDto> = emptyList(),
     val isSearchingPoi: Boolean = false
@@ -126,7 +129,10 @@ class MapPickerViewModel(
                     selectedCategory = existing.favoriteCategory,
                     vibrateEnabled = existing.vibrateEnabled,
                     ringtoneUri = existing.ringtoneUri,
-                    ringtoneTitle = existing.ringtoneTitle
+                    ringtoneTitle = existing.ringtoneTitle,
+                    note = existing.note,
+                    customListName = existing.customListName,
+                    customIconKey = existing.customIconKey
                 )
             } else {
                 biasLat = fallbackLat
@@ -276,7 +282,11 @@ class MapPickerViewModel(
         vibrateEnabled: Boolean?,
         hasRingtoneOverride: Boolean,
         ringtoneUri: String?,
-        ringtoneTitle: String?
+        ringtoneTitle: String?,
+        note: String? = null,
+        customListName: String? = null,
+        customIconKey: String? = null,
+        hasMetadataOverride: Boolean = false
     ) {
         val current = _uiState.value
         _uiState.value = current.copy(
@@ -285,8 +295,21 @@ class MapPickerViewModel(
             selectedCategory = category ?: current.selectedCategory,
             vibrateEnabled = vibrateEnabled ?: current.vibrateEnabled,
             ringtoneUri = if (hasRingtoneOverride) ringtoneUri else current.ringtoneUri,
-            ringtoneTitle = if (hasRingtoneOverride) ringtoneTitle else current.ringtoneTitle
+            ringtoneTitle = if (hasRingtoneOverride) ringtoneTitle else current.ringtoneTitle,
+            note = if (hasMetadataOverride) note.orEmpty() else (note ?: current.note),
+            customListName = if (hasMetadataOverride) customListName.orEmpty() else (customListName ?: current.customListName),
+            customIconKey = if (hasMetadataOverride) customIconKey.orEmpty() else (customIconKey ?: current.customIconKey)
         )
+    }
+
+    fun checkAnyActiveAlarms(onResult: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val hasAnyActive = repository.getActiveAlarmsOnce().isNotEmpty()
+            if (!hasAnyActive) {
+                repository.trackingStateManager.resetToStandby()
+            }
+            onResult(hasAnyActive)
+        }
     }
 
     fun saveAndActivateAlarm(
@@ -316,7 +339,10 @@ class MapPickerViewModel(
                     isActive = activateNow,
                     vibrateEnabled = state.vibrateEnabled,
                     ringtoneUri = state.ringtoneUri,
-                    ringtoneTitle = state.ringtoneTitle
+                    ringtoneTitle = state.ringtoneTitle,
+                    note = state.note,
+                    customListName = state.customListName,
+                    customIconKey = state.customIconKey
                 )
             } else {
                 val entity = GeoAlarmEntity(
@@ -327,11 +353,14 @@ class MapPickerViewModel(
                     longitude = state.longitude,
                     radiusMeters = state.radiusMeters,
                     isActive = activateNow,
-                    isFavorite = category != FavoriteCategory.NONE,
+                    isFavorite = category != FavoriteCategory.NONE || state.customListName.isNotBlank(),
                     favoriteCategory = category,
                     vibrateEnabled = state.vibrateEnabled,
                     ringtoneUri = state.ringtoneUri,
                     ringtoneTitle = state.ringtoneTitle,
+                    note = state.note,
+                    customListName = state.customListName,
+                    customIconKey = state.customIconKey,
                     lastDistanceMeters = null,
                     snoozedUntilMs = 0L,
                     createdAt = existing?.createdAt ?: System.currentTimeMillis(),
