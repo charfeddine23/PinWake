@@ -1,400 +1,245 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="@drawable/bg_liquid_glass_sheet"
+    android:orientation="vertical"
     android:paddingHorizontal="20dp"
     android:paddingTop="12dp"
     android:paddingBottom="22dp">
 
-    <!-- Header -->
-    <LinearLayout
-        android:id="@+id/tripAlertHeader"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent">
+    <View
+        android:layout_width="42dp"
+        android:layout_height="4dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginBottom="14dp"
+        android:background="@drawable/bg_sheet_handle" />
 
-        <View
-            android:layout_width="42dp"
-            android:layout_height="4dp"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginBottom="12dp"
-            android:background="@drawable/bg_sheet_handle" />
+    <!-- Destination + Distance Value Pill -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:background="@drawable/bg_badge_cyan"
+            android:contentDescription="@string/cd_launch_navigation"
+            android:padding="8dp"
+            android:src="@drawable/ic_navigation"
+            app:tint="@color/uber_blue" />
 
         <LinearLayout
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_marginEnd="10dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvTripAlertDestination"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textAppearance="@style/TextAppearance.PinWake.Title"
+                android:textColor="@color/text_primary"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                tools:text="Central Station" />
+
+            <TextView
+                android:id="@+id/tvTripAlertQuestion"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:text="@string/trip_alert_question"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvTripAlertDistanceValue"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:background="@drawable/bg_badge_cyan"
+            android:clickable="true"
+            android:contentDescription="@string/cd_radius_manual_edit"
+            android:focusable="true"
+            android:gravity="center"
+            android:minWidth="82dp"
+            android:paddingHorizontal="14dp"
+            android:textAppearance="@style/TextAppearance.PinWake.Mono"
+            android:textColor="@color/uber_blue"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            tools:text="1 km" />
+    </LinearLayout>
+
+    <!-- Single Clean Slider (5m .. 20km) -->
+    <com.google.android.material.slider.Slider
+        android:id="@+id/sliderTripAlertRadius"
+        style="@style/Widget.PinWake.Slider"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:stepSize="5.0"
+        android:value="1000.0"
+        android:valueFrom="5.0"
+        android:valueTo="20000.0"
+        app:haloColor="@color/uber_blue_tint"
+        app:thumbColor="@color/uber_cta_bg"
+        app:trackColorActive="@color/uber_cta_bg"
+        app:trackColorInactive="@color/uber_tile_bg" />
+
+    <!-- Quick One-Tap Distance Chips -->
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:overScrollMode="never"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <ImageView
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:background="@drawable/bg_badge_cyan"
-                android:contentDescription="@string/cd_launch_navigation"
-                android:padding="9dp"
-                android:src="@drawable/ic_navigation"
-                app:tint="@color/uber_blue" />
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:text="@string/trip_alert_sheet_title"
-                    android:textAppearance="@style/TextAppearance.PinWake.Title"
-                    android:textColor="@color/text_primary"
-                    android:textSize="17sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tvTripAlertDestination"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:ellipsize="end"
-                    android:maxLines="1"
-                    android:textColor="@color/uber_blue"
-                    android:textSize="13sp"
-                    android:textStyle="bold"
-                    tools:text="Central Station" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <TextView
-            android:id="@+id/tvTripAlertQuestion"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:text="@string/trip_alert_question"
-            android:textColor="@color/text_primary"
-            android:textSize="14sp"
-            android:textStyle="bold" />
-    </LinearLayout>
-
-    <!-- Scrollable Options -->
-    <androidx.core.widget.NestedScrollView
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:layout_marginBottom="12dp"
-        android:scrollbars="none"
-        app:layout_constrainedHeight="true"
-        app:layout_constraintBottom_toTopOf="@+id/btnStartTripNavigate"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/tripAlertHeader">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical">
-
-            <!-- Alert ON / OFF Toggle Card -->
-            <LinearLayout
-                android:id="@+id/rowTripAlertToggle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_liquid_glass_card"
+            <TextView
+                android:id="@+id/chipTripAlertOff"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:background="@drawable/bg_luxury_glass_pill"
                 android:clickable="true"
                 android:focusable="true"
-                android:gravity="center_vertical"
-                android:minHeight="56dp"
-                android:orientation="horizontal"
+                android:gravity="center"
+                android:maxLines="1"
                 android:paddingHorizontal="14dp"
-                android:paddingVertical="10dp">
+                android:text="@string/trip_alert_preset_off"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp"
+                android:textStyle="bold" />
 
-                <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:layout_marginEnd="10dp"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_alarm_bell"
-                    app:tint="@color/uber_blue" />
+            <TextView
+                android:id="@+id/chipTripAlert500m"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_luxury_glass_pill"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:maxLines="1"
+                android:paddingHorizontal="14dp"
+                android:text="@string/radius_preset_500m"
+                android:textAppearance="@style/TextAppearance.PinWake.Mono"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp"
+                android:textStyle="bold" />
 
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
+            <TextView
+                android:id="@+id/chipTripAlert1km"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_luxury_glass_pill"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:maxLines="1"
+                android:paddingHorizontal="14dp"
+                android:text="@string/radius_preset_1km"
+                android:textAppearance="@style/TextAppearance.PinWake.Mono"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp"
+                android:textStyle="bold" />
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/trip_alert_toggle_on"
-                        android:textColor="@color/text_primary"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
+            <TextView
+                android:id="@+id/chipTripAlert2km"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_luxury_glass_pill"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:maxLines="1"
+                android:paddingHorizontal="14dp"
+                android:text="@string/radius_preset_2km"
+                android:textAppearance="@style/TextAppearance.PinWake.Mono"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp"
+                android:textStyle="bold" />
 
-                    <TextView
-                        android:id="@+id/tvTripAlertSummary"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:ellipsize="end"
-                        android:maxLines="2"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="11sp"
-                        tools:text="Phone will alert 5.00 km before reaching Destination" />
-                </LinearLayout>
+            <TextView
+                android:id="@+id/chipTripAlert5km"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_luxury_glass_pill"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:maxLines="1"
+                android:paddingHorizontal="14dp"
+                android:text="@string/radius_preset_5km"
+                android:textAppearance="@style/TextAppearance.PinWake.Mono"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp"
+                android:textStyle="bold" />
 
-                <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/switchTripAlertEnabled"
-                    style="@style/Widget.PinWake.Switch"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:checked="true" />
-            </LinearLayout>
-
-            <!-- Quick Distance Chips (No Alert / 500m / 1km / 2km / 5km / 10km) -->
-            <HorizontalScrollView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:scrollbars="none">
-
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:id="@+id/chipTripAlertOff"
-                        android:layout_width="wrap_content"
-                        android:layout_height="48dp"
-                        android:background="@drawable/bg_luxury_glass_pill"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center"
-                        android:maxLines="1"
-                        android:paddingHorizontal="14dp"
-                        android:text="@string/trip_alert_preset_off"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/chipTripAlert500m"
-                        android:layout_width="wrap_content"
-                        android:layout_height="48dp"
-                        android:layout_marginStart="8dp"
-                        android:background="@drawable/bg_luxury_glass_pill"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center"
-                        android:maxLines="1"
-                        android:paddingHorizontal="14dp"
-                        android:text="@string/radius_preset_500m"
-                        android:textAppearance="@style/TextAppearance.PinWake.Mono"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/chipTripAlert1km"
-                        android:layout_width="wrap_content"
-                        android:layout_height="48dp"
-                        android:layout_marginStart="8dp"
-                        android:background="@drawable/bg_luxury_glass_pill"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center"
-                        android:maxLines="1"
-                        android:paddingHorizontal="14dp"
-                        android:text="@string/radius_preset_1km"
-                        android:textAppearance="@style/TextAppearance.PinWake.Mono"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/chipTripAlert2km"
-                        android:layout_width="wrap_content"
-                        android:layout_height="48dp"
-                        android:layout_marginStart="8dp"
-                        android:background="@drawable/bg_luxury_glass_pill"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center"
-                        android:maxLines="1"
-                        android:paddingHorizontal="14dp"
-                        android:text="@string/radius_preset_2km"
-                        android:textAppearance="@style/TextAppearance.PinWake.Mono"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/chipTripAlert5km"
-                        android:layout_width="wrap_content"
-                        android:layout_height="48dp"
-                        android:layout_marginStart="8dp"
-                        android:background="@drawable/bg_luxury_glass_pill"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center"
-                        android:maxLines="1"
-                        android:paddingHorizontal="14dp"
-                        android:text="@string/radius_preset_5km"
-                        android:textAppearance="@style/TextAppearance.PinWake.Mono"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/chipTripAlert10km"
-                        android:layout_width="wrap_content"
-                        android:layout_height="48dp"
-                        android:layout_marginStart="8dp"
-                        android:background="@drawable/bg_luxury_glass_pill"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center"
-                        android:maxLines="1"
-                        android:paddingHorizontal="14dp"
-                        android:text="@string/radius_preset_10km"
-                        android:textAppearance="@style/TextAppearance.PinWake.Mono"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="12sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-            </HorizontalScrollView>
-
-            <!-- Collapsible Fine-Tuning Controls (Shown when alert is enabled) -->
-            <LinearLayout
-                android:id="@+id/containerTripAlertControls"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:orientation="vertical">
-
-                <include
-                    android:id="@+id/includeTripAlertRadius"
-                    layout="@layout/view_smart_radius_picker"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content" />
-
-                <!-- Ringtone & Vibrate Card -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:background="@drawable/bg_liquid_glass_card"
-                    android:orientation="vertical"
-                    android:paddingHorizontal="14dp"
-                    android:paddingVertical="4dp">
-
-                    <LinearLayout
-                        android:id="@+id/rowTripAlertRingtone"
-                        android:layout_width="match_parent"
-                        android:layout_height="48dp"
-                        android:clickable="true"
-                        android:contentDescription="@string/cd_pick_ringtone"
-                        android:focusable="true"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <ImageView
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
-                            android:layout_marginEnd="10dp"
-                            android:contentDescription="@null"
-                            android:src="@drawable/ic_music_note"
-                            app:tint="@color/uber_blue" />
-
-                        <TextView
-                            android:id="@+id/tvTripAlertRingtone"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:ellipsize="end"
-                            android:maxLines="1"
-                            android:text="@string/ringtone_default_alarm"
-                            android:textColor="@color/text_primary"
-                            android:textSize="13sp"
-                            android:textStyle="bold" />
-
-                        <ImageView
-                            android:layout_width="14dp"
-                            android:layout_height="14dp"
-                            android:importantForAccessibility="no"
-                            android:src="@drawable/ic_chevron_right"
-                            app:tint="@color/text_secondary" />
-                    </LinearLayout>
-
-                    <View
-                        android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:background="@color/uber_divider" />
-
-                    <LinearLayout
-                        android:id="@+id/rowTripAlertVibrate"
-                        android:layout_width="match_parent"
-                        android:layout_height="48dp"
-                        android:clickable="true"
-                        android:contentDescription="@string/cd_toggle_vibrate"
-                        android:focusable="true"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <ImageView
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
-                            android:layout_marginEnd="10dp"
-                            android:contentDescription="@null"
-                            android:src="@drawable/ic_vibration"
-                            app:tint="@color/uber_blue" />
-
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="@string/map_vibrate_label"
-                            android:textColor="@color/text_primary"
-                            android:textSize="13sp"
-                            android:textStyle="bold" />
-
-                        <com.google.android.material.materialswitch.MaterialSwitch
-                            android:id="@+id/switchTripAlertVibrate"
-                            style="@style/Widget.PinWake.Switch"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:checked="true"
-                            android:contentDescription="@string/cd_toggle_vibrate" />
-                    </LinearLayout>
-                </LinearLayout>
-            </LinearLayout>
+            <TextView
+                android:id="@+id/chipTripAlert10km"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_luxury_glass_pill"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center"
+                android:maxLines="1"
+                android:paddingHorizontal="14dp"
+                android:text="@string/radius_preset_10km"
+                android:textAppearance="@style/TextAppearance.PinWake.Mono"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp"
+                android:textStyle="bold" />
         </LinearLayout>
-    </androidx.core.widget.NestedScrollView>
+    </HorizontalScrollView>
+
+    <TextView
+        android:id="@+id/tvTripAlertSummary"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:ellipsize="end"
+        android:gravity="center"
+        android:maxLines="2"
+        android:textColor="@color/text_secondary"
+        android:textSize="12sp"
+        tools:text="Phone will alert 1 km before reaching Central Station" />
 
     <!-- Primary Start Navigation Button -->
     <LinearLayout
         android:id="@+id/btnStartTripNavigate"
-        android:layout_width="0dp"
+        android:layout_width="match_parent"
         android:layout_height="54dp"
+        android:layout_marginTop="14dp"
         android:background="@drawable/bg_luxury_cta_pill"
         android:clickable="true"
         android:contentDescription="@string/trip_alert_start_nav"
         android:focusable="true"
         android:gravity="center"
         android:orientation="horizontal"
-        android:paddingHorizontal="18dp"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent">
+        android:paddingHorizontal="18dp">
 
         <ImageView
             android:layout_width="18dp"
@@ -414,4 +259,4 @@
             android:textStyle="bold" />
     </LinearLayout>
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+</LinearLayout>

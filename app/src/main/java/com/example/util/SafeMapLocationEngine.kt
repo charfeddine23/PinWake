@@ -36,12 +36,7 @@ class SafeMapLocationEngine(context: Context) : LocationEngine {
             return
         }
 
-        val best = listOfNotNull(
-            runCatching { locationManager.getLastKnownLocation(LocationManager.GPS_PROVIDER) }.getOrNull(),
-            runCatching { locationManager.getLastKnownLocation(LocationManager.NETWORK_PROVIDER) }.getOrNull(),
-            runCatching { locationManager.getLastKnownLocation(LocationManager.PASSIVE_PROVIDER) }.getOrNull()
-        ).maxByOrNull { it.time }
-
+        val best = GpsEnforcementHelper.getBestLocation(appContext)
         if (best != null) {
             callback.onSuccess(LocationEngineResult.create(best))
         } else {
@@ -58,9 +53,13 @@ class SafeMapLocationEngine(context: Context) : LocationEngine {
         if (!hasLocationPermission() || locationManager == null) return
         removeLocationUpdates(callback)
 
+        var lastAccepted: Location? = GpsEnforcementHelper.getBestLocation(appContext)
         val listener = object : LocationListener {
             override fun onLocationChanged(location: Location) {
-                callback.onSuccess(LocationEngineResult.create(location))
+                if (GpsEnforcementHelper.isBetterLocation(location, lastAccepted)) {
+                    lastAccepted = location
+                    callback.onSuccess(LocationEngineResult.create(location))
+                }
             }
 
             override fun onProviderEnabled(provider: String) {}
@@ -71,25 +70,18 @@ class SafeMapLocationEngine(context: Context) : LocationEngine {
         callbackListeners[callback] = listener
 
         val targetLooper = looper ?: Looper.getMainLooper()
-        val intervalMs = request.interval.coerceAtLeast(1_000L)
+        val intervalMs = request.interval.coerceAtLeast(500L)
         val minDist = request.displacement.coerceAtLeast(0f)
 
-        listOf(
-            LocationManager.GPS_PROVIDER,
-            LocationManager.NETWORK_PROVIDER,
-            LocationManager.PASSIVE_PROVIDER
-        ).forEach { provider ->
-            val enabled = runCatching { locationManager.isProviderEnabled(provider) }.getOrDefault(false)
-            if (enabled) {
-                runCatching {
-                    locationManager.requestLocationUpdates(
-                        provider,
-                        intervalMs,
-                        minDist,
-                        listener,
-                        targetLooper
-                    )
-                }
+        GpsEnforcementHelper.supportedProviders(locationManager, includePassive = false).forEach { provider ->
+            runCatching {
+                locationManager.requestLocationUpdates(
+                    provider,
+                    intervalMs,
+                    minDist,
+                    listener,
+                    targetLooper
+                )
             }
         }
     }
@@ -100,17 +92,12 @@ class SafeMapLocationEngine(context: Context) : LocationEngine {
         pendingIntent: PendingIntent
     ) {
         if (!hasLocationPermission() || locationManager == null) return
-        val provider = when {
-            runCatching { locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER) }.getOrDefault(false) ->
-                LocationManager.GPS_PROVIDER
-            runCatching { locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER) }.getOrDefault(false) ->
-                LocationManager.NETWORK_PROVIDER
-            else -> return
-        }
+        val provider = GpsEnforcementHelper.supportedProviders(locationManager, includePassive = false)
+            .firstOrNull() ?: return
         runCatching {
             locationManager.requestLocationUpdates(
                 provider,
-                request.interval.coerceAtLeast(1_000L),
+                request.interval.coerceAtLeast(500L),
                 request.displacement.coerceAtLeast(0f),
                 pendingIntent
             )

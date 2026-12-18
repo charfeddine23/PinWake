@@ -90,7 +90,7 @@ class MapPickerActivity : AppCompatActivity() {
     private lateinit var searchAdapter: SearchResultAdapter
     private var mapLibreMap: MapLibreMap? = null
     private var locationManager: LocationManager? = null
-    private var activeSingleFixListener: LocationListener? = null
+    private var activeSingleFixHandle: GpsEnforcementHelper.SingleFixHandle? = null
     private var navAssistLocationListener: LocationListener? = null
     private var navAssistIntervalMs: Long = -1L
     private var latestUserLocation: Location? = null
@@ -119,8 +119,6 @@ class MapPickerActivity : AppCompatActivity() {
     private var pendingCenterAfterGps = false
     private var pendingNavigationAfterGps: (() -> Unit)? = null
     private val safeLocationEngine by lazy { SafeMapLocationEngine(this) }
-    private val uiHandler = android.os.Handler(Looper.getMainLooper())
-    private var singleFixTimeoutRunnable: Runnable? = null
     private var lastCameraAssistUpdateMs = 0L
 
     private val notificationPermissionLauncher = registerForActivityResult(
@@ -389,7 +387,7 @@ class MapPickerActivity : AppCompatActivity() {
 
     private fun applyInsets() {
         val headerTopMargin = (10f * resources.displayMetrics.density).toInt()
-        val sheetBottomPad = binding.bottomSheet.paddingBottom
+        val baseSheetBottomMargin = (14f * resources.displayMetrics.density).toInt()
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.mapRoot) { _, insets ->
             val sysBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
@@ -401,9 +399,12 @@ class MapPickerActivity : AppCompatActivity() {
                 binding.pickerTopBar.layoutParams = headerParams
             }
 
-            val targetBottomPad = sheetBottomPad + sysBars.bottom
-            if (binding.bottomSheet.paddingBottom != targetBottomPad) {
-                binding.bottomSheet.updatePadding(bottom = targetBottomPad)
+            val sheetParams = binding.bottomSheet.layoutParams as
+                androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
+            val targetBottomMargin = baseSheetBottomMargin + sysBars.bottom
+            if (sheetParams.bottomMargin != targetBottomMargin) {
+                sheetParams.bottomMargin = targetBottomMargin
+                binding.bottomSheet.layoutParams = sheetParams
             }
 
             val targetScrimHeight = (138f * resources.displayMetrics.density).toInt() + sysBars.top
@@ -451,6 +452,7 @@ class MapPickerActivity : AppCompatActivity() {
 
             map.addOnCameraMoveStartedListener { reason ->
                 if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) {
+                    cancelPendingPickerSingleFix()
                     lockedGeocodeCoord = null
                     liftPinUp()
                 }
@@ -1304,6 +1306,7 @@ class MapPickerActivity : AppCompatActivity() {
                     if (count == 0) {
                         Toast.makeText(this, getString(R.string.poi_empty_toast, displayName), Toast.LENGTH_SHORT).show()
                     } else if (count > 0) {
+                        cancelPendingPickerSingleFix()
                         val pois = viewModel.uiState.value.poiMarkers
                         lockedGeocodeCoord = anchorLat to anchorLon
                         mapLibreMap?.let { map ->
@@ -1397,6 +1400,7 @@ class MapPickerActivity : AppCompatActivity() {
         animate: Boolean = true,
         triggerReverseGeocode: Boolean = true
     ) {
+        cancelPendingPickerSingleFix()
         currentLat = lat
         currentLon = lon
         val map = mapLibreMap
@@ -1463,37 +1467,38 @@ class MapPickerActivity : AppCompatActivity() {
         }
     }
 
+    private fun cancelPendingPickerSingleFix() {
+        activeSingleFixHandle?.cancel()
+        activeSingleFixHandle = null
+    }
+
     @SuppressLint("MissingPermission")
     private fun centerOnCurrentLocation(silentIfUnavailable: Boolean = false) {
         if (!hasLocationPermission()) return
+        cancelPendingPickerSingleFix()
         val best = GpsEnforcementHelper.getBestLocation(this)
+        val bestAcc = if (best != null && best.hasAccuracy() && best.accuracy > 0f) best.accuracy else 999f
+        val bestAgeMs = if (best != null) GpsEnforcementHelper.locationAgeMs(best) else Long.MAX_VALUE
+        val useCachedImmediately = best != null && bestAgeMs <= 90_000L && bestAcc <= 100f
 
-        if (best != null) {
+        if (useCachedImmediately && best != null) {
             latestUserLocation = best
             moveCameraTo(best.latitude, best.longitude, 16.0, animate = true)
-            return
+            if (GpsEnforcementHelper.isFreshHighPrecision(best, maxAgeMs = 15_000L, maxAccuracyMeters = 25f)) {
+                return
+            }
         }
 
         val lm = locationManager ?: run {
-            if (!silentIfUnavailable) {
+            if (!useCachedImmediately && !silentIfUnavailable) {
                 Toast.makeText(this, R.string.map_location_unavailable, Toast.LENGTH_SHORT).show()
             }
             return
         }
-        val enabledProviders = buildList {
-            if (runCatching { lm.isProviderEnabled(LocationManager.GPS_PROVIDER) }.getOrDefault(false)) {
-                add(LocationManager.GPS_PROVIDER)
-            }
-            if (runCatching { lm.isProviderEnabled(LocationManager.PASSIVE_PROVIDER) }.getOrDefault(false)) {
-                add(LocationManager.PASSIVE_PROVIDER)
-            }
-            if (runCatching { lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER) }.getOrDefault(false)) {
-                add(LocationManager.NETWORK_PROVIDER)
-            }
-        }
+        val providers = GpsEnforcementHelper.supportedProviders(lm, includePassive = false)
 
-        if (enabledProviders.isEmpty()) {
-            if (!silentIfUnavailable) {
+        if (providers.isEmpty()) {
+            if (!useCachedImmediately && !silentIfUnavailable) {
                 GpsEnforcementHelper.showEnableGpsDialog(
                     context = this,
                     mandatoryForActiveTracking = false
@@ -1502,56 +1507,40 @@ class MapPickerActivity : AppCompatActivity() {
             return
         }
 
-        if (!silentIfUnavailable && GpsEnforcementHelper.isOffline(this)) {
+        if (!useCachedImmediately && !silentIfUnavailable && GpsEnforcementHelper.isOffline(this)) {
             Toast.makeText(this, R.string.offline_gps_waiting_satellite, Toast.LENGTH_SHORT).show()
         }
 
-        activeSingleFixListener?.let { old ->
-            runCatching { lm.removeUpdates(old) }
-        }
-        singleFixTimeoutRunnable?.let { uiHandler.removeCallbacks(it) }
-
-        val singleFixListener = object : LocationListener {
-            override fun onLocationChanged(location: Location) {
-                singleFixTimeoutRunnable?.let { uiHandler.removeCallbacks(it) }
-                singleFixTimeoutRunnable = null
-                runCatching { lm.removeUpdates(this) }
-                activeSingleFixListener = null
+        activeSingleFixHandle = GpsEnforcementHelper.requestHighAccuracySingleFix(
+            context = this,
+            timeoutMs = 12_000L,
+            onFix = { location ->
+                activeSingleFixHandle = null
+                if (isDestroyed || isFinishing) return@requestHighAccuracySingleFix
                 latestUserLocation = location
-                if (!isDestroyed && !isFinishing) {
-                    moveCameraTo(location.latitude, location.longitude, 16.0, animate = true)
+                val distMoved = if (useCachedImmediately && best != null) {
+                    NavigationAssistCalculator.computeDistanceAndBearing(
+                        best.latitude, best.longitude, location.latitude, location.longitude
+                    ).first
+                } else {
+                    Float.MAX_VALUE
                 }
-            }
-
-            override fun onProviderEnabled(provider: String) {}
-            override fun onProviderDisabled(provider: String) {}
-            @Deprecated("Deprecated in Java")
-            override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
-        }
-        activeSingleFixListener = singleFixListener
-        val timeoutRunnable = Runnable {
-            if (activeSingleFixListener === singleFixListener) {
-                runCatching { lm.removeUpdates(singleFixListener) }
-                activeSingleFixListener = null
-                if (!isDestroyed && !isFinishing && !silentIfUnavailable) {
+                if (!useCachedImmediately || distMoved >= 12f) {
+                    moveCameraTo(location.latitude, location.longitude, 16.0, animate = true)
+                } else {
+                    renderPickerNavAssist()
+                }
+            },
+            onTimeout = {
+                activeSingleFixHandle = null
+                if (!useCachedImmediately && best != null && !isDestroyed && !isFinishing) {
+                    latestUserLocation = best
+                    moveCameraTo(best.latitude, best.longitude, 16.0, animate = true)
+                } else if (!useCachedImmediately && !silentIfUnavailable && !isDestroyed && !isFinishing) {
                     Toast.makeText(this, R.string.map_location_unavailable, Toast.LENGTH_SHORT).show()
                 }
             }
-        }
-        singleFixTimeoutRunnable = timeoutRunnable
-        uiHandler.postDelayed(timeoutRunnable, 12_000L)
-
-        enabledProviders.forEach { providerName ->
-            runCatching {
-                lm.requestLocationUpdates(
-                    providerName,
-                    0L,
-                    0f,
-                    singleFixListener,
-                    Looper.getMainLooper()
-                )
-            }
-        }
+        )
     }
 
     private fun hasLocationPermission(): Boolean {
@@ -1694,12 +1683,7 @@ class MapPickerActivity : AppCompatActivity() {
     override fun onDestroy() {
         isResumedForNavAssist = false
         stopNavAssistLocationUpdates()
-        singleFixTimeoutRunnable?.let { uiHandler.removeCallbacks(it) }
-        singleFixTimeoutRunnable = null
-        activeSingleFixListener?.let { listener ->
-            runCatching { locationManager?.removeUpdates(listener) }
-        }
-        activeSingleFixListener = null
+        cancelPendingPickerSingleFix()
         MapStyleHelper.disableLocationComponentSafely(this, mapLibreMap)
         binding.layoutCrosshairContainer.animate().cancel()
         binding.viewPinShadow.animate().cancel()
@@ -1722,6 +1706,7 @@ class MapPickerActivity : AppCompatActivity() {
         stopNavAssistLocationUpdates()
         val listener = object : LocationListener {
             override fun onLocationChanged(location: Location) {
+                if (!GpsEnforcementHelper.isBetterLocation(location, latestUserLocation)) return
                 latestUserLocation = location
                 if (!isDestroyed && !isFinishing) {
                     renderPickerNavAssist()
@@ -1736,18 +1721,16 @@ class MapPickerActivity : AppCompatActivity() {
 
         val lm = locationManager ?: return
         var registeredAny = false
-        listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER).forEach { provider ->
+        GpsEnforcementHelper.supportedProviders(lm, includePassive = false).forEach { provider ->
             runCatching {
-                if (lm.isProviderEnabled(provider)) {
-                    lm.requestLocationUpdates(
-                        provider,
-                        desiredIntervalMs,
-                        10f,
-                        listener,
-                        Looper.getMainLooper()
-                    )
-                    registeredAny = true
-                }
+                lm.requestLocationUpdates(
+                    provider,
+                    desiredIntervalMs,
+                    5f,
+                    listener,
+                    Looper.getMainLooper()
+                )
+                registeredAny = true
             }
         }
         if (registeredAny) {

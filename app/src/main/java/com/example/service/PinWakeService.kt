@@ -459,6 +459,9 @@ class PinWakeService : Service() {
     }
 
     private fun handleLocationUpdate(location: Location) {
+        if (!GpsEnforcementHelper.isBetterLocation(location, lastKnownLocation)) {
+            return
+        }
         lastKnownLocation = location
         cancelSmartWakeTimeout()
         val active = currentActiveAlarms
@@ -753,47 +756,25 @@ class PinWakeService : Service() {
 
     @SuppressLint("MissingPermission")
     private fun registerLocationProviders(intervalMs: Long, minDistanceMeters: Float) {
-        // Hardware GPS provider works 100% offline with zero internet connectivity
-        try {
-            if (locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
+        // Hardware GPS + FUSED providers work at maximum precision; network acts as filtered fallback
+        val providers = GpsEnforcementHelper.supportedProviders(locationManager, includePassive = false)
+        for (provider in providers) {
+            val effectiveInterval = if (provider == LocationManager.NETWORK_PROVIDER) {
+                intervalMs.coerceAtLeast(10_000L)
+            } else {
+                intervalMs
+            }
+            try {
                 locationManager.requestLocationUpdates(
-                    LocationManager.GPS_PROVIDER,
-                    intervalMs,
+                    provider,
+                    effectiveInterval,
                     minDistanceMeters,
                     locationListener,
                     Looper.getMainLooper()
                 )
+            } catch (_: SecurityException) {
+            } catch (_: IllegalArgumentException) {
             }
-        } catch (_: SecurityException) {
-        } catch (_: IllegalArgumentException) {
-        }
-
-        try {
-            if (locationManager.isProviderEnabled(LocationManager.PASSIVE_PROVIDER)) {
-                locationManager.requestLocationUpdates(
-                    LocationManager.PASSIVE_PROVIDER,
-                    intervalMs,
-                    minDistanceMeters,
-                    locationListener,
-                    Looper.getMainLooper()
-                )
-            }
-        } catch (_: SecurityException) {
-        } catch (_: IllegalArgumentException) {
-        }
-
-        try {
-            if (locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)) {
-                locationManager.requestLocationUpdates(
-                    LocationManager.NETWORK_PROVIDER,
-                    intervalMs.coerceAtLeast(10_000L),
-                    minDistanceMeters,
-                    locationListener,
-                    Looper.getMainLooper()
-                )
-            }
-        } catch (_: SecurityException) {
-        } catch (_: IllegalArgumentException) {
         }
     }
 

@@ -1231,13 +1231,6 @@
                         app:tint="@color/text_secondary" />
                 </LinearLayout>
 
-                <!-- Collapsible Sheet Body (GPS Warning Alert Banner when GPS is Off) -->
-                <LinearLayout
-                    android:id="@+id/sheetBodyContainer"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical" />
-
                 <!-- Full-Width Uber Primary Black/White CTA Button -->
                 <LinearLayout
                     android:id="@+id/btnPrimaryAmberCta"
@@ -1486,6 +1479,95 @@
             android:paddingVertical="10dp"
             android:visibility="gone"
             tools:visibility="visible">
+
+            <!-- Destination Header + Navigate CTA + Close Button -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:id="@+id/ivRoutePreviewLead"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_pin_wake"
+                    app:tint="@color/uber_blue" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_marginEnd="8dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvRoutePreviewTitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textColor="@color/text_primary"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        tools:text="Home" />
+
+                    <TextView
+                        android:id="@+id/tvRoutePreviewSubtitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="11sp"
+                        tools:text="2.4 km · 6 min" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/btnRoutePreviewNavigate"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:background="@drawable/bg_luxury_glass_pill_active"
+                    android:clickable="true"
+                    android:contentDescription="@string/cd_launch_navigation"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:minWidth="48dp"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="14dp">
+
+                    <ImageView
+                        android:layout_width="15dp"
+                        android:layout_height="15dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_navigation"
+                        app:tint="@color/uber_cta_ink" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:text="@string/nav_assist_navigate"
+                        android:textColor="@color/uber_cta_ink"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <ImageButton
+                    android:id="@+id/btnRoutePreviewClose"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/bg_luxury_glass_pill"
+                    android:contentDescription="@string/cd_clear_quick_nav"
+                    android:padding="13dp"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_close"
+                    app:tint="@color/text_secondary" />
+            </LinearLayout>
 
             <HorizontalScrollView
                 android:layout_width="match_parent"

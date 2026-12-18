@@ -127,16 +127,17 @@ class MainActivity : AppCompatActivity() {
     private var sysTopInset: Int = 0
     private var sysBottomInset: Int = 0
     private var computedHalfSlideOffset: Float = 0.65f
-    private var currentSlideOffset: Float = 1f
-    private var lastSheetState: Int = BottomSheetBehavior.STATE_HALF_EXPANDED
-    private var activeSingleFixListener: LocationListener? = null
-    private var singleFixTimeoutRunnable: Runnable? = null
+    private var currentSlideOffset: Float = 0f
+    private var lastSheetState: Int = BottomSheetBehavior.STATE_COLLAPSED
+    private var activeSingleFixHandle: GpsEnforcementHelper.SingleFixHandle? = null
     private var onDemandNavLocationListener: LocationListener? = null
     private var onDemandNavIntervalMs: Long = -1L
     private var onDemandUserLocation: Location? = null
     private var isResumedForNavAssist: Boolean = false
+    private var hasAppliedInitialHeroCamera: Boolean = false
     private var isHeroRadarActive: Boolean = false
     private var selectedQuickNavCategory: FavoriteCategory? = null
+    private var selectedMapNavTarget: GeoAlarmEntity? = null
     private var selectedRecentTripTarget: TripHistoryEntity? = null
     private var pendingCenterOnLocation: Boolean = false
     private var pendingNavigationLaunch: (() -> Unit)? = null
@@ -271,8 +272,20 @@ class MainActivity : AppCompatActivity() {
 
     private val restoreSheetBackCallback = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
-            sheetBehavior.state = BottomSheetBehavior.STATE_EXPANDED
+            if (sheetBehavior.state != BottomSheetBehavior.STATE_COLLAPSED) {
+                enterFullMapMode()
+            } else {
+                clearMapNavPreview()
+            }
         }
+    }
+
+    private fun syncBackCallbackEnabled() {
+        restoreSheetBackCallback.isEnabled =
+            sheetBehavior.state != BottomSheetBehavior.STATE_COLLAPSED ||
+                selectedMapNavTarget != null ||
+                selectedQuickNavCategory != null ||
+                selectedRecentTripTarget != null
     }
 
     private val safeLocationEngine by lazy { SafeMapLocationEngine(this) }
@@ -294,8 +307,10 @@ class MainActivity : AppCompatActivity() {
             }
             if (pendingCenterOnLocation) {
                 pendingCenterOnLocation = false
+                isManualHeroCameraFocus = true
+                hasAppliedInitialHeroCamera = true
                 centerHeroOnCurrentLocation()
-            } else {
+            } else if (!hasUserPannedHeroMap && !isManualHeroCameraFocus && !hasAppliedInitialHeroCamera) {
                 lastHeroCameraKey = null
                 updateHeroMapViewport(viewModel.uiState.value)
             }
@@ -361,19 +376,25 @@ class MainActivity : AppCompatActivity() {
         maybeHandlePromptEnableGpsIntent(intent)
     }
 
-    private fun setupBottomSheet(initialExpanded: Boolean) {
+    private fun setupBottomSheet(initialCollapsed: Boolean) {
         sheetBehavior = BottomSheetBehavior.from(binding.scrollDashboard).apply {
             isFitToContents = true
             isHideable = false
             skipCollapsed = false
             isDraggable = true
-            if (initialExpanded) {
-                state = BottomSheetBehavior.STATE_EXPANDED
-                lastSheetState = BottomSheetBehavior.STATE_EXPANDED
+            if (initialCollapsed) {
+                state = BottomSheetBehavior.STATE_COLLAPSED
+                lastSheetState = BottomSheetBehavior.STATE_COLLAPSED
             } else {
                 lastSheetState = state
             }
         }
+        syncBackCallbackEnabled()
+        syncModeForSheetState(
+            state = sheetBehavior.state,
+            animateCamera = false
+        )
+        updateChromeForSlideOffset(resolveStableSlideOffset())
 
         sheetBehavior.addBottomSheetCallback(object : BottomSheetBehavior.BottomSheetCallback() {
             override fun onStateChanged(bottomSheet: View, newState: Int) {
@@ -390,7 +411,7 @@ class MainActivity : AppCompatActivity() {
                 }
                 val previous = lastSheetState
                 lastSheetState = newState
-                restoreSheetBackCallback.isEnabled = newState == BottomSheetBehavior.STATE_COLLAPSED
+                syncBackCallbackEnabled()
                 syncModeForSheetState(
                     state = newState,
                     animateCamera = previous != newState
@@ -476,7 +497,11 @@ class MainActivity : AppCompatActivity() {
             activeTab = BottomNavTab.HOME,
             onPinNewClick = { openMapPicker() },
             onHomeReclicked = {
-                sheetBehavior.state = BottomSheetBehavior.STATE_EXPANDED
+                if (sheetBehavior.state == BottomSheetBehavior.STATE_COLLAPSED) {
+                    sheetBehavior.state = BottomSheetBehavior.STATE_EXPANDED
+                } else {
+                    enterFullMapMode()
+                }
             }
         )
     }
@@ -515,12 +540,7 @@ class MainActivity : AppCompatActivity() {
         stopTelemetryDotPulse()
         installUpdateDialog?.dismiss()
         installUpdateDialog = null
-        singleFixTimeoutRunnable?.let { mapHoldHandler.removeCallbacks(it) }
-        singleFixTimeoutRunnable = null
-        activeSingleFixListener?.let { listener ->
-            runCatching { getSystemService(LocationManager::class.java)?.removeUpdates(listener) }
-        }
-        activeSingleFixListener = null
+        cancelPendingHeroSingleFix()
         MapStyleHelper.disableLocationComponentSafely(this, heroMap)
         if (providersReceiverRegistered) {
             runCatching { unregisterReceiver(providersChangedReceiver) }
@@ -622,13 +642,6 @@ class MainActivity : AppCompatActivity() {
     private fun updateChromeForSlideOffset(slideOffset: Float) {
         val collapseFactor = slideOffset.coerceIn(0f, 1f)
         val density = resources.displayMetrics.density
-
-        val bodyAlpha = ((collapseFactor - 0.12f) / 0.48f).coerceIn(0f, 1f)
-        binding.sheetBodyContainer.alpha = bodyAlpha
-        val bodyVis = if (bodyAlpha <= 0.01f) View.INVISIBLE else View.VISIBLE
-        if (binding.sheetBodyContainer.visibility != bodyVis) {
-            binding.sheetBodyContainer.visibility = bodyVis
-        }
 
         val heroAlpha = ((collapseFactor - 0.24f) / 0.46f).coerceIn(0f, 1f)
         binding.heroVioletHeader.alpha = heroAlpha
@@ -775,7 +788,7 @@ class MainActivity : AppCompatActivity() {
             setHeroMapGesturesEnabled(false)
         }
 
-        if (animateCamera) {
+        if (animateCamera && !hasUserPannedHeroMap && !isManualHeroCameraFocus && !hasAppliedInitialHeroCamera) {
             lastHeroCameraKey = null
             updateHeroMapViewport(viewModel.uiState.value, animate = true)
         }
@@ -821,7 +834,10 @@ class MainActivity : AppCompatActivity() {
                 if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE &&
                     sheetBehavior.state == BottomSheetBehavior.STATE_COLLAPSED
                 ) {
+                    cancelPendingHeroSingleFix()
                     hasUserPannedHeroMap = true
+                    isManualHeroCameraFocus = true
+                    hasAppliedInitialHeroCamera = true
                     isHeroGestureDragging = true
                     binding.stackQuickFavMapButtons.animate().alpha(0.25f).setDuration(120L).start()
                     renderFullMapActionPillsVisibility()
@@ -857,7 +873,9 @@ class MainActivity : AppCompatActivity() {
                             isLiveSpeed = false
                         )
                         val distStr = DistanceFormatter.formatCompactDistance(this, chosen.totalDistanceMeters.toFloat())
-                        binding.tvWhereToSubtitle.text = getString(R.string.distance_eta_separator, distStr, etaStr)
+                        val distEta = getString(R.string.distance_eta_separator, distStr, etaStr)
+                        binding.tvWhereToSubtitle.text = distEta
+                        binding.tvRoutePreviewSubtitle.text = distEta
                         renderPreviewRoutesOnHeroMap(null, null, targetAlarm, fitBounds = true)
                     }
                     return@addOnMapClickListener true
@@ -897,7 +915,12 @@ class MainActivity : AppCompatActivity() {
                 )
                 val clickedId = features.firstOrNull()?.getNumberProperty("alarmId")?.toLong()
                 if (clickedId != null && clickedId > 0L) {
-                    openMapPicker(alarmId = clickedId)
+                    val clickedAlarm = viewModel.uiState.value.alarms.firstOrNull { it.id == clickedId }
+                    if (clickedAlarm != null) {
+                        openMapMarkerNavigateAndRoutes(clickedAlarm)
+                    } else {
+                        openMapPicker(alarmId = clickedId)
+                    }
                     return@addOnMapClickListener true
                 }
                 if (SystemClock.elapsedRealtime() - lastLollipopHoldAtMs < 650L) {
@@ -1043,7 +1066,10 @@ class MainActivity : AppCompatActivity() {
         }
 
         val isFullMap = sheetBehavior.state == BottomSheetBehavior.STATE_COLLAPSED
-        if (isFullMap && (hasUserPannedHeroMap || isManualHeroCameraFocus) && !forceRefresh) {
+        if (hasUserPannedHeroMap || isManualHeroCameraFocus) {
+            return
+        }
+        if (hasAppliedInitialHeroCamera && focusedPlaceLockId == null) {
             return
         }
         val lockedPlace = if (isFullMap && focusedPlaceLockId != null) {
@@ -1060,6 +1086,7 @@ class MainActivity : AppCompatActivity() {
             val camKey = "alarm:$modeTag:${targetAlarm.id}:${targetAlarm.latitude}:${targetAlarm.longitude}"
             if (forceRefresh || camKey != lastHeroCameraKey) {
                 lastHeroCameraKey = camKey
+                hasAppliedInitialHeroCamera = true
                 moveHeroCameraWithSheetPadding(
                     map = map,
                     lat = targetAlarm.latitude,
@@ -1078,11 +1105,12 @@ class MainActivity : AppCompatActivity() {
                 val camKey = "loc:$modeTag:${best.latitude}:${best.longitude}"
                 if (forceRefresh || camKey != lastHeroCameraKey) {
                     lastHeroCameraKey = camKey
+                    hasAppliedInitialHeroCamera = true
                     moveHeroCameraWithSheetPadding(
                         map = map,
                         lat = best.latitude,
                         lon = best.longitude,
-                        zoom = 14.8,
+                        zoom = 15.2,
                         animate = animate
                     )
                 }
@@ -1092,6 +1120,7 @@ class MainActivity : AppCompatActivity() {
 
         if (forceRefresh || lastHeroCameraKey == null) {
             lastHeroCameraKey = "default"
+            hasAppliedInitialHeroCamera = true
             val (fallbackLat, fallbackLon) = GpsEnforcementHelper.resolveFallbackStartCoordinates(this)
             moveHeroCameraWithSheetPadding(
                 map = map,
@@ -1184,9 +1213,9 @@ class MainActivity : AppCompatActivity() {
         }
         binding.btnHeroRecenterMap.setOnClickListener {
             hasUserPannedHeroMap = false
-            isManualHeroCameraFocus = false
+            isManualHeroCameraFocus = true
+            hasAppliedInitialHeroCamera = true
             focusedPlaceLockId = null
-            lastHeroCameraKey = null
             renderFullMapActionPillsVisibility()
             if (hasFineOrCoarseLocation()) {
                 if (!GpsEnforcementHelper.isGpsProviderEnabled(this)) {
@@ -1226,6 +1255,8 @@ class MainActivity : AppCompatActivity() {
             binding.pillBrandHeader,
             binding.btnWhereToNavigate,
             binding.btnClearQuickNav,
+            binding.btnRoutePreviewNavigate,
+            binding.btnRoutePreviewClose,
             binding.btnPreviewCar,
             binding.btnPreviewBike,
             binding.btnPreviewWalk,
@@ -1235,14 +1266,11 @@ class MainActivity : AppCompatActivity() {
         ).forEach { TransitionHelper.attachLuxuryPressFeedback(it) }
 
         binding.btnClearQuickNav.setOnClickListener {
-            selectedQuickNavCategory = null
-            selectedRecentTripTarget = null
-            focusedPlaceLockId = null
-            isManualHeroCameraFocus = false
-            clearRoutePreviewSelectionState()
-            val currentState = viewModel.uiState.value
-            renderFullMapQuickDockStates(currentState)
-            renderNavigationAssist(currentState)
+            clearMapNavPreview()
+        }
+
+        binding.btnRoutePreviewClose.setOnClickListener {
+            clearMapNavPreview()
         }
 
         binding.layoutSheetHandle.setOnClickListener {
@@ -1259,10 +1287,13 @@ class MainActivity : AppCompatActivity() {
 
         binding.btnMyLocationFullMap.setOnClickListener {
             selectedQuickNavCategory = null
+            selectedMapNavTarget = null
             selectedRecentTripTarget = null
             focusedPlaceLockId = null
             hasUserPannedHeroMap = false
             isManualHeroCameraFocus = true
+            hasAppliedInitialHeroCamera = true
+            clearRoutePreviewSelectionState()
             renderFullMapActionPillsVisibility()
             val currentState = viewModel.uiState.value
             renderFullMapQuickDockStates(currentState)
@@ -1349,19 +1380,29 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun cancelPendingHeroSingleFix() {
+        activeSingleFixHandle?.cancel()
+        activeSingleFixHandle = null
+    }
+
     @SuppressLint("MissingPermission")
     private fun centerHeroOnCurrentLocation(silentIfUnavailable: Boolean = false) {
         if (!hasFineOrCoarseLocation()) return
         val map = heroMap ?: return
         val lm = getSystemService(LocationManager::class.java) ?: return
 
+        cancelPendingHeroSingleFix()
         map.style?.let { style ->
             if (style.isFullyLoaded) enableHeroLocationPuck(style)
         }
 
         val best = GpsEnforcementHelper.getBestLocation(this)
+        val bestAcc = if (best != null && best.hasAccuracy() && best.accuracy > 0f) best.accuracy else 999f
+        val bestAgeMs = if (best != null) GpsEnforcementHelper.locationAgeMs(best) else Long.MAX_VALUE
+        val useCachedImmediately = best != null && bestAgeMs <= 90_000L && bestAcc <= 100f
 
-        if (best != null) {
+        if (useCachedImmediately && best != null) {
+            onDemandUserLocation = best
             runCatching {
                 map.locationComponent.takeIf { it.isLocationComponentActivated }?.forceLocationUpdate(best)
             }
@@ -1373,50 +1414,43 @@ class MainActivity : AppCompatActivity() {
                 zoom = 16.0,
                 animate = true
             )
-            return
-        }
-
-        val enabledProviders = buildList {
-            if (runCatching { lm.isProviderEnabled(LocationManager.GPS_PROVIDER) }.getOrDefault(false)) {
-                add(LocationManager.GPS_PROVIDER)
-            }
-            if (runCatching { lm.isProviderEnabled(LocationManager.PASSIVE_PROVIDER) }.getOrDefault(false)) {
-                add(LocationManager.PASSIVE_PROVIDER)
-            }
-            if (runCatching { lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER) }.getOrDefault(false)) {
-                add(LocationManager.NETWORK_PROVIDER)
+            if (GpsEnforcementHelper.isFreshHighPrecision(best, maxAgeMs = 15_000L, maxAccuracyMeters = 25f)) {
+                return
             }
         }
 
-        if (enabledProviders.isEmpty()) {
-            if (!silentIfUnavailable) {
+        val providers = GpsEnforcementHelper.supportedProviders(lm, includePassive = false)
+        if (providers.isEmpty()) {
+            if (!useCachedImmediately && !silentIfUnavailable) {
                 pendingCenterOnLocation = true
                 showGpsEnablePromptIfNeeded(mandatory = false)
             }
             return
         }
 
-        if (!silentIfUnavailable && GpsEnforcementHelper.isOffline(this)) {
+        if (!useCachedImmediately && !silentIfUnavailable && GpsEnforcementHelper.isOffline(this)) {
             Toast.makeText(this, R.string.offline_gps_waiting_satellite, Toast.LENGTH_SHORT).show()
         }
 
-        singleFixTimeoutRunnable?.let { mapHoldHandler.removeCallbacks(it) }
-        singleFixTimeoutRunnable = null
-        activeSingleFixListener?.let { old ->
-            runCatching { lm.removeUpdates(old) }
-        }
-
-        val listener = object : LocationListener {
-            override fun onLocationChanged(location: Location) {
-                singleFixTimeoutRunnable?.let { mapHoldHandler.removeCallbacks(it) }
-                singleFixTimeoutRunnable = null
-                runCatching { lm.removeUpdates(this) }
-                activeSingleFixListener = null
-                if (!isDestroyed && !isFinishing) {
-                    runCatching {
-                        map.locationComponent.takeIf { it.isLocationComponentActivated }
-                            ?.forceLocationUpdate(location)
-                    }
+        activeSingleFixHandle = GpsEnforcementHelper.requestHighAccuracySingleFix(
+            context = this,
+            timeoutMs = 12_000L,
+            onFix = { location ->
+                activeSingleFixHandle = null
+                if (isDestroyed || isFinishing) return@requestHighAccuracySingleFix
+                onDemandUserLocation = location
+                runCatching {
+                    map.locationComponent.takeIf { it.isLocationComponentActivated }
+                        ?.forceLocationUpdate(location)
+                }
+                val distMoved = if (useCachedImmediately && best != null) {
+                    NavigationAssistCalculator.computeDistanceAndBearing(
+                        best.latitude, best.longitude, location.latitude, location.longitude
+                    ).first
+                } else {
+                    Float.MAX_VALUE
+                }
+                if (!useCachedImmediately || distMoved >= 12f) {
                     lastHeroCameraKey = "myloc:${location.latitude}:${location.longitude}"
                     moveHeroCameraWithSheetPadding(
                         map = map,
@@ -1426,33 +1460,27 @@ class MainActivity : AppCompatActivity() {
                         animate = true
                     )
                 }
-            }
-
-            override fun onProviderEnabled(provider: String) {}
-            override fun onProviderDisabled(provider: String) {}
-            @Deprecated("Deprecated in Java")
-            override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
-        }
-        activeSingleFixListener = listener
-
-        val timeoutRunnable = Runnable {
-            if (activeSingleFixListener === listener) {
-                runCatching { lm.removeUpdates(listener) }
-                activeSingleFixListener = null
-                singleFixTimeoutRunnable = null
-                if (!silentIfUnavailable && !isDestroyed && !isFinishing) {
+            },
+            onTimeout = {
+                activeSingleFixHandle = null
+                if (!useCachedImmediately && best != null && !isDestroyed && !isFinishing) {
+                    onDemandUserLocation = best
+                    runCatching {
+                        map.locationComponent.takeIf { it.isLocationComponentActivated }?.forceLocationUpdate(best)
+                    }
+                    lastHeroCameraKey = "myloc:${best.latitude}:${best.longitude}"
+                    moveHeroCameraWithSheetPadding(
+                        map = map,
+                        lat = best.latitude,
+                        lon = best.longitude,
+                        zoom = 16.0,
+                        animate = true
+                    )
+                } else if (!useCachedImmediately && !silentIfUnavailable && !isDestroyed && !isFinishing) {
                     Toast.makeText(this, R.string.offline_gps_waiting_satellite, Toast.LENGTH_SHORT).show()
                 }
             }
-        }
-        singleFixTimeoutRunnable = timeoutRunnable
-        mapHoldHandler.postDelayed(timeoutRunnable, 12_000L)
-
-        enabledProviders.forEach { providerName ->
-            runCatching {
-                lm.requestLocationUpdates(providerName, 0L, 0f, listener, Looper.getMainLooper())
-            }
-        }
+        )
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -1783,12 +1811,14 @@ class MainActivity : AppCompatActivity() {
             binding.tvPinNewCta.setText(R.string.carousel_cta_view)
             binding.cardPinNewAlarm.contentDescription = latestTrip.alarmTitle
             binding.cardPinNewAlarm.setOnClickListener {
+                cancelPendingHeroSingleFix()
                 clearRoutePreviewSelectionState()
                 selectedQuickNavCategory = null
                 selectedRecentTripTarget = latestTrip
                 focusedPlaceLockId = null
                 hasUserPannedHeroMap = false
                 isManualHeroCameraFocus = true
+                hasAppliedInitialHeroCamera = true
                 enterFullMapMode()
                 heroMap?.let { map ->
                     lastHeroCameraKey = "recent:${latestTrip.id}:${latestTrip.latitude}:${latestTrip.longitude}"
@@ -1842,7 +1872,7 @@ class MainActivity : AppCompatActivity() {
         favorite: GeoAlarmEntity?,
         category: FavoriteCategory
     ) {
-        val isHighlighted = selectedQuickNavCategory == category
+        val isHighlighted = favorite != null && (focusedPlaceLockId == favorite.id || selectedQuickNavCategory == category)
         card.setBackgroundResource(
             if (isHighlighted) R.drawable.bg_card_white_amber_selected else R.drawable.bg_card_white_option
         )
@@ -1869,12 +1899,15 @@ class MainActivity : AppCompatActivity() {
             ctaView.setText(R.string.carousel_cta_view)
             ctaView.setTextColor(subInkColor)
             card.setOnClickListener {
+                cancelPendingHeroSingleFix()
                 clearRoutePreviewSelectionState()
                 selectedRecentTripTarget = null
-                selectedQuickNavCategory = category
+                selectedQuickNavCategory = null
+                selectedMapNavTarget = null
                 focusedPlaceLockId = favorite.id
                 hasUserPannedHeroMap = false
                 isManualHeroCameraFocus = false
+                hasAppliedInitialHeroCamera = true
                 lastHeroCameraKey = "alarm:full:${favorite.id}:${favorite.latitude}:${favorite.longitude}"
                 enterFullMapMode()
                 heroMap?.let { map ->
@@ -1915,6 +1948,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun resolveQuickNavTarget(state: DashboardUiState): GeoAlarmEntity? {
+        selectedMapNavTarget?.let { mapTarget ->
+            return state.alarms.firstOrNull { it.id == mapTarget.id } ?: mapTarget
+        }
         val catTarget = when (selectedQuickNavCategory) {
             FavoriteCategory.HOME -> state.homeFavorite
             FavoriteCategory.WORK -> state.workFavorite
@@ -1933,6 +1969,44 @@ class MainActivity : AppCompatActivity() {
             isActive = false,
             favoriteCategory = FavoriteCategory.NONE
         )
+    }
+
+    private fun openMapMarkerNavigateAndRoutes(target: GeoAlarmEntity) {
+        cancelPendingHeroSingleFix()
+        clearRoutePreviewSelectionState()
+        selectedQuickNavCategory = null
+        selectedRecentTripTarget = null
+        selectedMapNavTarget = target
+        focusedPlaceLockId = target.id
+        hasUserPannedHeroMap = false
+        isManualHeroCameraFocus = false
+        hasAppliedInitialHeroCamera = true
+        lastHeroCameraKey = "alarm:full:${target.id}:${target.latitude}:${target.longitude}"
+        heroMap?.let { map ->
+            moveHeroCameraWithSheetPadding(
+                map = map,
+                lat = target.latitude,
+                lon = target.longitude,
+                zoom = 16.0,
+                animate = true
+            )
+        }
+        val currentState = viewModel.uiState.value
+        renderFullMapQuickDockStates(currentState)
+        renderNavigationAssist(currentState)
+    }
+
+    private fun clearMapNavPreview() {
+        selectedQuickNavCategory = null
+        selectedMapNavTarget = null
+        selectedRecentTripTarget = null
+        focusedPlaceLockId = null
+        isManualHeroCameraFocus = true
+        hasAppliedInitialHeroCamera = true
+        clearRoutePreviewSelectionState()
+        val currentState = viewModel.uiState.value
+        renderFullMapQuickDockStates(currentState)
+        renderNavigationAssist(currentState)
     }
 
     private fun renderFullMapQuickButton(
@@ -1972,32 +2046,27 @@ class MainActivity : AppCompatActivity() {
                 dotView.alpha = 0.9f
             }
 
-            // First tap selects favorite and focuses map; second tap hides preview
+            // Focus the map camera on the saved place for viewing only
             button.setOnClickListener {
-                if (selectedQuickNavCategory == category) {
-                    selectedQuickNavCategory = null
-                    selectedRecentTripTarget = null
-                    focusedPlaceLockId = null
-                    lastHeroCameraKey = null
-                    clearRoutePreviewSelectionState()
-                } else {
-                    clearRoutePreviewSelectionState()
-                    selectedRecentTripTarget = null
-                    selectedQuickNavCategory = category
-                    focusedPlaceLockId = favorite.id
-                    hasUserPannedHeroMap = false
-                    isManualHeroCameraFocus = false
-                    lastHeroCameraKey =
-                        "alarm:full:${favorite.id}:${favorite.latitude}:${favorite.longitude}"
-                    heroMap?.let { map ->
-                        moveHeroCameraWithSheetPadding(
-                            map = map,
-                            lat = favorite.latitude,
-                            lon = favorite.longitude,
-                            zoom = 16.0,
-                            animate = true
-                        )
-                    }
+                cancelPendingHeroSingleFix()
+                clearRoutePreviewSelectionState()
+                selectedRecentTripTarget = null
+                selectedQuickNavCategory = null
+                selectedMapNavTarget = null
+                focusedPlaceLockId = favorite.id
+                hasUserPannedHeroMap = false
+                isManualHeroCameraFocus = false
+                hasAppliedInitialHeroCamera = true
+                lastHeroCameraKey =
+                    "alarm:full:${favorite.id}:${favorite.latitude}:${favorite.longitude}"
+                heroMap?.let { map ->
+                    moveHeroCameraWithSheetPadding(
+                        map = map,
+                        lat = favorite.latitude,
+                        lon = favorite.longitude,
+                        zoom = 16.0,
+                        animate = true
+                    )
                 }
                 val currentState = viewModel.uiState.value
                 renderFullMapQuickDockStates(currentState)
@@ -2054,6 +2123,7 @@ class MainActivity : AppCompatActivity() {
                 else -> 1f
             }
             updateChromeForSlideOffset(currentSlide)
+            syncBackCallbackEnabled()
             return
         }
 
@@ -2076,6 +2146,13 @@ class MainActivity : AppCompatActivity() {
         binding.ivWhereToLeading.contentDescription = targetAlarm.title
         binding.tvWhereToTitle.text = targetAlarm.title
 
+        binding.ivRoutePreviewLead.setImageResource(leadIconRes)
+        ImageViewCompat.setImageTintList(
+            binding.ivRoutePreviewLead,
+            ColorStateList.valueOf(ContextCompat.getColor(this, leadTintRes))
+        )
+        binding.tvRoutePreviewTitle.text = targetAlarm.title
+
         binding.btnWhereToMic.visibility = View.GONE
         binding.chipWhereToMap.visibility = View.GONE
         binding.layoutWhereToNavActions.visibility = View.VISIBLE
@@ -2085,6 +2162,7 @@ class MainActivity : AppCompatActivity() {
             else -> 1f
         }
         updateChromeForSlideOffset(currentSlide)
+        syncBackCallbackEnabled()
         renderPreviewProfilePills()
         renderPreviewStopoverPill()
 
@@ -2164,6 +2242,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         binding.tvWhereToSubtitle.text = subtitleText
+        binding.tvRoutePreviewSubtitle.text = subtitleText
 
         val waypoints = listOfNotNull(previewWaypoint)
         val launchTargetNav = {
@@ -2174,6 +2253,7 @@ class MainActivity : AppCompatActivity() {
         }
         binding.btnWhereTo.setOnClickListener { launchTargetNav() }
         binding.btnWhereToNavigate.setOnClickListener { launchTargetNav() }
+        binding.btnRoutePreviewNavigate.setOnClickListener { launchTargetNav() }
         binding.ivPrimaryAmberCtaIcon.setImageResource(R.drawable.ic_navigation)
         binding.tvPrimaryAmberCta.setText(R.string.cta_start_navigation)
         binding.btnPrimaryAmberCta.contentDescription = getString(R.string.cta_start_navigation)
@@ -2252,7 +2332,9 @@ class MainActivity : AppCompatActivity() {
                     isLiveSpeed = false
                 )
                 val routeDist = DistanceFormatter.formatCompactDistance(this@MainActivity, activeRoute.totalDistanceMeters.toFloat())
-                binding.tvWhereToSubtitle.text = getString(R.string.distance_eta_separator, routeDist, routeEta)
+                val distEta = getString(R.string.distance_eta_separator, routeDist, routeEta)
+                binding.tvWhereToSubtitle.text = distEta
+                binding.tvRoutePreviewSubtitle.text = distEta
             }
             renderPreviewRoutesOnHeroMap(fromLat, fromLon, targetAlarm, fitBounds = true)
         }
@@ -2336,7 +2418,9 @@ class MainActivity : AppCompatActivity() {
                     renderAlternativeRouteChips()
                     val targetAlarm = resolveQuickNavTarget(viewModel.uiState.value) ?: return@setOnClickListener
                     val distStr = DistanceFormatter.formatCompactDistance(this@MainActivity, route.totalDistanceMeters.toFloat())
-                    binding.tvWhereToSubtitle.text = getString(R.string.distance_eta_separator, distStr, etaStr)
+                    val distEta = getString(R.string.distance_eta_separator, distStr, etaStr)
+                    binding.tvWhereToSubtitle.text = distEta
+                    binding.tvRoutePreviewSubtitle.text = distEta
                     renderPreviewRoutesOnHeroMap(null, null, targetAlarm, fitBounds = true)
                 }
             }
@@ -2478,8 +2562,14 @@ class MainActivity : AppCompatActivity() {
         if (fitBounds && routePoints.size >= 2 && fitKey != lastFittedRouteKey && !hasUserPannedHeroMap) {
             lastFittedRouteKey = fitKey
             val density = resources.displayMetrics.density
-            val topPad = (binding.heroVioletHeader.bottom.takeIf { it > 0 } ?: (210f * density).toInt()) +
-                (34f * density).toInt()
+            val topPad = if (sheetBehavior.state == BottomSheetBehavior.STATE_COLLAPSED) {
+                (binding.topFloatingBar.bottom.takeIf { it > 0 } ?: (sysTopInset + (64f * density).toInt())) +
+                    (binding.scrollHeroPoiFilters.height.takeIf { it > 0 } ?: (52f * density).toInt()) +
+                    (20f * density).toInt()
+            } else {
+                (binding.heroVioletHeader.bottom.takeIf { it > 0 } ?: (210f * density).toInt()) +
+                    (34f * density).toInt()
+            }
             val previewExtra = if (binding.layoutRoutePreviewBar.visibility == View.VISIBLE) {
                 binding.cardRoutePreviewContainer.height.takeIf { it > 0 } ?: (104f * density).toInt()
             } else {
@@ -2583,8 +2673,12 @@ class MainActivity : AppCompatActivity() {
             )
             if (isDestroyed || isFinishing) return@launch
             result.onSuccess { places ->
+                cancelPendingHeroSingleFix()
                 heroPoiMarkers = places
                 hasUserPannedHeroMap = false
+                isManualHeroCameraFocus = true
+                hasAppliedInitialHeroCamera = true
+                focusedPlaceLockId = null
                 renderFullMapActionPillsVisibility()
                 heroMap?.let { map ->
                     map.style?.let { style ->
@@ -2695,6 +2789,7 @@ class MainActivity : AppCompatActivity() {
         val lm = getSystemService(LocationManager::class.java) ?: return
         val listener = object : LocationListener {
             override fun onLocationChanged(location: Location) {
+                if (!GpsEnforcementHelper.isBetterLocation(location, onDemandUserLocation)) return
                 onDemandUserLocation = location
                 if (!isDestroyed && !isFinishing) {
                     renderNavigationAssist(viewModel.uiState.value)
@@ -2707,20 +2802,18 @@ class MainActivity : AppCompatActivity() {
             override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
         }
 
-        val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+        val providers = GpsEnforcementHelper.supportedProviders(lm, includePassive = false)
         var registeredAny = false
         providers.forEach { provider ->
             runCatching {
-                if (lm.isProviderEnabled(provider)) {
-                    lm.requestLocationUpdates(
-                        provider,
-                        desiredIntervalMs,
-                        10f,
-                        listener,
-                        Looper.getMainLooper()
-                    )
-                    registeredAny = true
-                }
+                lm.requestLocationUpdates(
+                    provider,
+                    desiredIntervalMs,
+                    5f,
+                    listener,
+                    Looper.getMainLooper()
+                )
+                registeredAny = true
             }
         }
         if (registeredAny) {

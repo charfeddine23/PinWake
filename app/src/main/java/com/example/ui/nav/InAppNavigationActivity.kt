@@ -844,18 +844,16 @@ class InAppNavigationActivity : AppCompatActivity() {
         }
 
         var registered = false
-        listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER).forEach { provider ->
+        GpsEnforcementHelper.supportedProviders(locationManager, includePassive = false).forEach { provider ->
             runCatching {
-                if (locationManager.isProviderEnabled(provider)) {
-                    locationManager.requestLocationUpdates(
-                        provider,
-                        1_000L,
-                        2f,
-                        listener,
-                        Looper.getMainLooper()
-                    )
-                    registered = true
-                }
+                locationManager.requestLocationUpdates(
+                    provider,
+                    1_000L,
+                    2f,
+                    listener,
+                    Looper.getMainLooper()
+                )
+                registered = true
             }
         }
         if (registered) {
@@ -872,23 +870,8 @@ class InAppNavigationActivity : AppCompatActivity() {
     }
 
     private fun shouldAcceptLocationFix(candidate: Location): Boolean {
-        val prev = lastAcceptedLocation ?: return true
-        if (candidate.hasAccuracy() && candidate.accuracy > 120f &&
-            (!prev.hasAccuracy() || prev.accuracy <= 60f)
-        ) {
-            return false
-        }
-        val prevIsGps = prev.provider == LocationManager.GPS_PROVIDER
-        val candIsNetwork = candidate.provider == LocationManager.NETWORK_PROVIDER
-        if (prevIsGps && candIsNetwork) {
-            val ageMs = candidate.time - prev.time
-            val prevAcc = if (prev.hasAccuracy()) prev.accuracy else 25f
-            val candAcc = if (candidate.hasAccuracy()) candidate.accuracy else 999f
-            if (ageMs < 8_000L && candAcc > prevAcc) {
-                return false
-            }
-        }
-        return true
+        val prev = lastAcceptedLocation ?: return GpsEnforcementHelper.isValidCoordinate(candidate)
+        return GpsEnforcementHelper.isBetterLocation(candidate, prev)
     }
 
     private fun onNewLocation(location: Location) {

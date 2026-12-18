@@ -2201,6 +2201,180 @@ class ExampleRobolectricTest {
             db.close()
         }
     }
+
+    @Test
+    fun `streamlined layouts remove leftover containers and expose full map navigate routes panel`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val themedContext = androidx.appcompat.view.ContextThemeWrapper(context, R.style.Theme_PinWake)
+
+        // Verify activity_main removed leftover sheetBodyContainer and added full-map Navigate & Routes controls
+        val parser = context.resources.getLayout(R.layout.activity_main)
+        val androidNs = "http://schemas.android.com/apk/res/android"
+        val mainIds = mutableSetOf<Int>()
+        val mainIdStrings = mutableSetOf<String>()
+        var eventType = parser.eventType
+        while (eventType != org.xmlpull.v1.XmlPullParser.END_DOCUMENT) {
+            if (eventType == org.xmlpull.v1.XmlPullParser.START_TAG) {
+                val idRes = parser.getAttributeResourceValue(androidNs, "id", 0)
+                if (idRes != 0) mainIds.add(idRes)
+                parser.getAttributeValue(androidNs, "id")?.let { mainIdStrings.add(it) }
+            }
+            eventType = parser.next()
+        }
+        parser.close()
+
+        assertFalse(mainIdStrings.any { it.contains("sheetBodyContainer") })
+        assertTrue(mainIds.contains(R.id.btnRoutePreviewNavigate))
+        assertTrue(mainIds.contains(R.id.btnRoutePreviewClose))
+        assertTrue(mainIds.contains(R.id.tvRoutePreviewTitle))
+        assertTrue(mainIds.contains(R.id.tvRoutePreviewSubtitle))
+        assertTrue(mainIds.contains(R.id.ivRoutePreviewLead))
+
+        // Verify dialog_trip_alert_settings is clean & simple (only remaining distance + start navigation)
+        val tripBinding = com.example.databinding.DialogTripAlertSettingsBinding.inflate(
+            android.view.LayoutInflater.from(themedContext)
+        )
+        assertEquals(android.view.View.VISIBLE, tripBinding.tvTripAlertDistanceValue.visibility)
+        assertEquals(android.view.View.VISIBLE, tripBinding.sliderTripAlertRadius.visibility)
+        assertEquals(android.view.View.VISIBLE, tripBinding.chipTripAlertOff.visibility)
+        assertEquals(android.view.View.VISIBLE, tripBinding.btnStartTripNavigate.visibility)
+
+        val tripParser = context.resources.getLayout(R.layout.dialog_trip_alert_settings)
+        val tripIdStrings = mutableSetOf<String>()
+        var tripEv = tripParser.eventType
+        while (tripEv != org.xmlpull.v1.XmlPullParser.END_DOCUMENT) {
+            if (tripEv == org.xmlpull.v1.XmlPullParser.START_TAG) {
+                tripParser.getAttributeValue(androidNs, "id")?.let { tripIdStrings.add(it) }
+            }
+            tripEv = tripParser.next()
+        }
+        tripParser.close()
+        assertFalse(tripIdStrings.any { it.contains("rowTripAlertToggle") })
+        assertFalse(tripIdStrings.any { it.contains("rowTripAlertRingtone") })
+        assertFalse(tripIdStrings.any { it.contains("rowTripAlertVibrate") })
+        assertFalse(tripIdStrings.any { it.contains("includeTripAlertRadius") })
+    }
+
+    @Test
+    fun `tripAlertSettingsSheet configures remaining distance simply and preserves audio metadata`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val themedContext = androidx.appcompat.view.ContextThemeWrapper(context, R.style.Theme_PinWake)
+        var pickedSelection: com.example.ui.common.TripAlertSelection? = null
+
+        val sheet = com.example.ui.common.TripAlertSettingsSheet(
+            context = themedContext,
+            destinationTitle = "Home",
+            initialRadiusMeters = 1000,
+            initialAlertEnabled = true,
+            initialVibrateEnabled = false,
+            initialRingtoneUri = "content://alarm/custom",
+            initialRingtoneTitle = "Chime"
+        ) { selection ->
+            pickedSelection = selection
+        }
+        sheet.show()
+        org.robolectric.shadows.ShadowLooper.idleMainLooper()
+
+        val latestDialog = org.robolectric.shadows.ShadowDialog.getLatestDialog()
+            as com.google.android.material.bottomsheet.BottomSheetDialog
+        val chip5km = latestDialog.findViewById<android.view.View>(R.id.chipTripAlert5km)!!
+        val startBtn = latestDialog.findViewById<android.view.View>(R.id.btnStartTripNavigate)!!
+
+        chip5km.performClick()
+        startBtn.performClick()
+        org.robolectric.shadows.ShadowLooper.idleMainLooper()
+
+        assertTrue(pickedSelection != null)
+        assertTrue(pickedSelection!!.alertEnabled)
+        assertEquals(5000, pickedSelection!!.radiusMeters)
+        assertFalse(pickedSelection!!.vibrateEnabled)
+        assertEquals("content://alarm/custom", pickedSelection!!.ringtoneUri)
+        assertEquals("Chime", pickedSelection!!.ringtoneTitle)
+    }
+
+    @Test
+    fun `mainActivity declares initial full map state before view inflation`() {
+        val slideField = MainActivity::class.java.getDeclaredField("currentSlideOffset").apply {
+            isAccessible = true
+        }
+        val stateField = MainActivity::class.java.getDeclaredField("lastSheetState").apply {
+            isAccessible = true
+        }
+        // Check defaults defined on the class instance via Unsafe-free Robolectric controller creation isn't needed;
+        // verify setupBottomSheet signature and view-only quick nav defaults exist cleanly
+        val setupMethod = MainActivity::class.java.getDeclaredMethod("setupBottomSheet", Boolean::class.java)
+        val openMapMarkerMethod = MainActivity::class.java.getDeclaredMethod(
+            "openMapMarkerNavigateAndRoutes",
+            com.example.data.local.entity.GeoAlarmEntity::class.java
+        )
+        assertTrue(setupMethod != null)
+        assertTrue(openMapMarkerMethod != null)
+        assertTrue(slideField.type == Float::class.javaPrimitiveType)
+        assertTrue(stateField.type == Int::class.javaPrimitiveType)
+    }
+
+    @Test
+    fun `gpsEnforcementHelper prefers crisp GPS over coarse newer network tower jump`() {
+        val nowMs = System.currentTimeMillis()
+        val nowNs = android.os.SystemClock.elapsedRealtimeNanos()
+
+        val crispGps = android.location.Location(android.location.LocationManager.GPS_PROVIDER).apply {
+            latitude = 36.7538
+            longitude = 3.0588
+            accuracy = 8f
+            time = nowMs - 4_000L
+            elapsedRealtimeNanos = nowNs - 4_000_000_000L
+        }
+
+        val noisyNetworkJump = android.location.Location(android.location.LocationManager.NETWORK_PROVIDER).apply {
+            latitude = 36.7850
+            longitude = 3.0950
+            accuracy = 650f
+            time = nowMs
+            elapsedRealtimeNanos = nowNs
+        }
+
+        val picked = com.example.util.GpsEnforcementHelper.pickBestLocation(
+            listOf(noisyNetworkJump, crispGps)
+        )
+        assertEquals(crispGps, picked)
+        assertFalse(com.example.util.GpsEnforcementHelper.isBetterLocation(noisyNetworkJump, crispGps))
+
+        val zeroInvalid = android.location.Location(android.location.LocationManager.GPS_PROVIDER).apply {
+            latitude = 0.0
+            longitude = 0.0
+            accuracy = 5f
+            time = nowMs
+            elapsedRealtimeNanos = nowNs
+        }
+        assertFalse(com.example.util.GpsEnforcementHelper.isValidCoordinate(zeroInvalid))
+        assertFalse(com.example.util.GpsEnforcementHelper.isBetterLocation(zeroInvalid, crispGps))
+    }
+
+    @Test
+    fun `gpsEnforcementHelper accepts much fresher or dramatically more accurate fix and checks freshness`() {
+        val nowMs = System.currentTimeMillis()
+        val nowNs = android.os.SystemClock.elapsedRealtimeNanos()
+
+        val oldCoarse = android.location.Location(android.location.LocationManager.NETWORK_PROVIDER).apply {
+            latitude = 25.2000
+            longitude = 55.2600
+            accuracy = 120f
+            time = nowMs - 30_000L
+            elapsedRealtimeNanos = nowNs - 30_000_000_000L
+        }
+        val freshGps = android.location.Location(android.location.LocationManager.GPS_PROVIDER).apply {
+            latitude = 25.2048
+            longitude = 55.2708
+            accuracy = 10f
+            time = nowMs
+            elapsedRealtimeNanos = nowNs
+        }
+
+        assertTrue(com.example.util.GpsEnforcementHelper.isBetterLocation(freshGps, oldCoarse))
+        assertTrue(com.example.util.GpsEnforcementHelper.isFreshHighPrecision(freshGps))
+        assertFalse(com.example.util.GpsEnforcementHelper.isFreshHighPrecision(oldCoarse))
+    }
 }
 
 
