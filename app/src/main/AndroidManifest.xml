@@ -54,7 +54,7 @@
             android:exported="true"
             android:launchMode="singleTop"
             android:screenOrientation="unspecified"
-            android:theme="@style/Theme.PinWake"
+            android:theme="@style/Theme.PinWake.Launch"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

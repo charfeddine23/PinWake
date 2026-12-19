@@ -373,7 +373,45 @@ class MainActivity : AppCompatActivity() {
         if (savedInstanceState == null) {
             handleIncomingShareIntent(intent)
             maybeHandlePromptEnableGpsIntent(intent)
+            maybeStartLaunchSplashAnimation()
+        } else {
+            window.setBackgroundDrawableResource(R.color.bg_midnight)
         }
+    }
+
+    private var isLaunchSplashActive = false
+
+    private fun maybeStartLaunchSplashAnimation() {
+        val reduceMotion = LiquidGlassSettings.isReduceAnimationEnabled(this)
+        val systemAnimatorsEnabled = android.animation.ValueAnimator.areAnimatorsEnabled()
+        if (TransitionHelper.isRobolectric() || reduceMotion || !systemAnimatorsEnabled) {
+            binding.splashIntroOverlay.visibility = View.GONE
+            window.setBackgroundDrawableResource(R.color.bg_midnight)
+            return
+        }
+
+        isLaunchSplashActive = true
+        ThemeManager.applySystemBarIcons(
+            this,
+            isLightBackground = false,
+            isLightNavBar = false
+        )
+        binding.splashIntroOverlay.bringToFront()
+        binding.splashIntroOverlay.onFinished = {
+            if (!isDestroyed && !isFinishing) {
+                isLaunchSplashActive = false
+                window.setBackgroundDrawableResource(R.color.bg_midnight)
+                val savedStyle = OpenFreeMapStyles.getSavedStyle(this)
+                val isDayTheme = !ThemeManager.isNightModeActive(this)
+                ThemeManager.applySystemBarIcons(
+                    this,
+                    isLightBackground = !savedStyle.isDark,
+                    isLightNavBar = isDayTheme
+                )
+                checkUnacknowledgedCrashAlert()
+            }
+        }
+        binding.splashIntroOverlay.startAnimation()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -471,11 +509,13 @@ class MainActivity : AppCompatActivity() {
         val savedStyle = OpenFreeMapStyles.getSavedStyle(this)
         val saved3d = OpenFreeMapStyles.is3dBuildingsEnabled(this)
         val isDayTheme = !ThemeManager.isNightModeActive(this)
-        ThemeManager.applySystemBarIcons(
-            this,
-            isLightBackground = !savedStyle.isDark,
-            isLightNavBar = isDayTheme
-        )
+        if (!isLaunchSplashActive) {
+            ThemeManager.applySystemBarIcons(
+                this,
+                isLightBackground = !savedStyle.isDark,
+                isLightNavBar = isDayTheme
+            )
+        }
 
         val map = heroMap
         val currentStyle = map?.style
@@ -496,7 +536,9 @@ class MainActivity : AppCompatActivity() {
         } else {
             updateHeroMapViewport(viewModel.uiState.value)
         }
-        checkUnacknowledgedCrashAlert()
+        if (!isLaunchSplashActive) {
+            checkUnacknowledgedCrashAlert()
+        }
     }
 
     private var diagnosticAlertDialogShowing = false

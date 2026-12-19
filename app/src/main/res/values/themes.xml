@@ -43,6 +43,11 @@
         <item name="android:windowFullscreen">false</item>
     </style>
 
+    <style name="Theme.PinWake.Launch" parent="Theme.PinWake">
+        <item name="android:windowBackground">@color/splash_bg_deep</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
     <style name="TextAppearance.PinWake.Display" parent="TextAppearance.Material3.HeadlineLarge">
         <item name="fontFamily">@font/space_grotesk</item>
         <item name="android:fontFamily">@font/space_grotesk</item>

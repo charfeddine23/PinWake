@@ -1763,4 +1763,12 @@
     <!-- Flush Edge-to-Edge Uber Bottom Navigation Bar -->
     <include layout="@layout/view_bottom_nav_dock" />
 
+    <!-- Cold-Launch Neon Route & Pin Wake Logo Intro Overlay -->
+    <com.example.ui.splash.PinWakeSplashView
+        android:id="@+id/splashIntroOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:elevation="80dp"
+        android:visibility="gone" />
+
 </androidx.coordinatorlayout.widget.CoordinatorLayout>
