@@ -43,6 +43,8 @@ import com.example.util.ThemeManager
 import com.example.util.TransitionHelper
 import com.example.util.liquidglass.LiquidGlassHelper
 import com.example.util.liquidglass.LiquidGlassSettings
+import com.example.ui.diagnostics.ErrorDetectorActivity
+import com.example.util.diagnostics.AppErrorLogger
 import com.example.util.liquidglass.LiquidGlassSpec
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.Dispatchers
@@ -181,6 +183,7 @@ class SettingsActivity : AppCompatActivity() {
         syncMapStyleUi()
         syncEnforcementSwitchesUi()
         syncLiquidGlassUi()
+        refreshDiagnosticsUi()
         syncTrackingServiceIfPossible()
     }
 
@@ -274,7 +277,10 @@ class SettingsActivity : AppCompatActivity() {
             binding.btnSettingsClearHistory,
             binding.btnExportBackupJson,
             binding.btnImportBackupJson,
-            binding.btnToggleGrantedPerms
+            binding.btnToggleGrantedPerms,
+            binding.btnSettingsDiagnostics,
+            binding.btnSettingsOpenDiagnostics,
+            binding.btnSettingsCopyDiagReport
         ).forEach { TransitionHelper.attachLuxuryPressFeedback(it) }
 
         binding.tabSettingsAlerts.setOnClickListener {
@@ -496,6 +502,45 @@ class SettingsActivity : AppCompatActivity() {
         }
         binding.btnImportBackupJson.setOnClickListener {
             importBackupLauncher.launch(arrayOf("application/json", "text/*"))
+        }
+
+        // Built-in Error Detector & Diagnostics
+        val openDiagnostics = {
+            TransitionHelper.startActivitySmooth(this, Intent(this, ErrorDetectorActivity::class.java))
+        }
+        binding.btnSettingsDiagnostics.setOnClickListener { openDiagnostics() }
+        binding.btnSettingsOpenDiagnostics.setOnClickListener { openDiagnostics() }
+        binding.btnSettingsCopyDiagReport.setOnClickListener {
+            lifecycleScope.launch {
+                val report = withContext(Dispatchers.IO) {
+                    AppErrorLogger.formatFullReport(applicationContext)
+                }
+                if (isDestroyed || isFinishing) return@launch
+                val clipboard = getSystemService(android.content.ClipboardManager::class.java)
+                clipboard?.setPrimaryClip(
+                    android.content.ClipData.newPlainText("Pin Wake Error Report", report)
+                )
+                Toast.makeText(this@SettingsActivity, R.string.diag_copied_toast, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun refreshDiagnosticsUi() {
+        lifecycleScope.launch {
+            val count = withContext(Dispatchers.IO) {
+                AppErrorLogger.countActionableErrors(applicationContext)
+            }
+            if (isDestroyed || isFinishing) return@launch
+            if (count > 0) {
+                binding.tvSettingsDiagCount.text = getString(R.string.diag_settings_count_format, count)
+                binding.badgeSettingsDiagCount.text = count.toString()
+                binding.badgeSettingsDiagCount.visibility = View.VISIBLE
+                binding.dotSettingsDiagnosticsAlert.visibility = View.VISIBLE
+            } else {
+                binding.tvSettingsDiagCount.setText(R.string.diag_settings_count_empty)
+                binding.badgeSettingsDiagCount.visibility = View.GONE
+                binding.dotSettingsDiagnosticsAlert.visibility = View.GONE
+            }
         }
     }
 

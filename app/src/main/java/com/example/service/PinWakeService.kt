@@ -45,6 +45,7 @@ import com.example.util.NavigationAssistCalculator
 import com.example.util.PermissionHelper
 import com.example.util.PreAlertPreferences
 import com.example.util.SmartDistancePollingEngine
+import com.example.util.diagnostics.AppErrorLogger
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -153,6 +154,7 @@ class PinWakeService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        AppErrorLogger.recordBreadcrumb("Service", "onStartCommand action=${intent?.action ?: "START"}")
         isExplicitlyStopping = false
         if (intent?.action != ACTION_STOP_TRACKING) {
             explicitStopRequested = false
@@ -347,6 +349,8 @@ class PinWakeService : Service() {
             }
             isForegroundStarted = true
             true
+        }.onFailure { err ->
+            AppErrorLogger.recordNonFatal("PinWakeService", "startForeground failed", err)
         }.getOrDefault(false)
     }
 

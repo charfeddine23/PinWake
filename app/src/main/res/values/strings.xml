@@ -628,4 +628,45 @@
     <string name="settings_reduce_dynamic_blur_subtitle">Use solid translucent tint without real-time RenderEffect blur</string>
     <string name="settings_reduce_animation_title">Reduce Animation</string>
     <string name="settings_reduce_animation_subtitle">Disable spring physics and squash/stretch pill transitions</string>
+
+    <!-- Error Detector & Diagnostics -->
+    <string name="diag_title">Error Detector</string>
+    <string name="diag_section_settings_subtitle">Auto-records crashes, UI freezes (ANR), OS exit traces, and screen events for exact debugging</string>
+    <string name="diag_btn_open">Open Detector</string>
+    <string name="diag_action_copy_full">Copy Full Report</string>
+    <string name="diag_action_copy_short">Copy Report</string>
+    <string name="diag_action_share_full">Share Report</string>
+    <string name="diag_action_refresh">Refresh</string>
+    <string name="diag_action_clear">Clear Logs</string>
+    <string name="diag_cd_copy_entry">Copy entry details</string>
+    <string name="diag_tap_to_expand">Tap for details</string>
+    <string name="diag_tap_to_collapse">Hide details</string>
+    <string name="diag_summary_format">%1$d crashes · %2$d freezes · %3$d errors</string>
+    <string name="diag_settings_count_empty">No errors recorded</string>
+    <string name="diag_settings_count_format">%1$d recorded issues</string>
+    <string name="diag_filter_all">All</string>
+    <string name="diag_filter_crashes">Crashes</string>
+    <string name="diag_filter_freezes">Freezes</string>
+    <string name="diag_filter_errors">Errors</string>
+    <string name="diag_filter_events">Events</string>
+    <string name="diag_sev_crash">CRASH</string>
+    <string name="diag_sev_freeze">FREEZE</string>
+    <string name="diag_sev_exit">OS EXIT</string>
+    <string name="diag_sev_error">ERROR</string>
+    <string name="diag_sev_event">EVENT</string>
+    <string name="diag_empty_title">No issues recorded here</string>
+    <string name="diag_empty_subtitle">Pin Wake continuously monitors crashes, freezes, and OS terminations. If anything happens, details will appear here automatically.</string>
+    <string name="diag_copied_toast">Full diagnostic report copied to clipboard</string>
+    <string name="diag_entry_copied_toast">Entry copied to clipboard</string>
+    <string name="diag_refreshed_toast">Diagnostics refreshed</string>
+    <string name="diag_cleared_toast">Diagnostic logs cleared</string>
+    <string name="diag_share_failed_toast">Could not share diagnostic report</string>
+    <string name="diag_clear_confirm_title">Clear Diagnostic Logs?</string>
+    <string name="diag_clear_confirm_msg">This will delete all saved crash reports, freeze traces, and breadcrumbs on this device.</string>
+    <string name="diag_alert_crash_title">Previous Crash Detected</string>
+    <string name="diag_alert_freeze_title">Screen Freeze Detected</string>
+    <string name="diag_alert_exit_title">Unexpected App Exit Detected</string>
+    <string name="diag_alert_message">An issue was captured automatically:\n\n%1$s\n\nOpen or copy the report to inspect and share the exact error.</string>
+    <string name="diag_alert_view_log">View Log</string>
+    <string name="diag_alert_dismiss">Later</string>
 </resources>

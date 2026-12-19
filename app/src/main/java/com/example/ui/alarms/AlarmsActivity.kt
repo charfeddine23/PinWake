@@ -50,6 +50,7 @@ import com.example.util.PermissionHelper
 import com.example.util.ShareTripHelper
 import com.example.util.ThemeManager
 import com.example.util.TransitionHelper
+import com.example.util.diagnostics.AppErrorLogger
 import com.google.android.material.chip.Chip
 import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.flow.distinctUntilChangedBy
@@ -557,6 +558,7 @@ class AlarmsActivity : AppCompatActivity() {
     }
 
     private fun toggleAlarmActive(alarm: GeoAlarmEntity, enable: Boolean) {
+        AppErrorLogger.recordBreadcrumb("Alarms", "toggleAlarmActive id=${alarm.id} enable=$enable")
         if (enable && !PermissionHelper.hasTrackingLocation(this)) {
             pendingToggleAlarm = alarm
             fineLocationLauncher.launch(
@@ -571,6 +573,10 @@ class AlarmsActivity : AppCompatActivity() {
     }
 
     private fun commitToggleAlarmActive(alarm: GeoAlarmEntity, enable: Boolean) {
+        AppErrorLogger.recordEvent(
+            tag = "Alarms",
+            message = if (enable) "Alarm enabled (id=${alarm.id}, radius=${alarm.radiusMeters}m)" else "Alarm disabled (id=${alarm.id})"
+        )
         if (!enable) {
             CircleAlarmPreferences.clearActiveCircleAlarmIdIfMatches(this, alarm.id)
         }
@@ -587,6 +593,10 @@ class AlarmsActivity : AppCompatActivity() {
     }
 
     private fun launchNavigationOnly(alarm: GeoAlarmEntity, radiusMeters: Int) {
+        AppErrorLogger.recordEvent(
+            tag = "NavLaunch",
+            message = "Launch nav from Alarms (alarmId=${alarm.id}, radius=${radiusMeters}m)"
+        )
         NavigationAssistHelper.launchTurnByTurnNavigation(
             context = this,
             latitude = alarm.latitude,

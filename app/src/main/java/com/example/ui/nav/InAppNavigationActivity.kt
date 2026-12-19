@@ -66,6 +66,7 @@ import com.example.util.ShareTripHelper
 import com.example.util.ThemeManager
 import com.example.util.TransitionHelper
 import com.example.util.TravelProfile
+import com.example.util.diagnostics.AppErrorLogger
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -695,9 +696,11 @@ class InAppNavigationActivity : AppCompatActivity() {
         if (TransitionHelper.isRobolectric()) return
         val styleOption = OpenFreeMapStyles.getSavedStyle(this)
         val enable3d = OpenFreeMapStyles.is3dBuildingsEnabled(this)
+        AppErrorLogger.recordBreadcrumb("NavMap", "setupMap style=${styleOption.name} 3d=$enable3d alarmId=$alarmId")
 
         binding.navMapView.getMapAsync { map ->
             if (isDestroyed || isFinishing) return@getMapAsync
+            AppErrorLogger.recordBreadcrumb("NavMap", "getMapAsync ready")
             navMap = map
             MapStyleHelper.configureHighPrecisionMap(
                 context = this,

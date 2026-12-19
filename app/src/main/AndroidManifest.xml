@@ -99,6 +99,12 @@
             android:theme="@style/Theme.PinWake" />
 
         <activity
+            android:name=".ui.diagnostics.ErrorDetectorActivity"
+            android:exported="false"
+            android:parentActivityName=".ui.settings.SettingsActivity"
+            android:theme="@style/Theme.PinWake" />
+
+        <activity
             android:name=".ui.nav.InAppNavigationActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
             android:exported="false"

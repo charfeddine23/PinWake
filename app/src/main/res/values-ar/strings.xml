@@ -628,4 +628,45 @@
     <string name="settings_reduce_dynamic_blur_subtitle">الاعتماد على لون شفاف ثابت دون ضبابية RenderEffect الحية</string>
     <string name="settings_reduce_animation_title">تقليل الحركة</string>
     <string name="settings_reduce_animation_subtitle">تعطيل فيزياء النابض والانتقال الفوري لكبسولة الشريط السفلي</string>
+
+    <!-- كاشف الأخطاء والتشخيص -->
+    <string name="diag_title">كاشف الأخطاء</string>
+    <string name="diag_section_settings_subtitle">يسجل تلقائياً الانهيارات، وتجمد الشاشة، وإغلاقات النظام، وتسلسل الأحداث لإرسالها بدقة</string>
+    <string name="diag_btn_open">فتح الكاشف</string>
+    <string name="diag_action_copy_full">نسخ التقرير الكامل</string>
+    <string name="diag_action_copy_short">نسخ التقرير</string>
+    <string name="diag_action_share_full">مشاركة التقرير</string>
+    <string name="diag_action_refresh">تحديث</string>
+    <string name="diag_action_clear">مسح السجل</string>
+    <string name="diag_cd_copy_entry">نسخ تفاصيل الخطأ</string>
+    <string name="diag_tap_to_expand">اضغط للتفاصيل</string>
+    <string name="diag_tap_to_collapse">إخفاء التفاصيل</string>
+    <string name="diag_summary_format">%1$d انهيار · %2$d تجمد · %3$d خطأ</string>
+    <string name="diag_settings_count_empty">لا توجد أخطاء مسجلة</string>
+    <string name="diag_settings_count_format">%1$d مشكلة مسجلة</string>
+    <string name="diag_filter_all">الكل</string>
+    <string name="diag_filter_crashes">الانهيارات</string>
+    <string name="diag_filter_freezes">التجمد</string>
+    <string name="diag_filter_errors">الأخطاء</string>
+    <string name="diag_filter_events">الأحداث</string>
+    <string name="diag_sev_crash">انهيار</string>
+    <string name="diag_sev_freeze">تجمد</string>
+    <string name="diag_sev_exit">إغلاق نظام</string>
+    <string name="diag_sev_error">خطأ</string>
+    <string name="diag_sev_event">حدث</string>
+    <string name="diag_empty_title">لا توجد أخطاء مسجلة هنا</string>
+    <string name="diag_empty_subtitle">يراقب التطبيق تلقائياً أي انهيار أو تجمد أو إغلاق من النظام. فور حدوث أي مشكلة ستظهر هنا بكامل تفاصيلها.</string>
+    <string name="diag_copied_toast">تم نسخ تقرير الأخطاء الكامل إلى الحافظة</string>
+    <string name="diag_entry_copied_toast">تم نسخ تفاصيل السجل</string>
+    <string name="diag_refreshed_toast">تم تحديث السجلات</string>
+    <string name="diag_cleared_toast">تم مسح سجل الأخطاء</string>
+    <string name="diag_share_failed_toast">تعذرت مشاركة تقرير الأخطاء</string>
+    <string name="diag_clear_confirm_title">مسح سجل الأخطاء؟</string>
+    <string name="diag_clear_confirm_msg">سيؤدي ذلك إلى حذف جميع تقارير الانهيار والتجمد وتسلسل الأحداث المحفوظة على جهازك.</string>
+    <string name="diag_alert_crash_title">تم رصد انهيار في الجلسة السابقة</string>
+    <string name="diag_alert_freeze_title">تم رصد تجمد في الشاشة</string>
+    <string name="diag_alert_exit_title">تم رصد إغلاق غير متوقع للتطبيق</string>
+    <string name="diag_alert_message">تم تسجيل المشكلة التالية تلقائياً:\n\n%1$s\n\nافتح السجل أو انسخ التقرير لإرساله بالتفصيل الدقيق.</string>
+    <string name="diag_alert_view_log">عرض السجل</string>
+    <string name="diag_alert_dismiss">لاحقاً</string>
 </resources>

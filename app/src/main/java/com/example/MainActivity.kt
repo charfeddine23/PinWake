@@ -92,6 +92,9 @@ import com.example.util.liquidglass.LiquidGlassHelper
 import com.example.util.liquidglass.LiquidGlassSettings
 import com.example.util.liquidglass.LiquidGlassSpec
 import com.example.util.TravelProfile
+import com.example.ui.diagnostics.ErrorDetectorActivity
+import com.example.util.diagnostics.AppErrorLogger
+import com.example.util.diagnostics.DiagnosticSeverity
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import org.maplibre.android.MapLibre
@@ -493,6 +496,44 @@ class MainActivity : AppCompatActivity() {
         } else {
             updateHeroMapViewport(viewModel.uiState.value)
         }
+        checkUnacknowledgedCrashAlert()
+    }
+
+    private var diagnosticAlertDialogShowing = false
+
+    private fun checkUnacknowledgedCrashAlert() {
+        if (diagnosticAlertDialogShowing || isFinishing || isDestroyed) return
+        val alert = AppErrorLogger.getUnacknowledgedAlert(this) ?: return
+        val (severityName, summary) = alert
+        val titleRes = when (severityName) {
+            DiagnosticSeverity.FREEZE.name -> R.string.diag_alert_freeze_title
+            DiagnosticSeverity.EXIT.name -> R.string.diag_alert_exit_title
+            else -> R.string.diag_alert_crash_title
+        }
+        diagnosticAlertDialogShowing = true
+        MaterialAlertDialogBuilder(this)
+            .setTitle(titleRes)
+            .setMessage(getString(R.string.diag_alert_message, summary))
+            .setPositiveButton(R.string.diag_alert_view_log) { _, _ ->
+                AppErrorLogger.acknowledgeAlert(this)
+                TransitionHelper.startActivitySmooth(this, Intent(this, ErrorDetectorActivity::class.java))
+            }
+            .setNeutralButton(R.string.diag_action_copy_short) { _, _ ->
+                val report = AppErrorLogger.formatFullReport(this)
+                val clipboard = getSystemService(android.content.ClipboardManager::class.java)
+                clipboard?.setPrimaryClip(
+                    android.content.ClipData.newPlainText("Pin Wake Error Report", report)
+                )
+                AppErrorLogger.acknowledgeAlert(this)
+                Toast.makeText(this, R.string.diag_copied_toast, Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton(R.string.diag_alert_dismiss) { _, _ ->
+                AppErrorLogger.acknowledgeAlert(this)
+            }
+            .setOnDismissListener {
+                diagnosticAlertDialogShowing = false
+            }
+            .show()
     }
 
     private fun setupBottomNav() {

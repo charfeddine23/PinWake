@@ -10,6 +10,7 @@ import com.example.util.AlarmVibrationHelper
 import com.example.util.LanguageManager
 import com.example.util.ThemeManager
 import com.example.util.TransitionHelper
+import com.example.util.diagnostics.AppErrorLogger
 import org.maplibre.android.MapLibre
 
 class PinWakeApplication : Application() {
@@ -19,6 +20,7 @@ class PinWakeApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        AppErrorLogger.install(this)
         if (!TransitionHelper.isRobolectric()) {
             MapLibre.getInstance(this)
         }
