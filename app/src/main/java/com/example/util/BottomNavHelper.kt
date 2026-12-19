@@ -98,10 +98,30 @@ object BottomNavHelper {
 
         val tabVerticalPad = if (useGlass) (LiquidGlassSpec.TAB_VERTICAL_PADDING_DP * density).toInt() else 0
         val iconSizePx = if (useGlass) (LiquidGlassSpec.TAB_ICON_SIZE_DP * density).toInt() else (22f * density).toInt()
+        val bgHeightPx = if (useGlass) (34f * density).toInt() else (30f * density).toInt()
+        val pinBgHeightPx = if (useGlass) (34f * density).toInt() else (32f * density).toInt()
         val pillInsetPx = if (useGlass) (LiquidGlassSpec.PILL_INSET_DP * density).toInt() else 0
 
         listOf(homeTab, alarmsTab, pinTab, historyTab, settingsTab).forEach { tab ->
-            tab?.setPadding(pillInsetPx, tabVerticalPad, pillInsetPx, tabVerticalPad)
+            if (tab != null && (tab.paddingLeft != pillInsetPx || tab.paddingRight != pillInsetPx ||
+                    tab.paddingTop != tabVerticalPad || tab.paddingBottom != tabVerticalPad)
+            ) {
+                tab.setPadding(pillInsetPx, tabVerticalPad, pillInsetPx, tabVerticalPad)
+            }
+        }
+        listOf(homeBg, alarmsBg, historyBg, settingsBg).forEach { bg ->
+            bg?.layoutParams?.let { lp ->
+                if (lp.height != bgHeightPx) {
+                    lp.height = bgHeightPx
+                    bg.layoutParams = lp
+                }
+            }
+        }
+        pinBg?.layoutParams?.let { lp ->
+            if (lp.height != pinBgHeightPx) {
+                lp.height = pinBgHeightPx
+                pinBg.layoutParams = lp
+            }
         }
         listOf(homeIcon, alarmsIcon, historyIcon, settingsIcon).forEach { icon ->
             icon?.layoutParams?.let { lp ->
@@ -206,6 +226,25 @@ object BottomNavHelper {
         }
     }
 
+    private const val CLASSIC_DOCK_HEIGHT_DP = 64f
+    private const val GLASS_DOCK_HEIGHT_DP = 72f
+
+    /**
+     * Total vertical space (in px) occupied by the bottom nav dock from the bottom edge of the
+     * screen, accounting for LiquidGlass floating lift/floor when enabled.
+     */
+    fun computeOccupiedBottomPx(context: android.content.Context, sysBottomInset: Int): Int {
+        val density = context.resources.displayMetrics.density
+        val useGlass = LiquidGlassSettings.isLiquidGlassEnabled(context)
+        return if (useGlass) {
+            val liftPx = (LiquidGlassSpec.NAV_BAR_LIFT_DP * density).toInt()
+            val floorPx = (LiquidGlassSpec.GESTURE_BAR_FLOOR_DP * density).toInt()
+            maxOf(sysBottomInset, floorPx) + liftPx + (GLASS_DOCK_HEIGHT_DP * density).toInt()
+        } else {
+            (CLASSIC_DOCK_HEIGHT_DP * density).toInt() + sysBottomInset
+        }
+    }
+
     fun applyBottomInset(rootView: View, sysBottomInset: Int) {
         val dock = rootView.findViewById<View>(R.id.bottomNavDock) ?: return
         val density = rootView.resources.displayMetrics.density
@@ -217,7 +256,7 @@ object BottomNavHelper {
             val liftPx = (LiquidGlassSpec.NAV_BAR_LIFT_DP * density).toInt()
             val floorPx = (LiquidGlassSpec.GESTURE_BAR_FLOOR_DP * density).toInt()
             val targetBottomMargin = maxOf(sysBottomInset, floorPx) + liftPx
-            val targetHeight = (64f * density).toInt()
+            val targetHeight = (GLASS_DOCK_HEIGHT_DP * density).toInt()
 
             if (lp != null) {
                 var changed = false
@@ -247,7 +286,7 @@ object BottomNavHelper {
             return
         }
 
-        val baseHeight = (64f * density).toInt()
+        val baseHeight = (CLASSIC_DOCK_HEIGHT_DP * density).toInt()
         val targetHeight = baseHeight + sysBottomInset
         if (lp != null) {
             var changed = false
@@ -268,8 +307,9 @@ object BottomNavHelper {
                 dock.layoutParams = lp
             }
         }
-        if (dock.paddingBottom != sysBottomInset) {
-            dock.setPadding((6f * density).toInt(), dock.paddingTop, (6f * density).toInt(), sysBottomInset)
+        val sidePad = (6f * density).toInt()
+        if (dock.paddingLeft != sidePad || dock.paddingRight != sidePad || dock.paddingBottom != sysBottomInset) {
+            dock.setPadding(sidePad, dock.paddingTop, sidePad, sysBottomInset)
         }
     }
 }

@@ -46,6 +46,7 @@ import com.example.util.liquidglass.LiquidGlassSettings
 import com.example.util.liquidglass.LiquidGlassSpec
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -194,7 +195,7 @@ class SettingsActivity : AppCompatActivity() {
     private fun applyInsets() {
         val density = resources.displayMetrics.density
         val baseTopBarPad = binding.settingsTopBar.paddingTop
-        val baseScrollBottom = (88f * density).toInt()
+        val scrollBottomGap = (20f * density).toInt()
         var currentBottomInset = 0
         var currentTopInset = 0
 
@@ -218,8 +219,14 @@ class SettingsActivity : AppCompatActivity() {
             lastSysTopInset = sysBars.top
             lastSysBottomInset = sysBars.bottom
 
-            binding.settingsTopBar.updatePadding(top = baseTopBarPad + sysBars.top)
-            binding.scrollSettings.updatePadding(bottom = baseScrollBottom + currentBottomInset)
+            val targetTopBarPad = baseTopBarPad + sysBars.top
+            if (binding.settingsTopBar.paddingTop != targetTopBarPad) {
+                binding.settingsTopBar.updatePadding(top = targetTopBarPad)
+            }
+            val targetBottomPad = BottomNavHelper.computeOccupiedBottomPx(this, currentBottomInset) + scrollBottomGap
+            if (binding.scrollSettings.paddingBottom != targetBottomPad) {
+                binding.scrollSettings.updatePadding(bottom = targetBottomPad)
+            }
 
             BottomNavHelper.applyBottomInset(binding.root, sysBars.bottom)
             LiquidGlassHelper.attachOrUpdateTopFadeBlur(
@@ -496,19 +503,21 @@ class SettingsActivity : AppCompatActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
-                    viewModel.uiState.collect { state ->
-                        val count = state.recentTrips.size
-                        if (count == 0) {
-                            binding.tvSettingsHistoryCount.setText(R.string.settings_history_empty)
-                            binding.btnSettingsClearHistory.isEnabled = false
-                            binding.btnSettingsClearHistory.alpha = 0.45f
-                        } else {
-                            binding.tvSettingsHistoryCount.text =
-                                getString(R.string.settings_history_count, count)
-                            binding.btnSettingsClearHistory.isEnabled = true
-                            binding.btnSettingsClearHistory.alpha = 1f
+                    viewModel.uiState
+                        .distinctUntilChangedBy { it.recentTrips.size }
+                        .collect { state ->
+                            val count = state.recentTrips.size
+                            if (count == 0) {
+                                binding.tvSettingsHistoryCount.setText(R.string.settings_history_empty)
+                                binding.btnSettingsClearHistory.isEnabled = false
+                                binding.btnSettingsClearHistory.alpha = 0.45f
+                            } else {
+                                binding.tvSettingsHistoryCount.text =
+                                    getString(R.string.settings_history_count, count)
+                                binding.btnSettingsClearHistory.isEnabled = true
+                                binding.btnSettingsClearHistory.alpha = 1f
+                            }
                         }
-                    }
                 }
                 launch {
                     viewModel.updateState.collect { update ->
@@ -786,8 +795,12 @@ class SettingsActivity : AppCompatActivity() {
 
         binding.tvPermHealthScore.text =
             getString(R.string.settings_perm_score_format, grantedCount, totalCount)
-        binding.progressPermHealth.max = totalCount
-        binding.progressPermHealth.setProgressCompat(grantedCount, true)
+        if (binding.progressPermHealth.max != totalCount) {
+            binding.progressPermHealth.max = totalCount
+        }
+        if (binding.progressPermHealth.progress != grantedCount) {
+            binding.progressPermHealth.setProgressCompat(grantedCount, true)
+        }
         binding.progressPermHealth.setIndicatorColor(
             ContextCompat.getColor(
                 this,
@@ -924,7 +937,9 @@ class SettingsActivity : AppCompatActivity() {
         if (update.isDownloading) {
             binding.progressUpdateDownload.visibility = View.VISIBLE
             binding.progressUpdateDownload.isIndeterminate = update.downloadPercent == 0
-            binding.progressUpdateDownload.setProgressCompat(update.downloadPercent, true)
+            if (binding.progressUpdateDownload.progress != update.downloadPercent) {
+                binding.progressUpdateDownload.setProgressCompat(update.downloadPercent, true)
+            }
             binding.tvUpdateProgress.visibility = View.VISIBLE
             binding.tvUpdateProgress.text = getString(
                 R.string.update_downloading,

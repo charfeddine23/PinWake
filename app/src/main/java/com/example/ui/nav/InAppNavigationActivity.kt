@@ -313,6 +313,7 @@ class InAppNavigationActivity : AppCompatActivity() {
         set.clear(R.id.layoutNavSpeedGroup, ConstraintSet.START)
         set.clear(R.id.btnRecenterNav, ConstraintSet.BOTTOM)
         set.clear(R.id.btnRecenterNav, ConstraintSet.START)
+        set.clear(R.id.layoutNavQuickTools, ConstraintSet.TOP)
         set.clear(R.id.layoutNavQuickTools, ConstraintSet.BOTTOM)
         set.clear(R.id.layoutNavQuickTools, ConstraintSet.END)
 
@@ -328,13 +329,17 @@ class InAppNavigationActivity : AppCompatActivity() {
             set.setHorizontalBias(R.id.cardNavBottomHud, 1f)
             set.connect(R.id.layoutNavSpeedGroup, ConstraintSet.BOTTOM, ConstraintSet.PARENT_ID, ConstraintSet.BOTTOM, (14f * density).toInt() + sysBottomInset)
             set.connect(R.id.layoutNavQuickTools, ConstraintSet.BOTTOM, R.id.cardNavBottomHud, ConstraintSet.TOP, (8f * density).toInt())
+            set.constrainedHeight(R.id.layoutNavQuickTools, false)
         } else {
             set.constrainPercentWidth(R.id.cardManeuverHud, 1f)
             set.setHorizontalBias(R.id.cardManeuverHud, 0.5f)
             set.constrainPercentWidth(R.id.cardNavBottomHud, 1f)
             set.setHorizontalBias(R.id.cardNavBottomHud, 0.5f)
             set.connect(R.id.layoutNavSpeedGroup, ConstraintSet.BOTTOM, R.id.cardNavBottomHud, ConstraintSet.TOP, (12f * density).toInt())
+            set.connect(R.id.layoutNavQuickTools, ConstraintSet.TOP, R.id.cardNavAlertBanner, ConstraintSet.BOTTOM, (8f * density).toInt())
             set.connect(R.id.layoutNavQuickTools, ConstraintSet.BOTTOM, R.id.cardNavBottomHud, ConstraintSet.TOP, (10f * density).toInt())
+            set.setVerticalBias(R.id.layoutNavQuickTools, 1f)
+            set.constrainedHeight(R.id.layoutNavQuickTools, true)
         }
         set.applyTo(binding.navRoot)
 
@@ -997,10 +1002,10 @@ class InAppNavigationActivity : AppCompatActivity() {
         }
         binding.tvManeuverInstruction.text = instruction
 
-        binding.progressNavRoute.setProgressCompat(
-            (progress.progressFraction * 100f).roundToInt().coerceIn(0, 100),
-            true
-        )
+        val targetRouteProgress = (progress.progressFraction * 100f).roundToInt().coerceIn(0, 100)
+        if (binding.progressNavRoute.progress != targetRouteProgress) {
+            binding.progressNavRoute.setProgressCompat(targetRouteProgress, true)
+        }
 
         if (route.isOfflineDirectFallback) {
             binding.tvNavRouteModeBadge.setBackgroundResource(R.drawable.bg_badge_amber)

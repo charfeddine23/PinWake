@@ -46,6 +46,7 @@ import com.example.util.PermissionHelper
 import com.example.util.ThemeManager
 import com.example.util.TransitionHelper
 import com.google.android.material.snackbar.Snackbar
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.launch
 import java.util.Calendar
 
@@ -63,7 +64,6 @@ class TripsHistoryActivity : AppCompatActivity() {
     private lateinit var historyAdapter: TripHistoryAdapter
     private var pendingTripNav: TripHistoryEntity? = null
     private var pendingTripSelection: TripAlertSelection? = null
-    private var pendingNavigationLaunch: (() -> Unit)? = null
     private var isGpsDialogShowing = false
     private var activeFilter: HistoryOutcomeFilter = HistoryOutcomeFilter.ALL
     private var lastState: DashboardUiState = DashboardUiState()
@@ -128,14 +128,7 @@ class TripsHistoryActivity : AppCompatActivity() {
             isLightNavBar = isDay
         )
         setupBottomNav()
-        if (GpsEnforcementHelper.isGpsProviderEnabled(this)) {
-            pendingNavigationLaunch?.let { action ->
-                pendingNavigationLaunch = null
-                action()
-            }
-        } else {
-            pendingNavigationLaunch = null
-        }
+        ViewCompat.requestApplyInsets(binding.rootTripsHistory)
     }
 
     private fun setupBottomNav() {
@@ -149,7 +142,7 @@ class TripsHistoryActivity : AppCompatActivity() {
     private fun applyInsets() {
         val density = resources.displayMetrics.density
         val baseTopBarPad = binding.historyTopBar.paddingTop
-        val baseListBottom = (88f * density).toInt()
+        val listBottomGap = (20f * density).toInt()
         var currentTopInset = 0
         var currentBottomInset = 0
 
@@ -157,7 +150,7 @@ class TripsHistoryActivity : AppCompatActivity() {
             val headerH = binding.historyHeaderContainer.height
             val minHeader = (176f * density).toInt() + currentTopInset
             val targetTop = maxOf(headerH, minHeader) + (8f * density).toInt()
-            val targetBottom = baseListBottom + currentBottomInset
+            val targetBottom = BottomNavHelper.computeOccupiedBottomPx(this, currentBottomInset) + listBottomGap
             if (binding.rvTripsHistoryPage.paddingTop != targetTop ||
                 binding.rvTripsHistoryPage.paddingBottom != targetBottom
             ) {
@@ -177,7 +170,10 @@ class TripsHistoryActivity : AppCompatActivity() {
             currentTopInset = sysBars.top
             currentBottomInset = sysBars.bottom
 
-            binding.historyTopBar.updatePadding(top = baseTopBarPad + sysBars.top)
+            val targetTopBarPad = baseTopBarPad + sysBars.top
+            if (binding.historyTopBar.paddingTop != targetTopBarPad) {
+                binding.historyTopBar.updatePadding(top = targetTopBarPad)
+            }
 
             BottomNavHelper.applyBottomInset(binding.root, sysBars.bottom)
 
@@ -308,10 +304,12 @@ class TripsHistoryActivity : AppCompatActivity() {
     private fun observeUiState() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.uiState.collect { state ->
-                    lastState = state
-                    renderState(state)
-                }
+                viewModel.uiState
+                    .distinctUntilChangedBy { it.recentTrips }
+                    .collect { state ->
+                        lastState = state
+                        renderState(state)
+                    }
             }
         }
     }
@@ -340,7 +338,13 @@ class TripsHistoryActivity : AppCompatActivity() {
         historyAdapter.submitList(grouped)
 
         val isAllEmpty = allTrips.isEmpty()
-        binding.emptyHistoryCard.visibility = if (filtered.isEmpty()) View.VISIBLE else View.GONE
+        val emptyVis = if (filtered.isEmpty()) View.VISIBLE else View.GONE
+        if (binding.emptyHistoryScroll.visibility != emptyVis) {
+            binding.emptyHistoryScroll.visibility = emptyVis
+        }
+        if (binding.emptyHistoryCard.visibility != emptyVis) {
+            binding.emptyHistoryCard.visibility = emptyVis
+        }
         binding.btnHistoryClearAll.visibility = if (isAllEmpty) View.GONE else View.VISIBLE
     }
 
@@ -379,14 +383,16 @@ class TripsHistoryActivity : AppCompatActivity() {
                 if (isDestroyed || isFinishing) return@prepareTripNavigationAlarm
                 PinWakeService.startOrSync(this)
                 val startNav: () -> Unit = {
-                    NavigationAssistHelper.launchTurnByTurnNavigation(
-                        context = this,
-                        latitude = armedAlarm.latitude,
-                        longitude = armedAlarm.longitude,
-                        label = armedAlarm.title,
-                        alarmId = armedAlarm.id,
-                        radiusMeters = selection.radiusMeters
-                    )
+                    if (!isDestroyed && !isFinishing) {
+                        NavigationAssistHelper.launchTurnByTurnNavigation(
+                            context = this,
+                            latitude = armedAlarm.latitude,
+                            longitude = armedAlarm.longitude,
+                            label = armedAlarm.title,
+                            alarmId = armedAlarm.id,
+                            radiusMeters = selection.radiusMeters
+                        )
+                    }
                 }
                 if (!PermissionHelper.hasNotificationPermission(this) &&
                     Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
@@ -420,6 +426,7 @@ class TripsHistoryActivity : AppCompatActivity() {
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
                 1 -> viewModel.saveFavoriteFromTrip(trip) {
+                    if (isDestroyed || isFinishing) return@saveFavoriteFromTrip
                     Toast.makeText(
                         this,
                         getString(R.string.trip_saved_favorite_toast, trip.alarmTitle),
@@ -454,7 +461,6 @@ class TripsHistoryActivity : AppCompatActivity() {
             onOpenSettings = { isGpsDialogShowing = false },
             onDismissed = {
                 isGpsDialogShowing = false
-                pendingNavigationLaunch = null
             }
         )
     }

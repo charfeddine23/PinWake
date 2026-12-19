@@ -70,7 +70,6 @@ class AlarmsActivity : AppCompatActivity() {
     private var pendingNavAlarm: GeoAlarmEntity? = null
     private var pendingNavAlertSelection: TripAlertSelection? = null
     private var pendingToggleAlarm: GeoAlarmEntity? = null
-    private var pendingNavigationLaunch: (() -> Unit)? = null
     private var isGpsDialogShowing = false
     private var activeFilter: AlarmFilter = AlarmFilter.ALL
     private var selectedCustomListName: String? = null
@@ -173,15 +172,8 @@ class AlarmsActivity : AppCompatActivity() {
             isLightNavBar = isDay
         )
         setupBottomNav()
+        ViewCompat.requestApplyInsets(binding.rootAlarms)
         alarmAdapter.updateCircleAlarmIds(CircleAlarmPreferences.getCircleAlarmIds(this))
-        if (GpsEnforcementHelper.isGpsProviderEnabled(this)) {
-            pendingNavigationLaunch?.let { action ->
-                pendingNavigationLaunch = null
-                action()
-            }
-        } else {
-            pendingNavigationLaunch = null
-        }
     }
 
     private fun setupBottomNav() {
@@ -196,8 +188,8 @@ class AlarmsActivity : AppCompatActivity() {
     private fun applyInsets() {
         val density = resources.displayMetrics.density
         val baseTopBarPad = binding.alarmsTopBar.paddingTop
-        val baseListBottom = (156f * density).toInt()
-        val baseFabBottom = (78f * density).toInt()
+        val fabGapAboveDock = (14f * density).toInt()
+        val listGapAboveFab = (72f * density).toInt()
         var currentTopInset = 0
         var currentBottomInset = 0
 
@@ -205,7 +197,8 @@ class AlarmsActivity : AppCompatActivity() {
             val headerH = binding.alarmsHeaderContainer.height
             val minHeader = (128f * density).toInt() + currentTopInset
             val targetTop = maxOf(headerH, minHeader) + (8f * density).toInt()
-            val targetBottom = baseListBottom + currentBottomInset
+            val dockOccupied = BottomNavHelper.computeOccupiedBottomPx(this, currentBottomInset)
+            val targetBottom = dockOccupied + fabGapAboveDock + listGapAboveFab
             if (binding.rvAlarmsPage.paddingTop != targetTop ||
                 binding.rvAlarmsPage.paddingBottom != targetBottom
             ) {
@@ -225,10 +218,13 @@ class AlarmsActivity : AppCompatActivity() {
             currentTopInset = sysBars.top
             currentBottomInset = sysBars.bottom
 
-            binding.alarmsTopBar.updatePadding(top = baseTopBarPad + sysBars.top)
+            val targetTopBarPad = baseTopBarPad + sysBars.top
+            if (binding.alarmsTopBar.paddingTop != targetTopBarPad) {
+                binding.alarmsTopBar.updatePadding(top = targetTopBarPad)
+            }
 
             val fabParams = binding.fabAlarmsPageNew.layoutParams as FrameLayout.LayoutParams
-            val targetFabMargin = baseFabBottom + sysBars.bottom
+            val targetFabMargin = BottomNavHelper.computeOccupiedBottomPx(this, sysBars.bottom) + fabGapAboveDock
             if (fabParams.bottomMargin != targetFabMargin) {
                 fabParams.bottomMargin = targetFabMargin
                 binding.fabAlarmsPageNew.layoutParams = fabParams
@@ -622,6 +618,7 @@ class AlarmsActivity : AppCompatActivity() {
             },
             onSave = { updated ->
                 viewModel.updateAlarmInline(updated) { hasActive ->
+                    if (isDestroyed || isFinishing) return@updateAlarmInline
                     if (hasActive && PermissionHelper.hasTrackingLocation(this)) {
                         PinWakeService.startOrSync(this)
                     } else if (!hasActive) {
@@ -677,6 +674,7 @@ class AlarmsActivity : AppCompatActivity() {
                     TransitionHelper.startActivitySmooth(this, circleIntent)
                 }
                 2 -> viewModel.duplicateAlarm(alarm) { copy ->
+                    if (isDestroyed || isFinishing) return@duplicateAlarm
                     Toast.makeText(
                         this,
                         getString(R.string.alarm_duplicated_toast, copy.title),
@@ -702,6 +700,7 @@ class AlarmsActivity : AppCompatActivity() {
         }
         CircleAlarmPreferences.clearActiveCircleAlarmIdIfMatches(this, alarm.id)
         viewModel.deleteAlarm(alarm.id) { hasActive ->
+            if (isDestroyed || isFinishing) return@deleteAlarm
             if (!hasActive) {
                 PinWakeService.stopTracking(this)
             }
@@ -715,6 +714,7 @@ class AlarmsActivity : AppCompatActivity() {
                 CircleAlarmPreferences.markCircleAlarmId(this, alarm.id, true)
             }
             viewModel.restoreAlarm(alarm) { hasActive ->
+                if (isDestroyed || isFinishing) return@restoreAlarm
                 if (hasActive && PermissionHelper.hasTrackingLocation(this)) {
                     PinWakeService.startOrSync(this)
                 }
@@ -762,7 +762,6 @@ class AlarmsActivity : AppCompatActivity() {
             onOpenSettings = { isGpsDialogShowing = false },
             onDismissed = {
                 isGpsDialogShowing = false
-                pendingNavigationLaunch = null
             }
         )
     }

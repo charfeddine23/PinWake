@@ -96,11 +96,17 @@ object LiquidGlassHelper {
             )
             runCatching { target.setRenderEffect(effect) }
         }
+        target.setTag(R.id.tag_liquid_glass_update_fn, { updateEffect() })
         updateEffect()
-        target.addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
-            if ((right - left) != (oldRight - oldLeft) || (bottom - top) != (oldBottom - oldTop)) {
-                updateEffect()
+        if (target.getTag(R.id.tag_liquid_glass_layout_listener) == null) {
+            val listener = View.OnLayoutChangeListener { v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
+                if ((right - left) != (oldRight - oldLeft) || (bottom - top) != (oldBottom - oldTop)) {
+                    @Suppress("UNCHECKED_CAST")
+                    (v.getTag(R.id.tag_liquid_glass_update_fn) as? () -> Unit)?.invoke()
+                }
             }
+            target.setTag(R.id.tag_liquid_glass_layout_listener, listener)
+            target.addOnLayoutChangeListener(listener)
         }
     }
 
@@ -150,10 +156,22 @@ object LiquidGlassHelper {
             container.addView(this, barIdx, lp)
         }
 
-        fadeView.visibility = View.VISIBLE
-        fadeView.layoutParams = (fadeView.layoutParams as? ViewGroup.MarginLayoutParams)?.apply {
-            height = totalHeight
-        } ?: FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, totalHeight, Gravity.TOP)
+        if (fadeView.visibility != View.VISIBLE) {
+            fadeView.visibility = View.VISIBLE
+        }
+        val existingLp = fadeView.layoutParams as? ViewGroup.MarginLayoutParams
+        if (existingLp != null) {
+            if (existingLp.height != totalHeight) {
+                existingLp.height = totalHeight
+                fadeView.layoutParams = existingLp
+            }
+        } else {
+            fadeView.layoutParams = FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                totalHeight,
+                Gravity.TOP
+            )
+        }
 
         val baseRgb = if (isDark) LiquidGlassSpec.DARK_SURFACE_RGB else LiquidGlassSpec.LIGHT_SURFACE_RGB
         val stops = LiquidGlassSpec.topFadeStops()
@@ -172,6 +190,7 @@ object LiquidGlassHelper {
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && snapshot.isProgressiveTopBlurEnabled) {
             fadeView.post {
+                if (!fadeView.isAttachedToWindow || fadeView.width <= 0 || fadeView.height <= 0) return@post
                 val effect = LiquidGlassShaders.createTopFadeRenderEffect(
                     widthPx = fadeView.width.toFloat(),
                     heightPx = fadeView.height.toFloat(),

@@ -33,7 +33,7 @@
             android:minHeight="48dp"
             android:padding="13dp"
             android:scaleType="centerInside"
-            android:src="@drawable/ic_back_arrow"
+            android:src="@drawable/ic_remove"
             app:tint="@color/text_primary" />
 
         <TextView
@@ -64,7 +64,7 @@
             android:minHeight="48dp"
             android:padding="13dp"
             android:scaleType="centerInside"
-            android:src="@drawable/ic_chevron_right"
+            android:src="@drawable/ic_add"
             app:tint="@color/text_primary" />
     </LinearLayout>
 

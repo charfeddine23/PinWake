@@ -177,8 +177,14 @@ class CircleAlarmActivity : AppCompatActivity() {
         val baseBottom = binding.cardCircleBottomSheet.paddingBottom
         ViewCompat.setOnApplyWindowInsetsListener(binding.circleRoot) { _, insets ->
             val sysBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            binding.layoutCircleTopControls.updatePadding(top = baseTop + sysBars.top)
-            binding.cardCircleBottomSheet.updatePadding(bottom = baseBottom + sysBars.bottom)
+            val targetTop = baseTop + sysBars.top
+            if (binding.layoutCircleTopControls.paddingTop != targetTop) {
+                binding.layoutCircleTopControls.updatePadding(top = targetTop)
+            }
+            val targetBottom = baseBottom + sysBars.bottom
+            if (binding.cardCircleBottomSheet.paddingBottom != targetBottom) {
+                binding.cardCircleBottomSheet.updatePadding(bottom = targetBottom)
+            }
             insets
         }
     }

@@ -21,14 +21,16 @@
                 tools:itemCount="3"
                 tools:listitem="@layout/item_trip_history" />
 
-            <ScrollView
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:clipToPadding="false"
-                android:fillViewport="true"
-                android:paddingTop="180dp"
-                android:paddingBottom="96dp"
-                android:scrollbars="none">
+    <ScrollView
+        android:id="@+id/emptyHistoryScroll"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:fillViewport="true"
+        android:paddingTop="180dp"
+        android:paddingBottom="96dp"
+        android:scrollbars="none"
+        android:visibility="gone">
 
         <LinearLayout
             android:id="@+id/emptyHistoryCard"

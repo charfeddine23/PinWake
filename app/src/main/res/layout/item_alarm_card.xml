@@ -90,7 +90,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
                 android:ellipsize="end"
-                android:maxLines="1"
+                android:maxLines="2"
                 android:textAppearance="@style/TextAppearance.PinWake.Title"
                 android:textColor="@color/text_primary"
                 android:textSize="16sp"
@@ -149,9 +149,9 @@
             android:contentDescription="@string/cd_toggle_alarm_active"
             android:focusable="true"
             android:gravity="center"
-            android:minWidth="72dp"
+            android:minWidth="64dp"
             android:orientation="horizontal"
-            android:paddingHorizontal="12dp">
+            android:paddingHorizontal="10dp">
 
             <ImageView
                 android:id="@+id/ivToggleAlarmIcon"

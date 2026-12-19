@@ -1177,25 +1177,43 @@ class MapPickerActivity : AppCompatActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
+                    var lastCoordsText: String? = null
+                    var lastAddressText: String? = null
+                    var lastRingtoneText: String? = null
+                    var lastResults: List<com.example.data.remote.dto.NominatimPlaceDto>? = null
+                    var lastPoiKey: String? = null
+                    var lastPoiResults: List<com.example.data.remote.dto.NominatimPlaceDto>? = null
+
                     viewModel.uiState.collect { state ->
-                        binding.tvCoordinatesMono.text = String.format(
+                        val coordsText = String.format(
                             Locale.US,
                             "%.5f, %.5f",
                             state.latitude,
                             state.longitude
                         )
+                        if (coordsText != lastCoordsText) {
+                            lastCoordsText = coordsText
+                            binding.tvCoordinatesMono.text = coordsText
+                        }
 
-                        binding.tvResolvedAddress.text = when {
+                        val addressText = when {
                             state.isResolvingAddress -> getString(R.string.map_resolving_address)
                             state.resolvedAddress.isNotBlank() -> state.resolvedAddress
                             GpsEnforcementHelper.isOffline(this@MapPickerActivity) ->
                                 getString(R.string.offline_gps_pin_address, state.latitude, state.longitude)
                             else -> getString(R.string.map_unknown_address, state.latitude, state.longitude)
                         }
+                        if (addressText != lastAddressText) {
+                            lastAddressText = addressText
+                            binding.tvResolvedAddress.text = addressText
+                        }
 
-                        binding.tvSelectedRingtone.text =
-                            state.ringtoneTitle?.takeIf { it.isNotBlank() }
-                                ?: getString(R.string.ringtone_default_alarm)
+                        val ringtoneText = state.ringtoneTitle?.takeIf { it.isNotBlank() }
+                            ?: getString(R.string.ringtone_default_alarm)
+                        if (ringtoneText != lastRingtoneText) {
+                            lastRingtoneText = ringtoneText
+                            binding.tvSelectedRingtone.text = ringtoneText
+                        }
 
                         if (binding.switchAlarmVibrate.isChecked != state.vibrateEnabled) {
                             isSyncingVibrateSwitch = true
@@ -1210,24 +1228,33 @@ class MapPickerActivity : AppCompatActivity() {
                             setTitleProgrammatically(state.suggestedTitle)
                         }
 
-                        binding.progressSearch.visibility =
-                            if (state.isSearching) View.VISIBLE else View.GONE
+                        val searchVis = if (state.isSearching) View.VISIBLE else View.GONE
+                        if (binding.progressSearch.visibility != searchVis) {
+                            binding.progressSearch.visibility = searchVis
+                        }
 
-                        searchAdapter.submitList(state.searchResults)
+                        if (state.searchResults !== lastResults && state.searchResults != lastResults) {
+                            lastResults = state.searchResults
+                            searchAdapter.submitList(state.searchResults)
+                        }
                         val hasSearchResults = state.searchResults.isNotEmpty()
                         val wasShowingSearch = binding.cardSearchResults.visibility == View.VISIBLE
                         if (wasShowingSearch != hasSearchResults) {
                             TransitionHelper.animateLayoutChange(binding.mapRoot, 180L)
+                            binding.cardSearchResults.visibility =
+                                if (hasSearchResults) View.VISIBLE else View.GONE
+                            binding.cardPickerNavAssist.visibility =
+                                if (hasSearchResults) View.GONE else View.VISIBLE
                         }
-                        binding.cardSearchResults.visibility =
-                            if (hasSearchResults) View.VISIBLE else View.GONE
-                        binding.cardPickerNavAssist.visibility =
-                            if (hasSearchResults) View.GONE else View.VISIBLE
 
-                        mapLibreMap?.style?.let { style ->
-                            if (style.isFullyLoaded) renderPoiMarkersOnMap(style, state)
+                        if (state.activePoiCategoryKey != lastPoiKey || state.searchResults != lastPoiResults) {
+                            lastPoiKey = state.activePoiCategoryKey
+                            lastPoiResults = state.searchResults
+                            mapLibreMap?.style?.let { style ->
+                                if (style.isFullyLoaded) renderPoiMarkersOnMap(style, state)
+                            }
+                            renderPoiFilterChips(state.activePoiCategoryKey)
                         }
-                        renderPoiFilterChips(state.activePoiCategoryKey)
 
                         if (state.searchError) {
                             Toast.makeText(

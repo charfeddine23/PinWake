@@ -143,7 +143,8 @@ class MainActivity : AppCompatActivity() {
     private var selectedMapNavTarget: GeoAlarmEntity? = null
     private var selectedRecentTripTarget: TripHistoryEntity? = null
     private var pendingCenterOnLocation: Boolean = false
-    private var pendingNavigationLaunch: (() -> Unit)? = null
+    private var lastHeroQuickPinIsDisarmMode: Boolean? = null
+    private var lastHeroClosestAlarmId: Long? = null
     private var pendingTripNavRequest: Triple<GeoAlarmEntity, TripAlertSelection, List<NavWaypoint>>? = null
     private var droppedLollipopLatLng: LatLng? = null
     private var droppedLollipopTitle: String = ""
@@ -638,8 +639,9 @@ class MainActivity : AppCompatActivity() {
             (218f * density).toInt() + sysTopInset
         }
 
-        val targetPeekHeight = ((84f * density).toInt() + sysBottomInset)
-            .coerceAtMost((parentHeight * 0.30f).toInt())
+        val dockOccupied = BottomNavHelper.computeOccupiedBottomPx(this, sysBottomInset)
+        val targetPeekHeight = (dockOccupied + (20f * density).toInt())
+            .coerceAtMost((parentHeight * 0.34f).toInt())
 
         if (sheetBehavior.peekHeight != targetPeekHeight) {
             sheetBehavior.peekHeight = targetPeekHeight
@@ -656,7 +658,7 @@ class MainActivity : AppCompatActivity() {
 
         computedHalfSlideOffset = 1f
 
-        val targetDockBaseBottom = ((86f * density).toInt() + sysBottomInset)
+        val targetDockBaseBottom = (dockOccupied + (12f * density).toInt())
             .coerceAtLeast(targetPeekHeight + (8f * density).toInt())
         val stackParams = binding.stackQuickFavMapButtons.layoutParams as
             androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams
@@ -1662,32 +1664,42 @@ class MainActivity : AppCompatActivity() {
                     ((1f - (dist / maxSpan)).coerceIn(0.06f, 1f) * 100f).toInt()
                 }
             }
-            binding.progressHeroProximity.visibility = View.VISIBLE
-            binding.progressHeroProximity.setProgressCompat(progressVal, true)
-
-            binding.btnHeroQuickPin.setImageResource(R.drawable.ic_close)
-            binding.btnHeroQuickPin.backgroundTintList = null
-            binding.btnHeroQuickPin.setBackgroundResource(R.drawable.bg_uber_cta_circle)
-            ImageViewCompat.setImageTintList(
-                binding.btnHeroQuickPin,
-                ColorStateList.valueOf(ContextCompat.getColor(this, R.color.text_on_accent))
-            )
-            binding.btnHeroQuickPin.contentDescription = getString(R.string.cd_hero_disarm)
-            binding.btnHeroQuickPin.setOnClickListener {
-                MaterialAlertDialogBuilder(this)
-                    .setTitle(R.string.dialog_disarm_all_title)
-                    .setMessage(R.string.dialog_disarm_all_message)
-                    .setPositiveButton(R.string.action_disarm_all) { _, _ ->
-                        CircleAlarmPreferences.clearActiveCircleAlarmId(this)
-                        viewModel.deactivateAllAlarms {
-                            PinWakeService.stopTracking(this)
-                        }
-                    }
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .show()
+            if (binding.progressHeroProximity.visibility != View.VISIBLE) {
+                binding.progressHeroProximity.visibility = View.VISIBLE
             }
-            binding.cardHeroFromLocation.setOnClickListener {
-                startNavigateWithAlertSetup(targetAlarm = closestActive)
+            if (binding.progressHeroProximity.progress != progressVal) {
+                binding.progressHeroProximity.setProgressCompat(progressVal, true)
+            }
+
+            if (lastHeroQuickPinIsDisarmMode != true) {
+                lastHeroQuickPinIsDisarmMode = true
+                binding.btnHeroQuickPin.setImageResource(R.drawable.ic_close)
+                binding.btnHeroQuickPin.backgroundTintList = null
+                binding.btnHeroQuickPin.setBackgroundResource(R.drawable.bg_uber_cta_circle)
+                ImageViewCompat.setImageTintList(
+                    binding.btnHeroQuickPin,
+                    ColorStateList.valueOf(ContextCompat.getColor(this, R.color.text_on_accent))
+                )
+                binding.btnHeroQuickPin.contentDescription = getString(R.string.cd_hero_disarm)
+                binding.btnHeroQuickPin.setOnClickListener {
+                    MaterialAlertDialogBuilder(this)
+                        .setTitle(R.string.dialog_disarm_all_title)
+                        .setMessage(R.string.dialog_disarm_all_message)
+                        .setPositiveButton(R.string.action_disarm_all) { _, _ ->
+                            CircleAlarmPreferences.clearActiveCircleAlarmId(this)
+                            viewModel.deactivateAllAlarms {
+                                PinWakeService.stopTracking(this)
+                            }
+                        }
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .show()
+                }
+            }
+            if (lastHeroClosestAlarmId != closestActive.id) {
+                lastHeroClosestAlarmId = closestActive.id
+                binding.cardHeroFromLocation.setOnClickListener {
+                    startNavigateWithAlertSetup(targetAlarm = closestActive)
+                }
             }
         } else {
             binding.tvHeroTopLabel.setText(R.string.hero_from_label)
@@ -1696,30 +1708,36 @@ class MainActivity : AppCompatActivity() {
             } else {
                 binding.tvHeroFromStatus.setText(R.string.hero_from_gps_ready)
             }
-            binding.progressHeroProximity.visibility = View.GONE
-            binding.btnHeroQuickPin.setImageResource(R.drawable.ic_pin_wake)
-            binding.btnHeroQuickPin.backgroundTintList = null
-            binding.btnHeroQuickPin.setBackgroundResource(R.drawable.bg_uber_cta_circle)
-            ImageViewCompat.setImageTintList(
-                binding.btnHeroQuickPin,
-                ColorStateList.valueOf(ContextCompat.getColor(this, R.color.text_on_accent))
-            )
-            binding.btnHeroQuickPin.contentDescription = getString(R.string.btn_new_alarm)
-            binding.btnHeroQuickPin.setOnClickListener { openMapPicker() }
-            binding.cardHeroFromLocation.setOnClickListener {
-                isManualHeroCameraFocus = true
-                enterFullMapMode()
-                if (hasFineOrCoarseLocation()) {
-                    if (!GpsEnforcementHelper.isGpsProviderEnabled(this)) {
-                        pendingCenterOnLocation = true
-                        showGpsEnablePromptIfNeeded(mandatory = false)
-                        centerHeroOnCurrentLocation(silentIfUnavailable = true)
+            if (binding.progressHeroProximity.visibility != View.GONE) {
+                binding.progressHeroProximity.visibility = View.GONE
+            }
+            if (lastHeroQuickPinIsDisarmMode != false || lastHeroClosestAlarmId != null) {
+                lastHeroQuickPinIsDisarmMode = false
+                lastHeroClosestAlarmId = null
+                binding.btnHeroQuickPin.setImageResource(R.drawable.ic_pin_wake)
+                binding.btnHeroQuickPin.backgroundTintList = null
+                binding.btnHeroQuickPin.setBackgroundResource(R.drawable.bg_uber_cta_circle)
+                ImageViewCompat.setImageTintList(
+                    binding.btnHeroQuickPin,
+                    ColorStateList.valueOf(ContextCompat.getColor(this, R.color.text_on_accent))
+                )
+                binding.btnHeroQuickPin.contentDescription = getString(R.string.btn_new_alarm)
+                binding.btnHeroQuickPin.setOnClickListener { openMapPicker() }
+                binding.cardHeroFromLocation.setOnClickListener {
+                    isManualHeroCameraFocus = true
+                    enterFullMapMode()
+                    if (hasFineOrCoarseLocation()) {
+                        if (!GpsEnforcementHelper.isGpsProviderEnabled(this)) {
+                            pendingCenterOnLocation = true
+                            showGpsEnablePromptIfNeeded(mandatory = false)
+                            centerHeroOnCurrentLocation(silentIfUnavailable = true)
+                        } else {
+                            centerHeroOnCurrentLocation(silentIfUnavailable = false)
+                        }
                     } else {
-                        centerHeroOnCurrentLocation(silentIfUnavailable = false)
+                        pendingCenterOnLocation = true
+                        requestFineLocation()
                     }
-                } else {
-                    pendingCenterOnLocation = true
-                    requestFineLocation()
                 }
             }
         }
@@ -3413,13 +3431,8 @@ class MainActivity : AppCompatActivity() {
                 pendingCenterOnLocation = false
                 centerHeroOnCurrentLocation(silentIfUnavailable = false)
             }
-            pendingNavigationLaunch?.let { action ->
-                pendingNavigationLaunch = null
-                action()
-            }
             return
         }
-        pendingNavigationLaunch = null
         val hasActive = viewModel.uiState.value.activeCount > 0
         if (hasActive && PreAlertPreferences.isForcedGpsKeepOnEnabled(this) && !hasPromptedGpsThisSession) {
             hasPromptedGpsThisSession = true
@@ -3446,7 +3459,6 @@ class MainActivity : AppCompatActivity() {
             onDismissed = {
                 isGpsDialogShowing = false
                 pendingCenterOnLocation = false
-                pendingNavigationLaunch = null
             }
         )
     }
