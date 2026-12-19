@@ -2529,6 +2529,28 @@ class ExampleRobolectricTest {
         assertTrue(progress.hasArrived)
         assertEquals(com.example.util.ManeuverIconType.ARRIVE, progress.upcomingStep.iconType)
     }
+
+    @Test
+    fun inAppNavigationLayoutAllChildrenHaveIdsForConstraintSet() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val parser = context.resources.getLayout(R.layout.activity_in_app_navigation)
+        val androidNs = "http://schemas.android.com/apk/res/android"
+        var checkedDirectChildren = 0
+        var eventType = parser.eventType
+        while (eventType != org.xmlpull.v1.XmlPullParser.END_DOCUMENT) {
+            if (eventType == org.xmlpull.v1.XmlPullParser.START_TAG && parser.depth == 2) {
+                val idAttr = parser.getAttributeValue(androidNs, "id")
+                assertTrue(
+                    "Direct child <${parser.name}> in activity_in_app_navigation.xml must declare android:id for ConstraintSet.clone()",
+                    !idAttr.isNullOrBlank()
+                )
+                checkedDirectChildren++
+            }
+            eventType = parser.next()
+        }
+        assertTrue("Expected direct children inside navRoot", checkedDirectChildren >= 6)
+        parser.close()
+    }
 }
 
 
