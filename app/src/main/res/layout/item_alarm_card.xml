@@ -138,6 +138,40 @@
                 tools:text="Note: Gate 3 pickup"
                 tools:visibility="visible" />
         </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/btnToggleAlarmActive"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/bg_badge_rose"
+            android:clickable="true"
+            android:contentDescription="@string/cd_toggle_alarm_active"
+            android:focusable="true"
+            android:gravity="center"
+            android:minWidth="72dp"
+            android:orientation="horizontal"
+            android:paddingHorizontal="12dp">
+
+            <ImageView
+                android:id="@+id/ivToggleAlarmIcon"
+                android:layout_width="15dp"
+                android:layout_height="15dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_close"
+                app:tint="@color/uber_red" />
+
+            <TextView
+                android:id="@+id/tvToggleAlarmLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="5dp"
+                android:maxLines="1"
+                android:text="@string/action_disable_alarm"
+                android:textColor="@color/uber_red"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
     </LinearLayout>
 
     <!-- Live Proximity Progress in Uber Blue -->

@@ -58,6 +58,11 @@ class AlarmAdapter(
         super.onViewRecycled(holder)
     }
 
+    override fun onViewDetachedFromWindow(holder: AlarmViewHolder) {
+        holder.stopActiveEffects()
+        super.onViewDetachedFromWindow(holder)
+    }
+
     inner class AlarmViewHolder(
         private val binding: ItemAlarmCardBinding
     ) : RecyclerView.ViewHolder(binding.root) {
@@ -67,6 +72,7 @@ class AlarmAdapter(
 
         init {
             TransitionHelper.attachLuxuryPressFeedback(binding.cardAlarmRoot)
+            TransitionHelper.attachLuxuryPressFeedback(binding.btnToggleAlarmActive)
             TransitionHelper.attachLuxuryPressFeedback(binding.btnEditAlarm)
             TransitionHelper.attachLuxuryPressFeedback(binding.btnNavigateAlarm)
             TransitionHelper.attachLuxuryPressFeedback(binding.btnAlarmMore)
@@ -77,6 +83,7 @@ class AlarmAdapter(
             val density = ctx.resources.displayMetrics.density
             val isCircleAlarm = circleAlarmIds.contains(item.id)
 
+            binding.cardAlarmRoot.animate().cancel()
             binding.cardAlarmRoot.setBackgroundResource(
                 if (item.isActive) R.drawable.bg_alarm_card_luxury_active
                 else R.drawable.bg_alarm_card_luxury
@@ -146,6 +153,18 @@ class AlarmAdapter(
                 if (item.vibrateEnabled) View.VISIBLE else View.GONE
 
             if (item.isActive) {
+                val disableColor = ContextCompat.getColor(ctx, R.color.uber_red)
+                binding.btnToggleAlarmActive.setBackgroundResource(R.drawable.bg_badge_rose)
+                binding.ivToggleAlarmIcon.setImageResource(R.drawable.ic_close)
+                ImageViewCompat.setImageTintList(
+                    binding.ivToggleAlarmIcon,
+                    ColorStateList.valueOf(disableColor)
+                )
+                binding.tvToggleAlarmLabel.setText(R.string.action_disable_alarm)
+                binding.tvToggleAlarmLabel.setTextColor(disableColor)
+                binding.btnToggleAlarmActive.contentDescription =
+                    ctx.getString(R.string.action_disable_alarm)
+
                 val dist = item.lastDistanceMeters
                 val insideZone = dist != null && dist <= item.radiusMeters
                 if (insideZone) {
@@ -163,18 +182,19 @@ class AlarmAdapter(
                 }
 
                 // Live proximity progress bar
-                if (dist != null) {
+                val progress = if (dist != null) {
                     val prevMax = baselineDistancesMeters[item.id] ?: dist
                     val baseline = maxOf(prevMax, dist, (item.radiusMeters * 3).toFloat())
                     baselineDistancesMeters[item.id] = baseline
                     val denom = (baseline - item.radiusMeters).coerceAtLeast(100f)
                     val remaining = (dist - item.radiusMeters).coerceAtLeast(0f)
-                    val progress = (100f * (1f - (remaining / denom))).toInt().coerceIn(8, 100)
-                    binding.progressAlarmProximity.visibility = View.VISIBLE
-                    binding.progressAlarmProximity.setProgressCompat(progress, true)
+                    (100f * (1f - (remaining / denom))).toInt().coerceIn(8, 100)
                 } else {
-                    binding.progressAlarmProximity.visibility = View.VISIBLE
-                    binding.progressAlarmProximity.progress = 8
+                    8
+                }
+                binding.progressAlarmProximity.visibility = View.VISIBLE
+                if (binding.progressAlarmProximity.progress != progress) {
+                    binding.progressAlarmProximity.setProgressCompat(progress, false)
                 }
 
                 binding.dotAlarmStatus.setBackgroundResource(R.drawable.bg_badge_cyan)
@@ -183,6 +203,18 @@ class AlarmAdapter(
                 )
                 startActiveEffects()
             } else {
+                val enableColor = ContextCompat.getColor(ctx, R.color.text_primary)
+                binding.btnToggleAlarmActive.setBackgroundResource(R.drawable.bg_luxury_glass_pill)
+                binding.ivToggleAlarmIcon.setImageResource(R.drawable.ic_alarm_bell)
+                ImageViewCompat.setImageTintList(
+                    binding.ivToggleAlarmIcon,
+                    ColorStateList.valueOf(enableColor)
+                )
+                binding.tvToggleAlarmLabel.setText(R.string.action_enable_alarm)
+                binding.tvToggleAlarmLabel.setTextColor(enableColor)
+                binding.btnToggleAlarmActive.contentDescription =
+                    ctx.getString(R.string.action_enable_alarm)
+
                 baselineDistancesMeters.remove(item.id)
                 binding.progressAlarmProximity.visibility = View.GONE
                 binding.tvDistanceBadge.setBackgroundResource(R.drawable.bg_liquid_glass_pill)
@@ -197,6 +229,9 @@ class AlarmAdapter(
                 stopActiveEffects()
             }
 
+            binding.btnToggleAlarmActive.setOnClickListener {
+                onToggleActive(item, !item.isActive)
+            }
             binding.btnEditAlarm.setOnClickListener { onEditClick(item) }
             binding.btnNavigateAlarm.setOnClickListener { onNavigateClick(item) }
             binding.btnAlarmMore.setOnClickListener { anchor -> onMoreClick(anchor, item) }
@@ -257,6 +292,7 @@ class AlarmAdapter(
         }
 
         fun stopActiveEffects() {
+            binding.cardAlarmRoot.animate().cancel()
             radarPulseAnimator?.cancel()
             radarPulseAnimator = null
             dotPulseAnimator?.cancel()

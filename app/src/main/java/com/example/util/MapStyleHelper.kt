@@ -49,6 +49,7 @@ object MapStyleHelper {
     const val BUILDINGS_3D_LAYER_ID = "pinwake-3d-buildings"
     private const val SOURCE_OPENMAPTILES = "openmaptiles"
     private const val SOURCE_LAYER_BUILDING = "building"
+    private val styleFontStackCache = java.util.WeakHashMap<Style, Array<String>>()
 
     /**
      * Configures MapLibre for flagship Google Maps-like responsiveness, full-DPI sharpness,
@@ -911,15 +912,25 @@ object MapStyleHelper {
     }
 
     private fun resolveStyleFontStack(style: Style): Array<String> {
+        synchronized(styleFontStackCache) {
+            styleFontStackCache[style]?.let { return it }
+        }
         for (layer in style.layers) {
             if (layer is SymbolLayer && !layer.id.startsWith("pinwake-")) {
                 val fonts = layer.textFont.value
                 if (fonts != null && fonts.isNotEmpty()) {
+                    synchronized(styleFontStackCache) {
+                        styleFontStackCache[style] = fonts
+                    }
                     return fonts
                 }
             }
         }
-        return arrayOf("Noto Sans Bold", "Noto Sans Regular")
+        val fallback = arrayOf("Noto Sans Bold", "Noto Sans Regular")
+        synchronized(styleFontStackCache) {
+            styleFontStackCache[style] = fallback
+        }
+        return fallback
     }
 
     private fun buildSavedPlaceLabel(context: Context, place: GeoAlarmEntity): String {

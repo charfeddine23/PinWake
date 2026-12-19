@@ -125,39 +125,21 @@ class InAppNavigationActivity : AppCompatActivity() {
     private val announcedAlertIds = HashSet<Long>()
     private var dismissedBannerAlertId: Long? = null
     private var isGpsDialogShowing = false
-    private var pendingRingtoneCallback: ((uri: String?, title: String) -> Unit)? = null
     private var sysTopInset = 0
     private var sysBottomInset = 0
     private var sysLeftInset = 0
     private var sysRightInset = 0
+    private var lastNavUiUpdateElapsedMs = 0L
+    private var lastOverlayGeofenceKey: String? = null
+    private var lastOverlayAltKey: String? = null
+    private var lastOverlayRouteKey: String? = null
+    private var lastOverlayWaypointsKey: String? = null
+    private var lastOverlayDestKey: String? = null
+    private var lastOverlayAlertsKey: String? = null
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { }
-
-    private val ringtonePickerLauncher = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        val callback = pendingRingtoneCallback
-        pendingRingtoneCallback = null
-        if (result.resultCode != RESULT_OK || callback == null) return@registerForActivityResult
-        val pickedUri = result.data?.let {
-            IntentCompat.getParcelableExtra(it, RingtoneManager.EXTRA_RINGTONE_PICKED_URI, Uri::class.java)
-        }
-        val defaultUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-        if (pickedUri == null || pickedUri == defaultUri) {
-            callback(null, getString(R.string.ringtone_default_alarm))
-        } else {
-            val resolvedTitle = runCatching {
-                RingtoneManager.getRingtone(this, pickedUri)?.getTitle(this)
-            }.getOrNull()
-                ?.trim()
-                ?.takeIf { it.isNotBlank() }
-                ?: pickedUri.lastPathSegment
-                ?: getString(R.string.ringtone_default_alarm)
-            callback(pickedUri.toString(), resolvedTitle.take(80))
-        }
-    }
 
     private val locationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -283,10 +265,17 @@ class InAppNavigationActivity : AppCompatActivity() {
                 androidx.constraintlayout.widget.ConstraintLayout.LayoutParams
             val targetTop = baseTopMargin + sysBars.top
             val sideInsetMargin = (14f * density).toInt()
-            hudParams.topMargin = targetTop
-            hudParams.marginStart = sideInsetMargin + sysBars.left
-            hudParams.marginEnd = sideInsetMargin + sysBars.right
-            binding.cardManeuverHud.layoutParams = hudParams
+            val targetStart = sideInsetMargin + sysBars.left
+            val targetEnd = sideInsetMargin + sysBars.right
+            if (hudParams.topMargin != targetTop ||
+                hudParams.marginStart != targetStart ||
+                hudParams.marginEnd != targetEnd
+            ) {
+                hudParams.topMargin = targetTop
+                hudParams.marginStart = targetStart
+                hudParams.marginEnd = targetEnd
+                binding.cardManeuverHud.layoutParams = hudParams
+            }
 
             val targetBottomPad = baseBottomPad + sysBars.bottom
             if (binding.navBottomHudContent.paddingBottom != targetBottomPad) {
@@ -598,10 +587,6 @@ class InAppNavigationActivity : AppCompatActivity() {
             initialVibrateEnabled = alarm?.vibrateEnabled ?: true,
             initialRingtoneUri = alarm?.ringtoneUri,
             initialRingtoneTitle = alarm?.ringtoneTitle,
-            onPickRingtone = { currentUri, onPicked ->
-                pendingRingtoneCallback = onPicked
-                launchRingtonePickerWithUri(currentUri)
-            },
             onConfirmStart = { selection ->
                 if (!selection.alertEnabled) {
                     val activeAlarm = linkedAlarm
@@ -637,20 +622,6 @@ class InAppNavigationActivity : AppCompatActivity() {
                 }
             }
         ).show()
-    }
-
-    private fun launchRingtonePickerWithUri(currentUriString: String?) {
-        val defaultUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-        val existingUri = currentUriString?.let { runCatching { Uri.parse(it) }.getOrNull() } ?: defaultUri
-        val pickerIntent = android.content.Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
-            putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM)
-            putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, getString(R.string.map_ringtone_label))
-            putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
-            putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
-            putExtra(RingtoneManager.EXTRA_RINGTONE_DEFAULT_URI, defaultUri)
-            putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, existingUri)
-        }
-        runCatching { ringtonePickerLauncher.launch(pickerIntent) }
     }
 
     private fun armWakeAlarmBeforeArrival(
@@ -788,14 +759,24 @@ class InAppNavigationActivity : AppCompatActivity() {
 
         map.setStyle(Style.Builder().fromUri(styleOption.styleUrl)) { style ->
             if (isDestroyed || isFinishing) return@setStyle
+            resetOverlayCacheKeys()
             MapStyleHelper.applyGoogleNavigationStyling(
                 style = style,
                 mode = styleOption,
                 enable3dBuildings = enable3d
             )
             enableLocationPuck(style)
-            updateMapOverlays(lastProgressState)
+            updateMapOverlays(lastProgressState, forceRefresh = true)
         }
+    }
+
+    private fun resetOverlayCacheKeys() {
+        lastOverlayGeofenceKey = null
+        lastOverlayAltKey = null
+        lastOverlayRouteKey = null
+        lastOverlayWaypointsKey = null
+        lastOverlayDestKey = null
+        lastOverlayAlertsKey = null
     }
 
     @SuppressLint("MissingPermission")
@@ -876,6 +857,7 @@ class InAppNavigationActivity : AppCompatActivity() {
 
     private fun onNewLocation(location: Location) {
         if (isDestroyed || isFinishing) return
+        if (!GpsEnforcementHelper.isValidCoordinate(location)) return
         if (!shouldAcceptLocationFix(location)) return
         lastAcceptedLocation = location
         latestUserLocation = location
@@ -900,6 +882,12 @@ class InAppNavigationActivity : AppCompatActivity() {
             }
             return
         }
+
+        val elapsedNow = android.os.SystemClock.elapsedRealtime()
+        if (lastProgressState != null && elapsedNow - lastNavUiUpdateElapsedMs < MIN_NAV_UI_UPDATE_MS) {
+            return
+        }
+        lastNavUiUpdateElapsedMs = elapsedNow
 
         val speedMps = if (location.hasSpeed()) location.speed else null
         val progress = InAppNavigationEngine.computeProgress(
@@ -938,6 +926,7 @@ class InAppNavigationActivity : AppCompatActivity() {
     }
 
     private fun requestRoute(fromLat: Double, fromLon: Double, force: Boolean) {
+        if (!fromLat.isFinite() || !fromLon.isFinite() || !destLat.isFinite() || !destLon.isFinite()) return
         val now = System.currentTimeMillis()
         if (!force && (isFetchingRoute || now - lastRouteFetchMs < REROUTE_COOLDOWN_MS)) return
 
@@ -1103,61 +1092,84 @@ class InAppNavigationActivity : AppCompatActivity() {
         renderUpcomingSteps(currentRoute?.steps.orEmpty())
     }
 
-    private fun updateMapOverlays(progress: NavProgressState? = null) {
+    private fun updateMapOverlays(
+        progress: NavProgressState? = null,
+        forceRefresh: Boolean = false
+    ) {
+        if (isDestroyed || isFinishing) return
         val style = navMap?.style ?: return
         if (!style.isFullyLoaded) return
 
         val isDark = OpenFreeMapStyles.getSavedStyle(this).isDark
-        val circleFeature = MapStyleHelper.createGeodesicCircleFeature(
-            lat = destLat,
-            lon = destLon,
-            radiusMeters = radiusMeters
-        )
-        MapStyleHelper.ensureGeofenceCircleLayers(
-            style = style,
-            sourceId = NAV_GEOFENCE_SOURCE_ID,
-            fillLayerId = NAV_GEOFENCE_FILL_ID,
-            lineLayerId = NAV_GEOFENCE_LINE_ID,
-            features = FeatureCollection.fromFeature(circleFeature),
-            isDark = isDark
-        )
 
-        val altLines = alternativeRoutes.map { r ->
-            r.points.map { Point.fromLngLat(it.longitude, it.latitude) }
+        val geofenceKey = "$destLat:$destLon:$radiusMeters:$isDark"
+        if (forceRefresh || geofenceKey != lastOverlayGeofenceKey) {
+            lastOverlayGeofenceKey = geofenceKey
+            val circleFeature = MapStyleHelper.createGeodesicCircleFeature(
+                lat = destLat,
+                lon = destLon,
+                radiusMeters = radiusMeters
+            )
+            MapStyleHelper.ensureGeofenceCircleLayers(
+                style = style,
+                sourceId = NAV_GEOFENCE_SOURCE_ID,
+                fillLayerId = NAV_GEOFENCE_FILL_ID,
+                lineLayerId = NAV_GEOFENCE_LINE_ID,
+                features = FeatureCollection.fromFeature(circleFeature),
+                isDark = isDark
+            )
         }
-        MapStyleHelper.ensureAlternativeRoutesLayer(
-            style = style,
-            sourceId = NAV_ALT_ROUTES_SOURCE_ID,
-            lineLayerId = NAV_ALT_ROUTES_LINE_ID,
-            alternativePolylines = altLines,
-            belowLayerId = NAV_DEST_HALO_ID,
-            isDark = isDark
-        )
+
+        val altKey = "$isDark:${alternativeRoutes.size}:${alternativeRoutes.joinToString("|") { "${it.routeIndex}:${it.points.size}" }}"
+        if (forceRefresh || altKey != lastOverlayAltKey) {
+            lastOverlayAltKey = altKey
+            val altLines = alternativeRoutes.map { r ->
+                r.points.map { Point.fromLngLat(it.longitude, it.latitude) }
+            }
+            MapStyleHelper.ensureAlternativeRoutesLayer(
+                style = style,
+                sourceId = NAV_ALT_ROUTES_SOURCE_ID,
+                lineLayerId = NAV_ALT_ROUTES_LINE_ID,
+                alternativePolylines = altLines,
+                belowLayerId = NAV_DEST_HALO_ID,
+                isDark = isDark
+            )
+        }
 
         val route = currentRoute
-        val points = (progress?.remainingRoutePoints ?: route?.points).orEmpty().map {
-            Point.fromLngLat(it.longitude, it.latitude)
+        val rawPoints = (progress?.remainingRoutePoints ?: route?.points).orEmpty()
+        val firstPt = rawPoints.firstOrNull()
+        val routeKey = "$isDark:${route?.isOfflineDirectFallback}:${rawPoints.size}:" +
+            "${firstPt?.let { ((it.latitude * 10000).toInt()) } ?: 0}:" +
+            "${firstPt?.let { ((it.longitude * 10000).toInt()) } ?: 0}"
+        if (forceRefresh || routeKey != lastOverlayRouteKey) {
+            lastOverlayRouteKey = routeKey
+            val points = rawPoints.map { Point.fromLngLat(it.longitude, it.latitude) }
+            MapStyleHelper.ensureNavigationPolylineLayers(
+                style = style,
+                sourceId = NAV_ROUTE_SOURCE_ID,
+                casingLayerId = NAV_ROUTE_CASING_ID,
+                lineLayerId = NAV_ROUTE_LINE_ID,
+                points = points,
+                isDashed = route?.isOfflineDirectFallback ?: true,
+                visible = points.size >= 2,
+                belowLayerId = NAV_DEST_HALO_ID,
+                isDark = isDark
+            )
         }
-        MapStyleHelper.ensureNavigationPolylineLayers(
-            style = style,
-            sourceId = NAV_ROUTE_SOURCE_ID,
-            casingLayerId = NAV_ROUTE_CASING_ID,
-            lineLayerId = NAV_ROUTE_LINE_ID,
-            points = points,
-            isDashed = route?.isOfflineDirectFallback ?: true,
-            visible = points.size >= 2,
-            belowLayerId = NAV_DEST_HALO_ID,
-            isDark = isDark
-        )
 
-        MapStyleHelper.ensureWaypointMarkersLayer(
-            context = this,
-            style = style,
-            sourceId = NAV_WAYPOINTS_SOURCE_ID,
-            symbolLayerId = NAV_WAYPOINTS_SYMBOL_ID,
-            waypoints = waypoints,
-            isDark = isDark
-        )
+        val wpKey = "$isDark:${waypoints.joinToString("|") { "${it.latitude}:${it.longitude}:${it.label}" }}"
+        if (forceRefresh || wpKey != lastOverlayWaypointsKey) {
+            lastOverlayWaypointsKey = wpKey
+            MapStyleHelper.ensureWaypointMarkersLayer(
+                context = this,
+                style = style,
+                sourceId = NAV_WAYPOINTS_SOURCE_ID,
+                symbolLayerId = NAV_WAYPOINTS_SYMBOL_ID,
+                waypoints = waypoints,
+                isDark = isDark
+            )
+        }
 
         val destPin = linkedAlarm ?: GeoAlarmEntity(
             id = 1L,
@@ -1169,24 +1181,33 @@ class InAppNavigationActivity : AppCompatActivity() {
             isActive = true,
             favoriteCategory = FavoriteCategory.NONE
         )
-        MapStyleHelper.ensureSavedPlaceMarkersLayer(
-            context = this,
-            style = style,
-            sourceId = NAV_DEST_SOURCE_ID,
-            haloLayerId = NAV_DEST_HALO_ID,
-            symbolLayerId = NAV_DEST_SYMBOL_ID,
-            favorites = listOf(destPin),
-            isDark = isDark
-        )
+        val destKey = "$isDark:${destPin.id}:${destPin.title}:${destPin.latitude}:${destPin.longitude}:" +
+            "${destPin.isActive}:${destPin.favoriteCategory}:${destPin.customIconKey}"
+        if (forceRefresh || destKey != lastOverlayDestKey) {
+            lastOverlayDestKey = destKey
+            MapStyleHelper.ensureSavedPlaceMarkersLayer(
+                context = this,
+                style = style,
+                sourceId = NAV_DEST_SOURCE_ID,
+                haloLayerId = NAV_DEST_HALO_ID,
+                symbolLayerId = NAV_DEST_SYMBOL_ID,
+                favorites = listOf(destPin),
+                isDark = isDark
+            )
+        }
 
-        MapStyleHelper.ensureRoadAlertsLayer(
-            context = this,
-            style = style,
-            sourceId = NAV_ALERTS_SOURCE_ID,
-            symbolLayerId = NAV_ALERTS_SYMBOL_ID,
-            alerts = activeRoadAlerts,
-            isDark = isDark
-        )
+        val alertsKey = "$isDark:${activeRoadAlerts.joinToString("|") { "${it.id}:${it.type}:${it.expiresAt}" }}"
+        if (forceRefresh || alertsKey != lastOverlayAlertsKey) {
+            lastOverlayAlertsKey = alertsKey
+            MapStyleHelper.ensureRoadAlertsLayer(
+                context = this,
+                style = style,
+                sourceId = NAV_ALERTS_SOURCE_ID,
+                symbolLayerId = NAV_ALERTS_SYMBOL_ID,
+                alerts = activeRoadAlerts,
+                isDark = isDark
+            )
+        }
     }
 
     private fun renderLaneGuidance(lanes: List<NavLaneHint>) {
@@ -1503,7 +1524,7 @@ class InAppNavigationActivity : AppCompatActivity() {
         }
         startLiveLocationUpdates()
         if (!GpsEnforcementHelper.isGpsProviderEnabled(this)) {
-            showGpsEnablePromptIfNeeded(mandatory = linkedAlarm?.isActive == true)
+            showGpsEnablePromptIfNeeded(mandatory = false)
         }
     }
 
@@ -1562,6 +1583,7 @@ class InAppNavigationActivity : AppCompatActivity() {
         const val EXTRA_WAYPOINT_LABELS = "extra_waypoint_labels"
 
         private const val REROUTE_COOLDOWN_MS = 12_000L
+        private const val MIN_NAV_UI_UPDATE_MS = 800L
         private const val NAV_GEOFENCE_SOURCE_ID = "pinwake-nav-geofence-source"
         private const val NAV_GEOFENCE_FILL_ID = "pinwake-nav-geofence-fill"
         private const val NAV_GEOFENCE_LINE_ID = "pinwake-nav-geofence-line"

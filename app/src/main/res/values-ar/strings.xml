@@ -381,6 +381,11 @@
     <string name="filter_armed">المفعّلة</string>
     <string name="filter_favorites">المفضلة</string>
     <string name="action_quick_edit">تعديل</string>
+    <string name="action_disable_alarm">تعطيل</string>
+    <string name="action_enable_alarm">تفعيل</string>
+    <string name="alarm_disabled_toast">تم تعطيل المنبه: %1$s</string>
+    <string name="alarm_enabled_toast">تم تفعيل المنبه: %1$s</string>
+    <string name="cd_toggle_alarm_active">تفعيل أو تعطيل المنبه</string>
     <string name="action_duplicate_alarm">تكرار</string>
     <string name="action_share_alarm">مشاركة النقطة</string>
     <string name="alarm_duplicated_toast">تم تكرار %1$s</string>
@@ -609,4 +614,18 @@
     <string name="smart_poll_next_check_mins">%1$d د</string>
     <string name="smart_poll_next_check_soon">أقل من د</string>
     <string name="hero_live_radar_smart">%1$s</string>
+
+    <!-- إعدادات السائل الزجاجي LiquidGlass -->
+    <string name="settings_section_liquid_glass">السائل الزجاجي (LiquidGlass)</string>
+    <string name="settings_liquid_glass_subtitle">أسطح زجاجية عاكسة وتشبع لوني وشريط تنقّل عائم</string>
+    <string name="settings_liquid_glass_enable_title">تفعيل الزجاج السائل</string>
+    <string name="settings_liquid_glass_enable_subtitle">شفافية 40%، تشبع 1.5×، ضبابية 8 dp بدقة 0.33× وعدسة AGSL على Android 13+</string>
+    <string name="settings_glass_performance_title">وضع الأداء للزجاج</string>
+    <string name="settings_glass_performance_subtitle">تعطيل العدسة واستبدالها بتضبيب صقيعي مضاعف (16 dp بدقة 0.25×)</string>
+    <string name="settings_progressive_blur_title">الضبابية المتدرجة للشريط العلوي</string>
+    <string name="settings_progressive_blur_subtitle">تدرّج ناعم من 8 نقاط خلف الشريط العلوي (حد أقصى 24 dp، تلاشي 16 dp)</string>
+    <string name="settings_reduce_dynamic_blur_title">تقليل الضبابية الديناميكية</string>
+    <string name="settings_reduce_dynamic_blur_subtitle">الاعتماد على لون شفاف ثابت دون ضبابية RenderEffect الحية</string>
+    <string name="settings_reduce_animation_title">تقليل الحركة</string>
+    <string name="settings_reduce_animation_subtitle">تعطيل فيزياء النابض والانتقال الفوري لكبسولة الشريط السفلي</string>
 </resources>

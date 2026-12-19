@@ -2374,6 +2374,160 @@ class ExampleRobolectricTest {
         assertTrue(com.example.util.GpsEnforcementHelper.isBetterLocation(freshGps, oldCoarse))
         assertTrue(com.example.util.GpsEnforcementHelper.isFreshHighPrecision(freshGps))
         assertFalse(com.example.util.GpsEnforcementHelper.isFreshHighPrecision(oldCoarse))
+
+        val missingAccuracy = android.location.Location(android.location.LocationManager.GPS_PROVIDER).apply {
+            latitude = 25.2048
+            longitude = 55.2708
+            time = nowMs
+            elapsedRealtimeNanos = nowNs
+        }
+        assertFalse(com.example.util.GpsEnforcementHelper.isFreshHighPrecision(missingAccuracy))
+    }
+
+    @Test
+    fun `liquidGlassSettings default false persist toggles and expose exact spec formulas`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        com.example.util.liquidglass.LiquidGlassSettings.resetDefaults(context)
+
+        val defaults = com.example.util.liquidglass.LiquidGlassSettings.getSnapshot(context)
+        assertFalse(defaults.liquidGlass)
+        assertFalse(defaults.glassPerformance)
+        assertFalse(defaults.progressiveBlur)
+        assertFalse(defaults.reduceDynamicBlur)
+        assertFalse(defaults.reduceAnimation)
+
+        com.example.util.liquidglass.LiquidGlassSettings.setLiquidGlassEnabled(context, true)
+        com.example.util.liquidglass.LiquidGlassSettings.setGlassPerformanceEnabled(context, true)
+        com.example.util.liquidglass.LiquidGlassSettings.setProgressiveBlurEnabled(context, true)
+        com.example.util.liquidglass.LiquidGlassSettings.setReduceDynamicBlurEnabled(context, true)
+        com.example.util.liquidglass.LiquidGlassSettings.setReduceAnimationEnabled(context, true)
+
+        val updated = com.example.util.liquidglass.LiquidGlassSettings.getSnapshot(context)
+        assertTrue(updated.liquidGlass)
+        assertTrue(updated.glassPerformance)
+        assertTrue(updated.progressiveBlur)
+        assertTrue(updated.reduceDynamicBlur)
+        assertTrue(updated.reduceAnimation)
+        assertFalse(updated.isLensEnabled)
+        assertFalse(updated.isDynamicBlurEnabled)
+
+        // Colors, vibrancy, blur/scale, lens, shadow, pill & top-fade specs
+        assertEquals(1.5f, com.example.util.liquidglass.LiquidGlassSpec.SATURATION, 0.001f)
+        assertEquals(0.40f, com.example.util.liquidglass.LiquidGlassSpec.SURFACE_OPACITY, 0.001f)
+        assertEquals(0x66FAFAFA, com.example.util.liquidglass.LiquidGlassSpec.surfaceColor(false))
+        assertEquals(0x66121212, com.example.util.liquidglass.LiquidGlassSpec.surfaceColor(true))
+        assertEquals(0xFF000000.toInt(), com.example.util.liquidglass.LiquidGlassSpec.contentColor(false))
+        assertEquals(0xFFFFFFFF.toInt(), com.example.util.liquidglass.LiquidGlassSpec.contentColor(true))
+        assertEquals(128, android.graphics.Color.alpha(com.example.util.liquidglass.LiquidGlassSpec.indicatorColor(false)))
+        assertEquals(36, android.graphics.Color.alpha(com.example.util.liquidglass.LiquidGlassSpec.indicatorColor(true)))
+
+        assertEquals(8f * 0.33f, com.example.util.liquidglass.LiquidGlassSpec.blurRadiusPx(1f, false), 0.001f)
+        assertEquals(16f * 0.25f, com.example.util.liquidglass.LiquidGlassSpec.blurRadiusPx(1f, true), 0.001f)
+        assertEquals(24f * 0.33f, com.example.util.liquidglass.LiquidGlassSpec.effectiveLensHeightPx(1f), 0.001f)
+        assertEquals(24f * 0.33f, com.example.util.liquidglass.LiquidGlassSpec.effectiveLensAmountPx(1f), 0.001f)
+
+        val stops = com.example.util.liquidglass.LiquidGlassSpec.topFadeStops()
+        assertEquals(8, stops.size)
+        assertEquals(0.60f, stops.first().first, 0.001f)
+        assertEquals(1.0f, stops.first().second, 0.001f)
+        assertEquals(1.0f, stops.last().first, 0.001f)
+        assertEquals(0.0f, stops.last().second, 0.001f)
+
+        // Reset defaults cleanly for other tests
+        com.example.util.liquidglass.LiquidGlassSettings.resetDefaults(context)
+    }
+
+    @Test
+    fun `alarmAdapter shows disable button for active alarms and enable button for inactive alarms`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val themedContext = androidx.appcompat.view.ContextThemeWrapper(context, R.style.Theme_PinWake)
+        val parent = android.widget.FrameLayout(themedContext)
+
+        val toggled = mutableListOf<Pair<Long, Boolean>>()
+        val adapter = com.example.ui.dashboard.AlarmAdapter(
+            onToggleActive = { alarm, enable -> toggled.add(alarm.id to enable) },
+            onEditClick = {},
+            onNavigateClick = {},
+            onMoreClick = { _, _ -> }
+        )
+
+        val activeAlarm = com.example.data.local.entity.GeoAlarmEntity(
+            id = 10L,
+            title = "Airport",
+            address = "Terminal 1",
+            latitude = 36.70,
+            longitude = 3.20,
+            radiusMeters = 500,
+            isActive = true,
+            lastDistanceMeters = 1200f
+        )
+        val inactiveAlarm = activeAlarm.copy(id = 11L, title = "Office", isActive = false, lastDistanceMeters = null)
+
+        adapter.submitList(listOf(activeAlarm, inactiveAlarm))
+        val vhActive = adapter.onCreateViewHolder(parent, 0)
+        adapter.onBindViewHolder(vhActive, 0)
+        val activeBtn = vhActive.itemView.findViewById<android.view.View>(R.id.btnToggleAlarmActive)
+        val activeLabel = vhActive.itemView.findViewById<android.widget.TextView>(R.id.tvToggleAlarmLabel)
+        assertEquals(context.getString(R.string.action_disable_alarm), activeLabel.text.toString())
+        assertTrue(activeBtn.layoutParams.height >= (48f * context.resources.displayMetrics.density).toInt())
+        activeBtn.performClick()
+        assertEquals(10L to false, toggled.last())
+
+        val vhInactive = adapter.onCreateViewHolder(parent, 0)
+        adapter.onBindViewHolder(vhInactive, 1)
+        val inactiveBtn = vhInactive.itemView.findViewById<android.view.View>(R.id.btnToggleAlarmActive)
+        val inactiveLabel = vhInactive.itemView.findViewById<android.widget.TextView>(R.id.tvToggleAlarmLabel)
+        assertEquals(context.getString(R.string.action_enable_alarm), inactiveLabel.text.toString())
+        inactiveBtn.performClick()
+        assertEquals(11L to true, toggled.last())
+
+        // Verify detach stops active effects safely
+        adapter.onViewDetachedFromWindow(vhActive)
+    }
+
+    @Test
+    fun `alarmsActivity hides emptyAlarmsScroll by default and inAppNavigation launches safely with active alarm`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val alarmsController = org.robolectric.Robolectric.buildActivity(
+            com.example.ui.alarms.AlarmsActivity::class.java
+        ).setup()
+        val alarmsActivity = alarmsController.get()
+        val emptyScroll = alarmsActivity.findViewById<android.view.View>(R.id.emptyAlarmsScroll)
+        assertTrue(emptyScroll != null)
+        alarmsController.pause().stop().destroy()
+
+        val navIntent = com.example.util.NavigationAssistHelper.buildInAppNavigationIntent(
+            context = context,
+            latitude = 36.7538,
+            longitude = 3.0588,
+            label = "Central Station",
+            alarmId = 99L,
+            radiusMeters = 500
+        )
+        assertEquals(99L, navIntent.getLongExtra(com.example.ui.nav.InAppNavigationActivity.EXTRA_ALARM_ID, -1L))
+        assertEquals(500, navIntent.getIntExtra(com.example.ui.nav.InAppNavigationActivity.EXTRA_RADIUS_METERS, 0))
+        assertEquals(
+            com.example.ui.nav.InAppNavigationActivity::class.java.name,
+            navIntent.component?.className
+        )
+
+        val emptyRoute = com.example.util.NavRoute(
+            profile = com.example.util.TravelProfile.DRIVING,
+            points = listOf(com.example.util.NavPoint(36.75, 3.05)),
+            steps = emptyList(),
+            totalDistanceMeters = 0.0,
+            totalDurationSeconds = 0.0,
+            isOfflineDirectFallback = true
+        )
+        val progress = com.example.util.InAppNavigationEngine.computeProgress(
+            route = emptyRoute,
+            currentLat = 36.75,
+            currentLon = 3.05,
+            currentSpeedMps = 0f,
+            geofenceRadiusMeters = 500
+        )
+        assertTrue(progress.hasArrived)
+        assertEquals(com.example.util.ManeuverIconType.ARRIVE, progress.upcomingStep.iconType)
     }
 }
 

@@ -21,14 +21,16 @@
                 tools:itemCount="3"
                 tools:listitem="@layout/item_alarm_card" />
 
-            <ScrollView
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:clipToPadding="false"
-                android:fillViewport="true"
-                android:paddingTop="136dp"
-                android:paddingBottom="148dp"
-                android:scrollbars="none">
+    <ScrollView
+        android:id="@+id/emptyAlarmsScroll"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:fillViewport="true"
+        android:paddingTop="136dp"
+        android:paddingBottom="148dp"
+        android:scrollbars="none"
+        android:visibility="gone">
 
         <LinearLayout
             android:id="@+id/emptyAlarmsCard"

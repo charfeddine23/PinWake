@@ -381,6 +381,11 @@
     <string name="filter_armed">Armed</string>
     <string name="filter_favorites">Favorites</string>
     <string name="action_quick_edit">Edit</string>
+    <string name="action_disable_alarm">Disable</string>
+    <string name="action_enable_alarm">Enable</string>
+    <string name="alarm_disabled_toast">Alarm disabled: %1$s</string>
+    <string name="alarm_enabled_toast">Alarm enabled: %1$s</string>
+    <string name="cd_toggle_alarm_active">Toggle wake alarm</string>
     <string name="action_duplicate_alarm">Duplicate</string>
     <string name="action_share_alarm">Share Pin</string>
     <string name="alarm_duplicated_toast">Duplicated %1$s</string>
@@ -609,4 +614,18 @@
     <string name="smart_poll_next_check_mins">%1$dm</string>
     <string name="smart_poll_next_check_soon">&lt;1m</string>
     <string name="hero_live_radar_smart">%1$s</string>
+
+    <!-- LiquidGlass Settings -->
+    <string name="settings_section_liquid_glass">LiquidGlass</string>
+    <string name="settings_liquid_glass_subtitle">Refractive glass surfaces, vibrancy, and floating navigation bar</string>
+    <string name="settings_liquid_glass_enable_title">LiquidGlass Effect</string>
+    <string name="settings_liquid_glass_enable_subtitle">Enable translucent glass (40% tint, 1.5× vibrancy, 8 dp blur, 0.33× scale, AGSL lens on Android 13+)</string>
+    <string name="settings_glass_performance_title">Glass Performance Mode</string>
+    <string name="settings_glass_performance_subtitle">Disable lens shader and use doubled frost blur (16 dp, 0.25× scale)</string>
+    <string name="settings_progressive_blur_title">Progressive Top Blur</string>
+    <string name="settings_progressive_blur_subtitle">Apply smooth 8-stop fade blur behind the top bar (24 dp max, 16 dp fade)</string>
+    <string name="settings_reduce_dynamic_blur_title">Reduce Dynamic Blur</string>
+    <string name="settings_reduce_dynamic_blur_subtitle">Use solid translucent tint without real-time RenderEffect blur</string>
+    <string name="settings_reduce_animation_title">Reduce Animation</string>
+    <string name="settings_reduce_animation_subtitle">Disable spring physics and squash/stretch pill transitions</string>
 </resources>

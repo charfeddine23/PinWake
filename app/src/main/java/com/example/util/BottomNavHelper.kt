@@ -13,6 +13,10 @@ import com.example.ui.alarms.AlarmsActivity
 import com.example.ui.history.TripsHistoryActivity
 import com.example.ui.map.MapPickerActivity
 import com.example.ui.settings.SettingsActivity
+import com.example.util.liquidglass.GlassSelectionPillAnimator
+import com.example.util.liquidglass.LiquidGlassHelper
+import com.example.util.liquidglass.LiquidGlassSettings
+import com.example.util.liquidglass.LiquidGlassSpec
 
 enum class BottomNavTab {
     HOME,
@@ -32,11 +36,39 @@ object BottomNavHelper {
         onHomeReclicked: (() -> Unit)? = null
     ) {
         val dock = rootView.findViewById<View>(R.id.bottomNavDock) ?: return
-        dock.setBackgroundResource(R.drawable.bg_bottom_nav_dock)
+        val density = rootView.resources.displayMetrics.density
+        val glassSnap = LiquidGlassSettings.getSnapshot(activity)
+        val useGlass = glassSnap.liquidGlass
+        val isDark = ThemeManager.isNightModeActive(activity)
+
+        if (useGlass) {
+            LiquidGlassHelper.applySurface(
+                view = dock,
+                isDark = isDark,
+                cornerRadiusDp = 999f,
+                shadowSpec = LiquidGlassSpec.ShadowSpec.Default
+            )
+        } else {
+            dock.setBackgroundResource(R.drawable.bg_bottom_nav_dock)
+            LiquidGlassHelper.clearRenderEffect(dock)
+        }
 
         val activeBg = R.drawable.bg_bottom_nav_active
-        val activeIconColor = ContextCompat.getColor(activity, R.color.bottom_nav_icon_active)
-        val inactiveIconColor = ContextCompat.getColor(activity, R.color.bottom_nav_icon_inactive)
+        val activeIconColor = if (useGlass) {
+            LiquidGlassSpec.contentColor(isDark)
+        } else {
+            ContextCompat.getColor(activity, R.color.bottom_nav_icon_active)
+        }
+        val inactiveIconColor = if (useGlass) {
+            android.graphics.Color.argb(
+                158,
+                android.graphics.Color.red(activeIconColor),
+                android.graphics.Color.green(activeIconColor),
+                android.graphics.Color.blue(activeIconColor)
+            )
+        } else {
+            ContextCompat.getColor(activity, R.color.bottom_nav_icon_inactive)
+        }
         val centerActionIconColor = ContextCompat.getColor(activity, R.color.uber_cta_ink)
 
         val homeTab = rootView.findViewById<View>(R.id.navTabHome)
@@ -64,6 +96,23 @@ object BottomNavHelper {
         val settingsIcon = rootView.findViewById<ImageView>(R.id.ivNavTabSettings)
         val settingsLabel = rootView.findViewById<android.widget.TextView>(R.id.tvNavTabSettings)
 
+        val tabVerticalPad = if (useGlass) (LiquidGlassSpec.TAB_VERTICAL_PADDING_DP * density).toInt() else 0
+        val iconSizePx = if (useGlass) (LiquidGlassSpec.TAB_ICON_SIZE_DP * density).toInt() else (22f * density).toInt()
+        val pillInsetPx = if (useGlass) (LiquidGlassSpec.PILL_INSET_DP * density).toInt() else 0
+
+        listOf(homeTab, alarmsTab, pinTab, historyTab, settingsTab).forEach { tab ->
+            tab?.setPadding(pillInsetPx, tabVerticalPad, pillInsetPx, tabVerticalPad)
+        }
+        listOf(homeIcon, alarmsIcon, historyIcon, settingsIcon).forEach { icon ->
+            icon?.layoutParams?.let { lp ->
+                if (lp.width != iconSizePx || lp.height != iconSizePx) {
+                    lp.width = iconSizePx
+                    lp.height = iconSizePx
+                    icon.layoutParams = lp
+                }
+            }
+        }
+
         fun styleTab(
             bg: View?,
             icon: ImageView?,
@@ -76,11 +125,23 @@ object BottomNavHelper {
                 icon?.let { ImageViewCompat.setImageTintList(it, ColorStateList.valueOf(centerActionIconColor)) }
                 label?.setTextColor(activeIconColor)
             } else if (isSelected) {
-                bg?.setBackgroundResource(activeBg)
+                if (useGlass && bg != null) {
+                    LiquidGlassHelper.applySurface(
+                        view = bg,
+                        isDark = isDark,
+                        cornerRadiusDp = 999f,
+                        shadowSpec = LiquidGlassSpec.ShadowSpec.Pill,
+                        isIndicatorPill = true
+                    )
+                } else {
+                    bg?.setBackgroundResource(activeBg)
+                }
                 icon?.let { ImageViewCompat.setImageTintList(it, ColorStateList.valueOf(activeIconColor)) }
                 label?.setTextColor(activeIconColor)
             } else {
                 bg?.background = null
+                bg?.elevation = 0f
+                bg?.let { LiquidGlassHelper.clearRenderEffect(it) }
                 icon?.let { ImageViewCompat.setImageTintList(it, ColorStateList.valueOf(inactiveIconColor)) }
                 label?.setTextColor(inactiveIconColor)
             }
@@ -99,6 +160,7 @@ object BottomNavHelper {
         settingsTab?.let { TransitionHelper.attachLuxuryPressFeedback(it) }
 
         homeTab?.setOnClickListener {
+            if (useGlass && homeBg != null) GlassSelectionPillAnimator.pulseSelection(homeBg, isDark)
             if (activeTab == BottomNavTab.HOME) {
                 onHomeReclicked?.invoke()
             } else {
@@ -111,6 +173,7 @@ object BottomNavHelper {
         }
 
         alarmsTab?.setOnClickListener {
+            if (useGlass && alarmsBg != null) GlassSelectionPillAnimator.pulseSelection(alarmsBg, isDark)
             if (activeTab != BottomNavTab.ALARMS) {
                 TransitionHelper.startActivitySmooth(activity, Intent(activity, AlarmsActivity::class.java))
                 if (activity !is MainActivity) activity.finish()
@@ -118,6 +181,7 @@ object BottomNavHelper {
         }
 
         pinTab?.setOnClickListener {
+            if (useGlass && pinBg != null) GlassSelectionPillAnimator.animatePillTransition(pinBg, isPressed = true)
             if (onPinNewClick != null) {
                 onPinNewClick.invoke()
             } else {
@@ -126,6 +190,7 @@ object BottomNavHelper {
         }
 
         historyTab?.setOnClickListener {
+            if (useGlass && historyBg != null) GlassSelectionPillAnimator.pulseSelection(historyBg, isDark)
             if (activeTab != BottomNavTab.HISTORY) {
                 TransitionHelper.startActivitySmooth(activity, Intent(activity, TripsHistoryActivity::class.java))
                 if (activity !is MainActivity) activity.finish()
@@ -133,6 +198,7 @@ object BottomNavHelper {
         }
 
         settingsTab?.setOnClickListener {
+            if (useGlass && settingsBg != null) GlassSelectionPillAnimator.pulseSelection(settingsBg, isDark)
             if (activeTab != BottomNavTab.SETTINGS) {
                 TransitionHelper.startActivitySmooth(activity, Intent(activity, SettingsActivity::class.java))
                 if (activity !is MainActivity) activity.finish()
@@ -143,13 +209,55 @@ object BottomNavHelper {
     fun applyBottomInset(rootView: View, sysBottomInset: Int) {
         val dock = rootView.findViewById<View>(R.id.bottomNavDock) ?: return
         val density = rootView.resources.displayMetrics.density
+        val useGlass = LiquidGlassSettings.isLiquidGlassEnabled(rootView.context)
+        val lp = dock.layoutParams as? android.view.ViewGroup.MarginLayoutParams
+
+        if (useGlass) {
+            val gutterPx = (LiquidGlassSpec.NAV_BAR_GUTTER_DP * density).toInt()
+            val liftPx = (LiquidGlassSpec.NAV_BAR_LIFT_DP * density).toInt()
+            val floorPx = (LiquidGlassSpec.GESTURE_BAR_FLOOR_DP * density).toInt()
+            val targetBottomMargin = maxOf(sysBottomInset, floorPx) + liftPx
+            val targetHeight = (64f * density).toInt()
+
+            if (lp != null) {
+                var changed = false
+                if (lp.height != targetHeight) {
+                    lp.height = targetHeight
+                    changed = true
+                }
+                if (lp.leftMargin != gutterPx || lp.rightMargin != gutterPx) {
+                    lp.leftMargin = gutterPx
+                    lp.rightMargin = gutterPx
+                    changed = true
+                }
+                if (lp.bottomMargin != targetBottomMargin) {
+                    lp.bottomMargin = targetBottomMargin
+                    changed = true
+                }
+                if (changed) {
+                    dock.layoutParams = lp
+                }
+            }
+            val insetPad = (LiquidGlassSpec.PILL_INSET_DP * density).toInt()
+            if (dock.paddingLeft != insetPad || dock.paddingRight != insetPad ||
+                dock.paddingTop != 0 || dock.paddingBottom != 0
+            ) {
+                dock.setPadding(insetPad, 0, insetPad, 0)
+            }
+            return
+        }
+
         val baseHeight = (64f * density).toInt()
         val targetHeight = baseHeight + sysBottomInset
-        val lp = dock.layoutParams as? android.view.ViewGroup.MarginLayoutParams
         if (lp != null) {
             var changed = false
             if (lp.height != targetHeight) {
                 lp.height = targetHeight
+                changed = true
+            }
+            if (lp.leftMargin != 0 || lp.rightMargin != 0) {
+                lp.leftMargin = 0
+                lp.rightMargin = 0
                 changed = true
             }
             if (lp.bottomMargin != 0) {
@@ -161,7 +269,7 @@ object BottomNavHelper {
             }
         }
         if (dock.paddingBottom != sysBottomInset) {
-            dock.setPadding(dock.paddingLeft, dock.paddingTop, dock.paddingRight, sysBottomInset)
+            dock.setPadding((6f * density).toInt(), dock.paddingTop, (6f * density).toInt(), sysBottomInset)
         }
     }
 }

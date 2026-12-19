@@ -31,8 +31,6 @@ class TripAlertSettingsSheet(
     private val initialVibrateEnabled: Boolean = true,
     private val initialRingtoneUri: String? = null,
     private val initialRingtoneTitle: String? = null,
-    @Suppress("unused")
-    private val onPickRingtone: ((currentUri: String?, onPicked: (uri: String?, title: String) -> Unit) -> Unit)? = null,
     private val onConfirmStart: (TripAlertSelection) -> Unit
 ) {
     fun show() {

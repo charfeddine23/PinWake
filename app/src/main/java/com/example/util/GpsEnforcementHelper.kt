@@ -1,6 +1,7 @@
 package com.example.util
 
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
@@ -28,7 +29,6 @@ import java.util.TimeZone
 object GpsEnforcementHelper {
 
     private const val STALE_THRESHOLD_NS = 90_000_000_000L // 90 seconds
-    private const val STALE_THRESHOLD_MS = 90_000L
     private const val HIGH_ACCURACY_THRESHOLD_METERS = 30f
     private const val MAX_ACCEPTABLE_ACCURACY_METERS = 250f
     private const val COARSE_SETTLE_WINDOW_MS = 1_800L
@@ -95,7 +95,7 @@ object GpsEnforcementHelper {
     ): Boolean {
         if (!isValidCoordinate(location) || location == null) return false
         val ageOk = locationAgeMs(location) <= maxAgeMs
-        val accOk = !location.hasAccuracy() || location.accuracy <= maxAccuracyMeters
+        val accOk = location.hasAccuracy() && location.accuracy > 0f && location.accuracy <= maxAccuracyMeters
         return ageOk && accOk
     }
 
@@ -207,7 +207,8 @@ object GpsEnforcementHelper {
         onTimeout: (() -> Unit)? = null
     ): SingleFixHandle? {
         if (!PermissionHelper.hasTrackingLocation(context)) return null
-        val lm = context.getSystemService(LocationManager::class.java) ?: return null
+        val appContext = context.applicationContext
+        val lm = appContext.getSystemService(LocationManager::class.java) ?: return null
         val providers = supportedProviders(lm, includePassive = false)
         if (providers.isEmpty()) return null
 
@@ -307,6 +308,85 @@ object GpsEnforcementHelper {
     }
 
     /**
+     * Shared flow for centering on the user's current location: uses a recent cached fix
+     * immediately, upgrades with a high-accuracy single fix when needed, and ignores late
+     * fixes that are worse than the cached fix.
+     */
+    @SuppressLint("MissingPermission")
+    fun requestSmartCurrentLocation(
+        context: Context,
+        timeoutMs: Long = 12_000L,
+        onImmediateCached: (Location) -> Unit,
+        onFreshFix: (location: Location, shouldMoveCamera: Boolean) -> Unit,
+        onRejectedWorseFix: (() -> Unit)? = null,
+        onNoProviders: (usedCached: Boolean) -> Unit,
+        onOfflineWaiting: () -> Unit,
+        onTimeoutFallback: (cachedFallback: Location?) -> Unit,
+        onHandleFinished: () -> Unit
+    ): SingleFixHandle? {
+        if (!PermissionHelper.hasTrackingLocation(context)) return null
+        val appContext = context.applicationContext
+        val lm = appContext.getSystemService(LocationManager::class.java) ?: run {
+            onNoProviders(false)
+            return null
+        }
+
+        val best = getBestLocation(appContext)
+        val bestAcc = if (best != null && best.hasAccuracy() && best.accuracy > 0f) best.accuracy else 999f
+        val bestAgeMs = if (best != null) locationAgeMs(best) else Long.MAX_VALUE
+        val cachedImmediate = best?.takeIf { bestAgeMs <= 90_000L && bestAcc <= 100f }
+
+        if (cachedImmediate != null) {
+            onImmediateCached(cachedImmediate)
+            if (isFreshHighPrecision(cachedImmediate, maxAgeMs = 15_000L, maxAccuracyMeters = 25f)) {
+                return null
+            }
+        }
+
+        val providers = supportedProviders(lm, includePassive = false)
+        if (providers.isEmpty()) {
+            onNoProviders(cachedImmediate != null)
+            return null
+        }
+
+        if (cachedImmediate == null && isOffline(appContext)) {
+            onOfflineWaiting()
+        }
+
+        return requestHighAccuracySingleFix(
+            context = appContext,
+            timeoutMs = timeoutMs,
+            onFix = { location ->
+                onHandleFinished()
+                if (best != null && !isBetterLocation(location, best)) {
+                    onRejectedWorseFix?.invoke()
+                    return@requestHighAccuracySingleFix
+                }
+                val distMoved = if (cachedImmediate != null) {
+                    val result = FloatArray(1)
+                    Location.distanceBetween(
+                        cachedImmediate.latitude,
+                        cachedImmediate.longitude,
+                        location.latitude,
+                        location.longitude,
+                        result
+                    )
+                    result[0]
+                } else {
+                    Float.MAX_VALUE
+                }
+                onFreshFix(location, cachedImmediate == null || distMoved >= 12f)
+            },
+            onTimeout = {
+                onHandleFinished()
+                if (cachedImmediate == null) {
+                    onTimeoutFallback(best)
+                }
+            }
+        )
+    }
+
+    /**
      * Resolves an intelligent starting center when live/cached GPS is unavailable,
      * checking cached fixes first, then device network/SIM/timezone region, and
      * finally falling back to Dubai (25.2048, 55.2708).
@@ -380,6 +460,12 @@ object GpsEnforcementHelper {
         btnCancel.setOnClickListener {
             dialog.dismiss()
             onDismissed?.invoke()
+        }
+
+        val hostActivity = context as? Activity
+        if (hostActivity == null || hostActivity.isFinishing || hostActivity.isDestroyed) {
+            onDismissed?.invoke()
+            return
         }
 
         dialog.show()

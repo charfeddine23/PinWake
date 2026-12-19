@@ -52,6 +52,7 @@ import com.example.util.ThemeManager
 import com.example.util.TransitionHelper
 import com.google.android.material.chip.Chip
 import com.google.android.material.snackbar.Snackbar
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.launch
 
 class AlarmsActivity : AppCompatActivity() {
@@ -68,6 +69,7 @@ class AlarmsActivity : AppCompatActivity() {
     private lateinit var alarmAdapter: AlarmAdapter
     private var pendingNavAlarm: GeoAlarmEntity? = null
     private var pendingNavAlertSelection: TripAlertSelection? = null
+    private var pendingToggleAlarm: GeoAlarmEntity? = null
     private var pendingNavigationLaunch: (() -> Unit)? = null
     private var isGpsDialogShowing = false
     private var activeFilter: AlarmFilter = AlarmFilter.ALL
@@ -112,6 +114,17 @@ class AlarmsActivity : AppCompatActivity() {
     private val fineLocationLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) {
+        val toggleTarget = pendingToggleAlarm
+        pendingToggleAlarm = null
+        if (toggleTarget != null) {
+            if (PermissionHelper.hasTrackingLocation(this)) {
+                commitToggleAlarmActive(toggleTarget, enable = true)
+            } else {
+                Toast.makeText(this, R.string.perm_location_needed_to_arm, Toast.LENGTH_LONG).show()
+            }
+            return@registerForActivityResult
+        }
+
         val alarm = pendingNavAlarm
         val selection = pendingNavAlertSelection
         pendingNavAlarm = null
@@ -230,6 +243,9 @@ class AlarmsActivity : AppCompatActivity() {
 
     private fun setupRecyclerView() {
         alarmAdapter = AlarmAdapter(
+            onToggleActive = { alarm, enable ->
+                toggleAlarmActive(alarm, enable)
+            },
             onEditClick = { alarm ->
                 if (CircleAlarmPreferences.getCircleAlarmIds(this).contains(alarm.id) && alarm.isActive) {
                     val circleIntent = Intent(this, CircleAlarmActivity::class.java).apply {
@@ -369,10 +385,12 @@ class AlarmsActivity : AppCompatActivity() {
     private fun observeUiState() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.uiState.collect { state ->
-                    lastState = state
-                    renderState(state)
-                }
+                viewModel.uiState
+                    .distinctUntilChangedBy { it.alarms }
+                    .collect { state ->
+                        lastState = state
+                        renderState(state)
+                    }
             }
         }
     }
@@ -438,7 +456,9 @@ class AlarmsActivity : AppCompatActivity() {
             }
         }
         alarmAdapter.submitList(filtered)
-        binding.emptyAlarmsCard.visibility = if (filtered.isEmpty()) View.VISIBLE else View.GONE
+        val isEmpty = filtered.isEmpty()
+        binding.emptyAlarmsScroll.visibility = if (isEmpty) View.VISIBLE else View.GONE
+        binding.emptyAlarmsCard.visibility = if (isEmpty) View.VISIBLE else View.GONE
         binding.tvAlarmsPageActiveCount.text =
             getString(R.string.status_active_count, state.activeCount)
 
@@ -465,10 +485,6 @@ class AlarmsActivity : AppCompatActivity() {
                 initialVibrateEnabled = alarm.vibrateEnabled,
                 initialRingtoneUri = alarm.ringtoneUri,
                 initialRingtoneTitle = alarm.ringtoneTitle,
-                onPickRingtone = { currentUri, onPicked ->
-                    ringtoneCallback = onPicked
-                    launchRingtonePicker(currentUri)
-                },
                 onConfirmStart = { selection ->
                     commitNavigationWithSelection(alarm, selection)
                 }
@@ -501,18 +517,21 @@ class AlarmsActivity : AppCompatActivity() {
                 snoozedUntilMs = 0L
             )
             viewModel.updateAlarmInline(updated) { hasActive ->
+                if (isDestroyed || isFinishing) return@updateAlarmInline
                 if (hasActive) {
                     PinWakeService.startOrSync(this)
                 }
                 val startNav: () -> Unit = {
-                    NavigationAssistHelper.launchTurnByTurnNavigation(
-                        context = this,
-                        latitude = updated.latitude,
-                        longitude = updated.longitude,
-                        label = updated.title,
-                        alarmId = updated.id,
-                        radiusMeters = selection.radiusMeters
-                    )
+                    if (!isDestroyed && !isFinishing) {
+                        NavigationAssistHelper.launchTurnByTurnNavigation(
+                            context = this,
+                            latitude = updated.latitude,
+                            longitude = updated.longitude,
+                            label = updated.title,
+                            alarmId = updated.id,
+                            radiusMeters = selection.radiusMeters
+                        )
+                    }
                 }
                 if (!PermissionHelper.hasNotificationPermission(this) &&
                     android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU
@@ -527,6 +546,7 @@ class AlarmsActivity : AppCompatActivity() {
             if (alarm.isActive) {
                 CircleAlarmPreferences.clearActiveCircleAlarmIdIfMatches(this, alarm.id)
                 viewModel.setAlarmActive(alarm, false) { hasActive ->
+                    if (isDestroyed || isFinishing) return@setAlarmActive
                     if (!hasActive) {
                         PinWakeService.stopTracking(this)
                     } else {
@@ -537,6 +557,36 @@ class AlarmsActivity : AppCompatActivity() {
             } else {
                 launchNavigationOnly(alarm, selection.radiusMeters)
             }
+        }
+    }
+
+    private fun toggleAlarmActive(alarm: GeoAlarmEntity, enable: Boolean) {
+        if (enable && !PermissionHelper.hasTrackingLocation(this)) {
+            pendingToggleAlarm = alarm
+            fineLocationLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+                )
+            )
+            return
+        }
+        commitToggleAlarmActive(alarm, enable)
+    }
+
+    private fun commitToggleAlarmActive(alarm: GeoAlarmEntity, enable: Boolean) {
+        if (!enable) {
+            CircleAlarmPreferences.clearActiveCircleAlarmIdIfMatches(this, alarm.id)
+        }
+        viewModel.setAlarmActive(alarm, enable) { hasActive ->
+            if (isDestroyed || isFinishing) return@setAlarmActive
+            if (hasActive && PermissionHelper.hasTrackingLocation(this)) {
+                PinWakeService.startOrSync(this)
+            } else if (!hasActive) {
+                PinWakeService.stopTracking(this)
+            }
+            val msgRes = if (enable) R.string.alarm_enabled_toast else R.string.alarm_disabled_toast
+            Toast.makeText(this, getString(msgRes, alarm.title), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -603,13 +653,16 @@ class AlarmsActivity : AppCompatActivity() {
 
     private fun showAlarmOverflowMenu(anchor: View, alarm: GeoAlarmEntity) {
         val popup = PopupMenu(this, anchor)
-        popup.menu.add(0, 1, 0, getString(R.string.action_edit_on_map))
-        popup.menu.add(0, 5, 1, getString(R.string.circle_alarm_title))
-        popup.menu.add(0, 2, 2, getString(R.string.action_duplicate_alarm))
-        popup.menu.add(0, 3, 3, getString(R.string.action_share_alarm))
-        popup.menu.add(0, 4, 4, getString(R.string.action_delete_alarm))
+        val toggleLabelRes = if (alarm.isActive) R.string.action_disable_alarm else R.string.action_enable_alarm
+        popup.menu.add(0, 6, 0, getString(toggleLabelRes))
+        popup.menu.add(0, 1, 1, getString(R.string.action_edit_on_map))
+        popup.menu.add(0, 5, 2, getString(R.string.circle_alarm_title))
+        popup.menu.add(0, 2, 3, getString(R.string.action_duplicate_alarm))
+        popup.menu.add(0, 3, 4, getString(R.string.action_share_alarm))
+        popup.menu.add(0, 4, 5, getString(R.string.action_delete_alarm))
         popup.setOnMenuItemClickListener { item ->
             when (item.itemId) {
+                6 -> toggleAlarmActive(alarm, !alarm.isActive)
                 1 -> openMapPicker(alarmId = alarm.id)
                 5 -> {
                     val circleIntent = Intent(this, CircleAlarmActivity::class.java).apply {

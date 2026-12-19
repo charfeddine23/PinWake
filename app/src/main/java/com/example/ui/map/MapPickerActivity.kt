@@ -62,6 +62,9 @@ import com.example.util.SafeMapLocationEngine
 import com.example.util.ShareTripHelper
 import com.example.util.ThemeManager
 import com.example.util.TransitionHelper
+import com.example.util.liquidglass.LiquidGlassHelper
+import com.example.util.liquidglass.LiquidGlassSettings
+import com.example.util.liquidglass.LiquidGlassSpec
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -957,10 +960,6 @@ class MapPickerActivity : AppCompatActivity() {
             initialVibrateEnabled = state.vibrateEnabled,
             initialRingtoneUri = state.ringtoneUri,
             initialRingtoneTitle = state.ringtoneTitle,
-            onPickRingtone = { currentUri, onPicked ->
-                pendingRingtoneCallback = onPicked
-                launchRingtonePickerWithUri(currentUri)
-            },
             onConfirmStart = { selection ->
                 if (selection.alertEnabled && !PermissionHelper.hasTrackingLocation(this)) {
                     pendingNavigateSelection = Triple(label, fallbackAddress, selection)
@@ -1476,70 +1475,55 @@ class MapPickerActivity : AppCompatActivity() {
     private fun centerOnCurrentLocation(silentIfUnavailable: Boolean = false) {
         if (!hasLocationPermission()) return
         cancelPendingPickerSingleFix()
-        val best = GpsEnforcementHelper.getBestLocation(this)
-        val bestAcc = if (best != null && best.hasAccuracy() && best.accuracy > 0f) best.accuracy else 999f
-        val bestAgeMs = if (best != null) GpsEnforcementHelper.locationAgeMs(best) else Long.MAX_VALUE
-        val useCachedImmediately = best != null && bestAgeMs <= 90_000L && bestAcc <= 100f
 
-        if (useCachedImmediately && best != null) {
-            latestUserLocation = best
-            moveCameraTo(best.latitude, best.longitude, 16.0, animate = true)
-            if (GpsEnforcementHelper.isFreshHighPrecision(best, maxAgeMs = 15_000L, maxAccuracyMeters = 25f)) {
-                return
-            }
-        }
-
-        val lm = locationManager ?: run {
-            if (!useCachedImmediately && !silentIfUnavailable) {
-                Toast.makeText(this, R.string.map_location_unavailable, Toast.LENGTH_SHORT).show()
-            }
-            return
-        }
-        val providers = GpsEnforcementHelper.supportedProviders(lm, includePassive = false)
-
-        if (providers.isEmpty()) {
-            if (!useCachedImmediately && !silentIfUnavailable) {
-                GpsEnforcementHelper.showEnableGpsDialog(
-                    context = this,
-                    mandatoryForActiveTracking = false
-                )
-            }
-            return
-        }
-
-        if (!useCachedImmediately && !silentIfUnavailable && GpsEnforcementHelper.isOffline(this)) {
-            Toast.makeText(this, R.string.offline_gps_waiting_satellite, Toast.LENGTH_SHORT).show()
-        }
-
-        activeSingleFixHandle = GpsEnforcementHelper.requestHighAccuracySingleFix(
+        activeSingleFixHandle = GpsEnforcementHelper.requestSmartCurrentLocation(
             context = this,
             timeoutMs = 12_000L,
-            onFix = { location ->
-                activeSingleFixHandle = null
-                if (isDestroyed || isFinishing) return@requestHighAccuracySingleFix
+            onImmediateCached = { best ->
+                latestUserLocation = best
+                moveCameraTo(best.latitude, best.longitude, 16.0, animate = true)
+            },
+            onFreshFix = { location, shouldMoveCamera ->
+                if (isDestroyed || isFinishing) return@requestSmartCurrentLocation
                 latestUserLocation = location
-                val distMoved = if (useCachedImmediately && best != null) {
-                    NavigationAssistCalculator.computeDistanceAndBearing(
-                        best.latitude, best.longitude, location.latitude, location.longitude
-                    ).first
-                } else {
-                    Float.MAX_VALUE
-                }
-                if (!useCachedImmediately || distMoved >= 12f) {
+                if (shouldMoveCamera) {
                     moveCameraTo(location.latitude, location.longitude, 16.0, animate = true)
                 } else {
                     renderPickerNavAssist()
                 }
             },
-            onTimeout = {
-                activeSingleFixHandle = null
-                if (!useCachedImmediately && best != null && !isDestroyed && !isFinishing) {
-                    latestUserLocation = best
-                    moveCameraTo(best.latitude, best.longitude, 16.0, animate = true)
-                } else if (!useCachedImmediately && !silentIfUnavailable && !isDestroyed && !isFinishing) {
+            onRejectedWorseFix = {
+                if (!isDestroyed && !isFinishing) {
+                    renderPickerNavAssist()
+                }
+            },
+            onNoProviders = { usedCached ->
+                if (!usedCached && !silentIfUnavailable) {
+                    if (locationManager == null) {
+                        Toast.makeText(this, R.string.map_location_unavailable, Toast.LENGTH_SHORT).show()
+                    } else {
+                        GpsEnforcementHelper.showEnableGpsDialog(
+                            context = this,
+                            mandatoryForActiveTracking = false
+                        )
+                    }
+                }
+            },
+            onOfflineWaiting = {
+                if (!silentIfUnavailable) {
+                    Toast.makeText(this, R.string.offline_gps_waiting_satellite, Toast.LENGTH_SHORT).show()
+                }
+            },
+            onTimeoutFallback = { fallback ->
+                if (isDestroyed || isFinishing) return@requestSmartCurrentLocation
+                if (fallback != null) {
+                    latestUserLocation = fallback
+                    moveCameraTo(fallback.latitude, fallback.longitude, 16.0, animate = true)
+                } else if (!silentIfUnavailable) {
                     Toast.makeText(this, R.string.map_location_unavailable, Toast.LENGTH_SHORT).show()
                 }
-            }
+            },
+            onHandleFinished = { activeSingleFixHandle = null }
         )
     }
 
@@ -1623,6 +1607,7 @@ class MapPickerActivity : AppCompatActivity() {
             isLightBackground = !savedStyle.isDark,
             isLightNavBar = !ThemeManager.isNightModeActive(this)
         )
+        applyLiquidGlassPickerChrome()
         if (hasLocationPermission() && latestUserLocation == null) {
             latestUserLocation = GpsEnforcementHelper.getBestLocation(this)
         }
@@ -1639,6 +1624,29 @@ class MapPickerActivity : AppCompatActivity() {
             }
         } else {
             pendingNavigationAfterGps = null
+        }
+    }
+
+    private fun applyLiquidGlassPickerChrome() {
+        val isDark = ThemeManager.isNightModeActive(this)
+        if (LiquidGlassSettings.isLiquidGlassEnabled(this)) {
+            LiquidGlassHelper.applySurface(
+                view = binding.bottomSheet,
+                isDark = isDark,
+                cornerRadiusDp = 28f,
+                shadowSpec = LiquidGlassSpec.ShadowSpec.Default
+            )
+            LiquidGlassHelper.applySurface(
+                view = binding.fabMyLocation,
+                isDark = isDark,
+                cornerRadiusDp = 999f,
+                shadowSpec = LiquidGlassSpec.ShadowSpec.Pill
+            )
+        } else {
+            binding.bottomSheet.setBackgroundResource(R.drawable.bg_floating_luxury_card)
+            binding.fabMyLocation.setBackgroundResource(R.drawable.glass_circle_fallback)
+            LiquidGlassHelper.clearRenderEffect(binding.bottomSheet)
+            LiquidGlassHelper.clearRenderEffect(binding.fabMyLocation)
         }
     }
 

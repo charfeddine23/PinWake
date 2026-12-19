@@ -67,7 +67,6 @@ class TripsHistoryActivity : AppCompatActivity() {
     private var isGpsDialogShowing = false
     private var activeFilter: HistoryOutcomeFilter = HistoryOutcomeFilter.ALL
     private var lastState: DashboardUiState = DashboardUiState()
-    private var ringtoneCallback: ((uri: String?, title: String) -> Unit)? = null
     private var pendingPostNotificationNav: (() -> Unit)? = null
 
     private val notificationPermissionLauncher = registerForActivityResult(
@@ -76,30 +75,6 @@ class TripsHistoryActivity : AppCompatActivity() {
         val pending = pendingPostNotificationNav
         pendingPostNotificationNav = null
         pending?.invoke()
-    }
-
-    private val ringtonePickerLauncher = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        val callback = ringtoneCallback
-        ringtoneCallback = null
-        if (result.resultCode != RESULT_OK || callback == null) return@registerForActivityResult
-        val pickedUri = result.data?.let {
-            IntentCompat.getParcelableExtra(it, RingtoneManager.EXTRA_RINGTONE_PICKED_URI, Uri::class.java)
-        }
-        val defaultUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-        if (pickedUri == null || pickedUri == defaultUri) {
-            callback(null, getString(R.string.ringtone_default_alarm))
-        } else {
-            val resolvedTitle = runCatching {
-                RingtoneManager.getRingtone(this, pickedUri)?.getTitle(this)
-            }.getOrNull()
-                ?.trim()
-                ?.takeIf { it.isNotBlank() }
-                ?: pickedUri.lastPathSegment
-                ?: getString(R.string.ringtone_default_alarm)
-            callback(pickedUri.toString(), resolvedTitle.take(80))
-        }
     }
 
     private val fineLocationLauncher = registerForActivityResult(
@@ -375,28 +350,10 @@ class TripsHistoryActivity : AppCompatActivity() {
             destinationTitle = trip.alarmTitle,
             initialRadiusMeters = trip.radiusMeters.coerceIn(5, 20000),
             initialAlertEnabled = true,
-            onPickRingtone = { currentUri, onPicked ->
-                ringtoneCallback = onPicked
-                launchRingtonePicker(currentUri)
-            },
             onConfirmStart = { selection ->
                 commitTripNavigation(trip, selection)
             }
         ).show()
-    }
-
-    private fun launchRingtonePicker(currentUriString: String?) {
-        val defaultUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-        val existingUri = currentUriString?.let { runCatching { Uri.parse(it) }.getOrNull() } ?: defaultUri
-        val pickerIntent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
-            putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM)
-            putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, getString(R.string.map_ringtone_label))
-            putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
-            putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
-            putExtra(RingtoneManager.EXTRA_RINGTONE_DEFAULT_URI, defaultUri)
-            putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, existingUri)
-        }
-        runCatching { ringtonePickerLauncher.launch(pickerIntent) }
     }
 
     private fun commitTripNavigation(trip: TripHistoryEntity, selection: TripAlertSelection) {

@@ -13,19 +13,19 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface GeoAlarmDao {
 
-    @Query("SELECT * FROM geo_alarms ORDER BY isActive DESC, updatedAt DESC")
+    @Query("SELECT * FROM geo_alarms ORDER BY isActive DESC, updatedAt DESC LIMIT 500")
     fun observeAllAlarms(): Flow<List<GeoAlarmEntity>>
 
-    @Query("SELECT * FROM geo_alarms WHERE isActive = 1 ORDER BY updatedAt DESC")
+    @Query("SELECT * FROM geo_alarms WHERE isActive = 1 ORDER BY updatedAt DESC LIMIT 200")
     fun observeActiveAlarms(): Flow<List<GeoAlarmEntity>>
 
-    @Query("SELECT * FROM geo_alarms WHERE isFavorite = 1 ORDER BY updatedAt DESC")
+    @Query("SELECT * FROM geo_alarms WHERE isFavorite = 1 ORDER BY updatedAt DESC LIMIT 300")
     fun observeFavorites(): Flow<List<GeoAlarmEntity>>
 
-    @Query("SELECT * FROM geo_alarms ORDER BY isActive DESC, updatedAt DESC")
+    @Query("SELECT * FROM geo_alarms ORDER BY isActive DESC, updatedAt DESC LIMIT 500")
     suspend fun getAllAlarmsOnce(): List<GeoAlarmEntity>
 
-    @Query("SELECT * FROM geo_alarms WHERE isActive = 1")
+    @Query("SELECT * FROM geo_alarms WHERE isActive = 1 LIMIT 200")
     suspend fun getActiveAlarmsOnce(): List<GeoAlarmEntity>
 
     @Query("SELECT * FROM geo_alarms WHERE id = :id LIMIT 1")
@@ -44,6 +44,75 @@ interface GeoAlarmDao {
     suspend fun applyBatchImport(toUpdate: List<GeoAlarmEntity>, toInsert: List<GeoAlarmEntity>) {
         toUpdate.forEach { updateAlarm(it) }
         toInsert.forEach { insertAlarm(it) }
+    }
+
+    @Transaction
+    suspend fun saveAlarmAtomic(alarm: GeoAlarmEntity, isCanonicalSlot: Boolean, now: Long): Long {
+        if (isCanonicalSlot) {
+            val conflicting = getFavoriteByCategory(alarm.favoriteCategory)
+            if (conflicting != null && conflicting.id != alarm.id) {
+                updateAlarm(
+                    conflicting.copy(
+                        favoriteCategory = FavoriteCategory.CUSTOM,
+                        updatedAt = now
+                    )
+                )
+            }
+        }
+        return if (alarm.id == 0L) {
+            insertAlarm(alarm.copy(createdAt = now, updatedAt = now))
+        } else {
+            val previous = getAlarmById(alarm.id)
+            val geometryChanged = previous != null && (
+                kotlin.math.abs(previous.latitude - alarm.latitude) > 1e-6 ||
+                    kotlin.math.abs(previous.longitude - alarm.longitude) > 1e-6 ||
+                    previous.radiusMeters != alarm.radiusMeters
+                )
+            updateAlarm(
+                alarm.copy(
+                    lastDistanceMeters = if (geometryChanged) null else alarm.lastDistanceMeters,
+                    snoozedUntilMs = if (geometryChanged) 0L else alarm.snoozedUntilMs,
+                    updatedAt = now
+                )
+            )
+            alarm.id
+        }
+    }
+
+    @Transaction
+    suspend fun upsertQuickAssignedAtomic(
+        isCanonicalSlot: Boolean,
+        category: FavoriteCategory,
+        candidate: GeoAlarmEntity,
+        now: Long
+    ): Long {
+        val existing = if (isCanonicalSlot) getFavoriteByCategory(category) else null
+        return if (existing != null) {
+            updateAlarm(
+                existing.copy(
+                    title = candidate.title,
+                    address = candidate.address,
+                    latitude = candidate.latitude,
+                    longitude = candidate.longitude,
+                    radiusMeters = candidate.radiusMeters,
+                    isActive = candidate.isActive,
+                    isFavorite = true,
+                    favoriteCategory = category,
+                    vibrateEnabled = candidate.vibrateEnabled,
+                    ringtoneUri = candidate.ringtoneUri ?: existing.ringtoneUri,
+                    ringtoneTitle = candidate.ringtoneTitle ?: existing.ringtoneTitle,
+                    note = candidate.note.ifBlank { existing.note },
+                    customListName = candidate.customListName.ifBlank { existing.customListName },
+                    customIconKey = candidate.customIconKey.ifBlank { existing.customIconKey },
+                    lastDistanceMeters = null,
+                    snoozedUntilMs = 0L,
+                    updatedAt = now
+                )
+            )
+            existing.id
+        } else {
+            insertAlarm(candidate.copy(createdAt = now, updatedAt = now))
+        }
     }
 
     @Query("UPDATE geo_alarms SET isActive = :active, lastDistanceMeters = :lastDistance, updatedAt = :updatedAt WHERE id = :id")

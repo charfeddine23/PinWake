@@ -1,0 +1,212 @@
+package com.example.util.liquidglass
+
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.os.Build
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import androidx.coordinatorlayout.widget.CoordinatorLayout
+import androidx.core.view.ViewCompat
+import com.example.R
+
+/**
+ * Applies LiquidGlass surfaces, RenderEffect/AGSL blur chains, shadow geometry, and
+ * progressive top fade blur overlays to Android Views while respecting all 5 settings flags.
+ */
+object LiquidGlassHelper {
+
+    fun applySurface(
+        view: View,
+        isDark: Boolean,
+        cornerRadiusDp: Float,
+        shadowSpec: LiquidGlassSpec.ShadowSpec = LiquidGlassSpec.ShadowSpec.Default,
+        isIndicatorPill: Boolean = false
+    ) {
+        val snapshot = LiquidGlassSettings.getSnapshot(view.context)
+        if (!snapshot.liquidGlass) return
+
+        val density = view.resources.displayMetrics.density
+        val drawable = LiquidGlassDrawable(
+            density = density,
+            isDark = isDark,
+            cornerRadiusDp = cornerRadiusDp,
+            highlightSpec = LiquidGlassSpec.HighlightSpec.Default,
+            shadowSpec = shadowSpec,
+            isIndicatorPill = isIndicatorPill
+        )
+        view.background = drawable
+        view.elevation = shadowSpec.radiusDp * density * 0.5f
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            view.outlineAmbientShadowColor = shadowSpec.color
+            view.outlineSpotShadowColor = shadowSpec.color
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            applyDynamicEffect(
+                target = view,
+                cornerRadiusDp = cornerRadiusDp,
+                snapshot = snapshot,
+                overrideLensHeightDp = if (isIndicatorPill) LiquidGlassSpec.PILL_LENS_HEIGHT_DP else null,
+                overrideLensAmountDp = if (isIndicatorPill) LiquidGlassSpec.PILL_LENS_AMOUNT_DP else null,
+                overrideChromaticAberration = if (isIndicatorPill) LiquidGlassSpec.PILL_CHROMATIC_ABERRATION else null
+            )
+        }
+    }
+
+    fun clearRenderEffect(view: View) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            runCatching { view.setRenderEffect(null) }
+        }
+    }
+
+    private fun applyDynamicEffect(
+        target: View,
+        cornerRadiusDp: Float,
+        snapshot: LiquidGlassConfigSnapshot,
+        overrideLensHeightDp: Float? = null,
+        overrideLensAmountDp: Float? = null,
+        overrideChromaticAberration: Boolean? = null
+    ) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        if (!snapshot.isDynamicBlurEnabled) {
+            runCatching { target.setRenderEffect(null) }
+            return
+        }
+        val density = target.resources.displayMetrics.density
+        fun updateEffect() {
+            // Note: View.setRenderEffect blurs the view's own content. For container surfaces
+            // that contain crisp text/icons we only apply AGSL lens/blur to dedicated glass
+            // backdrop layers tagged with R.id.tag_liquid_glass_backdrop.
+            val isBackdrop = target.getTag(R.id.tag_liquid_glass_backdrop) == true
+            if (!isBackdrop) return
+            val w = target.width.toFloat()
+            val h = target.height.toFloat()
+            val effect = LiquidGlassShaders.createSurfaceRenderEffect(
+                widthPx = w,
+                heightPx = h,
+                cornerRadiusPx = cornerRadiusDp * density,
+                density = density,
+                snapshot = snapshot,
+                overrideLensHeightDp = overrideLensHeightDp,
+                overrideLensAmountDp = overrideLensAmountDp,
+                overrideChromaticAberration = overrideChromaticAberration
+            )
+            runCatching { target.setRenderEffect(effect) }
+        }
+        updateEffect()
+        target.addOnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
+            if ((right - left) != (oldRight - oldLeft) || (bottom - top) != (oldBottom - oldTop)) {
+                updateEffect()
+            }
+        }
+    }
+
+    /**
+     * Attaches a progressive TopFadeBlur scrim behind a top header bar using the exact
+     * 8 EaseInOut stops starting at [LiquidGlassSpec.FOOT_FADE_START] (0.60), BLUR_MAX = 24dp,
+     * FADE_RUN = 16dp, TopBarContentHeight = 52dp, TopBarContentGap = 12dp.
+     */
+    fun attachOrUpdateTopFadeBlur(
+        container: ViewGroup,
+        topBarView: View,
+        sysTopInsetPx: Int,
+        isDark: Boolean
+    ) {
+        val snapshot = LiquidGlassSettings.getSnapshot(container.context)
+        val existing = container.findViewWithTag<View>(TOP_FADE_TAG)
+        if (!snapshot.liquidGlass || !snapshot.progressiveBlur) {
+            existing?.visibility = View.GONE
+            return
+        }
+
+        val density = container.resources.displayMetrics.density
+        val totalHeight = sysTopInsetPx +
+            ((LiquidGlassSpec.TOP_BAR_CONTENT_HEIGHT_DP +
+                LiquidGlassSpec.TOP_BAR_CONTENT_GAP_DP +
+                LiquidGlassSpec.TOP_FADE_RUN_DP) * density).toInt()
+
+        val fadeView = existing ?: View(container.context).apply {
+            tag = TOP_FADE_TAG
+            isClickable = false
+            isFocusable = false
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+            setTag(R.id.tag_liquid_glass_backdrop, true)
+            val lp = if (container is CoordinatorLayout) {
+                CoordinatorLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    totalHeight
+                ).apply { gravity = Gravity.TOP }
+            } else {
+                FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    totalHeight,
+                    Gravity.TOP
+                )
+            }
+            val barIdx = container.indexOfChild(topBarView).coerceAtLeast(0)
+            container.addView(this, barIdx, lp)
+        }
+
+        fadeView.visibility = View.VISIBLE
+        fadeView.layoutParams = (fadeView.layoutParams as? ViewGroup.MarginLayoutParams)?.apply {
+            height = totalHeight
+        } ?: FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, totalHeight, Gravity.TOP)
+
+        val baseRgb = if (isDark) LiquidGlassSpec.DARK_SURFACE_RGB else LiquidGlassSpec.LIGHT_SURFACE_RGB
+        val stops = LiquidGlassSpec.topFadeStops()
+        val colors = stops.map { (_, alphaWeight) ->
+            val a = (alphaWeight * LiquidGlassSpec.SURFACE_OPACITY * 255f).toInt().coerceIn(0, 255)
+            Color.argb(a, (baseRgb shr 16) and 0xFF, (baseRgb shr 8) and 0xFF, baseRgb and 0xFF)
+        }.toIntArray()
+
+        val grad = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(
+                Color.argb((LiquidGlassSpec.SURFACE_OPACITY * 255f).toInt(), (baseRgb shr 16) and 0xFF, (baseRgb shr 8) and 0xFF, baseRgb and 0xFF)
+            ) + colors
+        )
+        fadeView.background = grad
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && snapshot.isProgressiveTopBlurEnabled) {
+            fadeView.post {
+                val effect = LiquidGlassShaders.createTopFadeRenderEffect(
+                    widthPx = fadeView.width.toFloat(),
+                    heightPx = fadeView.height.toFloat(),
+                    density = density
+                )
+                runCatching { fadeView.setRenderEffect(effect) }
+            }
+        } else {
+            clearRenderEffect(fadeView)
+        }
+        ViewCompat.setTranslationZ(fadeView, 0f)
+    }
+
+    /**
+     * Generates a human-readable capability summary for the Settings screen.
+     */
+    fun capabilitySummary(isArabic: Boolean): String {
+        return when {
+            LiquidGlassSettings.supportsAgslShader() -> if (isArabic) {
+                "Android 13+: عدسة انكسار كاملة + تشويش RenderEffect + تشتت لوني"
+            } else {
+                "Android 13+: Full AGSL lens refraction + RenderEffect blur + chromatic dispersion"
+            }
+            LiquidGlassSettings.supportsRenderEffect() -> if (isArabic) {
+                "Android 12: ضبابية RenderEffect + تشبع لوني (بدون عدسة انكسار)"
+            } else {
+                "Android 12: RenderEffect blur + vibrancy (no AGSL lens refraction)"
+            }
+            else -> if (isArabic) {
+                "وضع الأسطح الزجاجية المتوافق (يتطلب Android 12+ للضبابية الحية)"
+            } else {
+                "Classic translucent glass fallback (Android 12+ required for live blur)"
+            }
+        }
+    }
+
+    private const val TOP_FADE_TAG = "liquid_glass_top_fade_overlay"
+}

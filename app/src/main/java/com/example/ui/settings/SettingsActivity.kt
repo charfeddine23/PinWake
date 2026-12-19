@@ -41,6 +41,9 @@ import com.example.util.PermissionHelper
 import com.example.util.PreAlertPreferences
 import com.example.util.ThemeManager
 import com.example.util.TransitionHelper
+import com.example.util.liquidglass.LiquidGlassHelper
+import com.example.util.liquidglass.LiquidGlassSettings
+import com.example.util.liquidglass.LiquidGlassSpec
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -66,6 +69,9 @@ class SettingsActivity : AppCompatActivity() {
     private var pendingExportJson: String? = null
     private var isSyncing3dSwitch = false
     private var isSyncingEnforcementSwitches = false
+    private var isSyncingLiquidGlassSwitches = false
+    private var lastSysTopInset = 0
+    private var lastSysBottomInset = 0
     private var currentActiveTab: TextView? = null
     private var showGrantedPerms: Boolean? = null
 
@@ -145,6 +151,7 @@ class SettingsActivity : AppCompatActivity() {
         syncMapStyleUi()
         syncPreAlertUi()
         syncEnforcementSwitchesUi()
+        syncLiquidGlassUi()
         refreshPermissionsUi()
         binding.tvSettingsCurrentVersion.text =
             getString(R.string.settings_current_version, BuildConfig.VERSION_NAME)
@@ -172,6 +179,7 @@ class SettingsActivity : AppCompatActivity() {
         syncThemeUi()
         syncMapStyleUi()
         syncEnforcementSwitchesUi()
+        syncLiquidGlassUi()
         syncTrackingServiceIfPossible()
     }
 
@@ -207,11 +215,19 @@ class SettingsActivity : AppCompatActivity() {
             val sysBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             currentTopInset = sysBars.top
             currentBottomInset = sysBars.bottom
+            lastSysTopInset = sysBars.top
+            lastSysBottomInset = sysBars.bottom
 
             binding.settingsTopBar.updatePadding(top = baseTopBarPad + sysBars.top)
             binding.scrollSettings.updatePadding(bottom = baseScrollBottom + currentBottomInset)
 
             BottomNavHelper.applyBottomInset(binding.root, sysBars.bottom)
+            LiquidGlassHelper.attachOrUpdateTopFadeBlur(
+                container = binding.rootSettings,
+                topBarView = binding.settingsTopBar,
+                sysTopInsetPx = sysBars.top,
+                isDark = ThemeManager.isNightModeActive(this)
+            )
 
             updateScrollTopClearance()
             insets
@@ -368,6 +384,42 @@ class SettingsActivity : AppCompatActivity() {
             if (isSyncingEnforcementSwitches) return@setOnCheckedChangeListener
             PreAlertPreferences.setSmartAdaptivePollingEnabled(this, isChecked)
             syncTrackingServiceIfPossible()
+        }
+
+        // LiquidGlass Settings (exact AppSettings spec defaults = false)
+        binding.rowLiquidGlass.setOnClickListener { binding.switchLiquidGlass.toggle() }
+        binding.switchLiquidGlass.setOnCheckedChangeListener { _, isChecked ->
+            if (isSyncingLiquidGlassSwitches) return@setOnCheckedChangeListener
+            LiquidGlassSettings.setLiquidGlassEnabled(this, isChecked)
+            applyLiquidGlassLive()
+        }
+
+        binding.rowGlassPerformance.setOnClickListener { binding.switchGlassPerformance.toggle() }
+        binding.switchGlassPerformance.setOnCheckedChangeListener { _, isChecked ->
+            if (isSyncingLiquidGlassSwitches) return@setOnCheckedChangeListener
+            LiquidGlassSettings.setGlassPerformanceEnabled(this, isChecked)
+            applyLiquidGlassLive()
+        }
+
+        binding.rowProgressiveBlur.setOnClickListener { binding.switchProgressiveBlur.toggle() }
+        binding.switchProgressiveBlur.setOnCheckedChangeListener { _, isChecked ->
+            if (isSyncingLiquidGlassSwitches) return@setOnCheckedChangeListener
+            LiquidGlassSettings.setProgressiveBlurEnabled(this, isChecked)
+            applyLiquidGlassLive()
+        }
+
+        binding.rowReduceDynamicBlur.setOnClickListener { binding.switchReduceDynamicBlur.toggle() }
+        binding.switchReduceDynamicBlur.setOnCheckedChangeListener { _, isChecked ->
+            if (isSyncingLiquidGlassSwitches) return@setOnCheckedChangeListener
+            LiquidGlassSettings.setReduceDynamicBlurEnabled(this, isChecked)
+            applyLiquidGlassLive()
+        }
+
+        binding.rowReduceAnimation.setOnClickListener { binding.switchReduceAnimation.toggle() }
+        binding.switchReduceAnimation.setOnCheckedChangeListener { _, isChecked ->
+            if (isSyncingLiquidGlassSwitches) return@setOnCheckedChangeListener
+            LiquidGlassSettings.setReduceAnimationEnabled(this, isChecked)
+            applyLiquidGlassLive()
         }
 
         // Background Permissions
@@ -558,6 +610,55 @@ class SettingsActivity : AppCompatActivity() {
         binding.switchForceSilentOverride.isChecked = PreAlertPreferences.isForceSilentOverrideEnabled(this)
         binding.switchSmartAdaptivePolling.isChecked = PreAlertPreferences.isSmartAdaptivePollingEnabled(this)
         isSyncingEnforcementSwitches = false
+    }
+
+    private fun syncLiquidGlassUi() {
+        val snap = LiquidGlassSettings.getSnapshot(this)
+        val isArabic = LanguageManager.getCurrentLanguageCode(this) == "ar"
+        binding.tvLiquidGlassCapability.text = LiquidGlassHelper.capabilitySummary(isArabic)
+        isSyncingLiquidGlassSwitches = true
+        binding.switchLiquidGlass.isChecked = snap.liquidGlass
+        binding.switchGlassPerformance.isChecked = snap.glassPerformance
+        binding.switchProgressiveBlur.isChecked = snap.progressiveBlur
+        binding.switchReduceDynamicBlur.isChecked = snap.reduceDynamicBlur
+        binding.switchReduceAnimation.isChecked = snap.reduceAnimation
+        isSyncingLiquidGlassSwitches = false
+
+        val subEnabled = snap.liquidGlass
+        binding.rowGlassPerformance.alpha = if (subEnabled) 1f else 0.55f
+        binding.rowProgressiveBlur.alpha = if (subEnabled) 1f else 0.55f
+        binding.rowReduceDynamicBlur.alpha = if (subEnabled) 1f else 0.55f
+        binding.rowReduceAnimation.alpha = if (subEnabled) 1f else 0.55f
+
+        applyLiquidGlassCardSurface()
+    }
+
+    private fun applyLiquidGlassLive() {
+        syncLiquidGlassUi()
+        setupBottomNav()
+        BottomNavHelper.applyBottomInset(binding.root, lastSysBottomInset)
+        LiquidGlassHelper.attachOrUpdateTopFadeBlur(
+            container = binding.rootSettings,
+            topBarView = binding.settingsTopBar,
+            sysTopInsetPx = lastSysTopInset,
+            isDark = ThemeManager.isNightModeActive(this)
+        )
+    }
+
+    private fun applyLiquidGlassCardSurface() {
+        val isDark = ThemeManager.isNightModeActive(this)
+        if (LiquidGlassSettings.isLiquidGlassEnabled(this)) {
+            LiquidGlassHelper.applySurface(
+                view = binding.cardSettingsLiquidGlass,
+                isDark = isDark,
+                cornerRadiusDp = 24f,
+                shadowSpec = LiquidGlassSpec.ShadowSpec.Default
+            )
+        } else {
+            binding.cardSettingsLiquidGlass.setBackgroundResource(R.drawable.bg_liquid_glass_card)
+            binding.cardSettingsLiquidGlass.elevation = 0f
+            LiquidGlassHelper.clearRenderEffect(binding.cardSettingsLiquidGlass)
+        }
     }
 
     private fun writeBackupToUri(uri: Uri, json: String) {

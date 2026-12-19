@@ -88,6 +88,9 @@ import com.example.util.PreAlertPreferences
 import com.example.util.SafeMapLocationEngine
 import com.example.util.ThemeManager
 import com.example.util.TransitionHelper
+import com.example.util.liquidglass.LiquidGlassHelper
+import com.example.util.liquidglass.LiquidGlassSettings
+import com.example.util.liquidglass.LiquidGlassSpec
 import com.example.util.TravelProfile
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -358,7 +361,7 @@ class MainActivity : AppCompatActivity() {
                 this,
                 providersChangedReceiver,
                 IntentFilter(LocationManager.PROVIDERS_CHANGED_ACTION),
-                ContextCompat.RECEIVER_EXPORTED
+                ContextCompat.RECEIVER_NOT_EXPORTED
             )
             providersReceiverRegistered = true
         }
@@ -454,6 +457,7 @@ class MainActivity : AppCompatActivity() {
         renderFullMapQuickDockStates(viewModel.uiState.value)
         renderBrandUpdateIndicator(viewModel.updateState.value)
         setupBottomNav()
+        applyLiquidGlassDashboardChrome()
         refreshSettingsAttentionDot()
         syncTrackingServiceIfPossible()
         renderTelemetryBanner(viewModel.uiState.value)
@@ -577,6 +581,7 @@ class MainActivity : AppCompatActivity() {
             }
 
             BottomNavHelper.applyBottomInset(binding.root, sysBars.bottom)
+            applyLiquidGlassDashboardChrome()
 
             val targetScrimHeight = (94f * density).toInt() + sysBars.top
             val scrimParams = binding.topMapScrim.layoutParams
@@ -588,6 +593,36 @@ class MainActivity : AppCompatActivity() {
 
             updateBottomSheetGeometry()
             insets
+        }
+    }
+
+    private fun applyLiquidGlassDashboardChrome() {
+        val snap = LiquidGlassSettings.getSnapshot(this)
+        val isDark = ThemeManager.isNightModeActive(this)
+        if (snap.liquidGlass) {
+            LiquidGlassHelper.applySurface(
+                view = binding.scrollDashboard,
+                isDark = isDark,
+                cornerRadiusDp = 28f,
+                shadowSpec = LiquidGlassSpec.ShadowSpec.Default
+            )
+            LiquidGlassHelper.attachOrUpdateTopFadeBlur(
+                container = binding.rootCoordinator,
+                topBarView = binding.topFloatingBar,
+                sysTopInsetPx = sysTopInset,
+                isDark = isDark
+            )
+            BottomNavHelper.applyBottomInset(binding.root, sysBottomInset)
+        } else {
+            binding.scrollDashboard.setBackgroundResource(R.drawable.bg_liquid_glass_sheet)
+            LiquidGlassHelper.clearRenderEffect(binding.scrollDashboard)
+            LiquidGlassHelper.attachOrUpdateTopFadeBlur(
+                container = binding.rootCoordinator,
+                topBarView = binding.topFloatingBar,
+                sysTopInsetPx = sysTopInset,
+                isDark = isDark
+            )
+            BottomNavHelper.applyBottomInset(binding.root, sysBottomInset)
         }
     }
 
@@ -1120,7 +1155,6 @@ class MainActivity : AppCompatActivity() {
 
         if (forceRefresh || lastHeroCameraKey == null) {
             lastHeroCameraKey = "default"
-            hasAppliedInitialHeroCamera = true
             val (fallbackLat, fallbackLon) = GpsEnforcementHelper.resolveFallbackStartCoordinates(this)
             moveHeroCameraWithSheetPadding(
                 map = map,
@@ -1389,68 +1423,37 @@ class MainActivity : AppCompatActivity() {
     private fun centerHeroOnCurrentLocation(silentIfUnavailable: Boolean = false) {
         if (!hasFineOrCoarseLocation()) return
         val map = heroMap ?: return
-        val lm = getSystemService(LocationManager::class.java) ?: return
 
         cancelPendingHeroSingleFix()
         map.style?.let { style ->
             if (style.isFullyLoaded) enableHeroLocationPuck(style)
         }
 
-        val best = GpsEnforcementHelper.getBestLocation(this)
-        val bestAcc = if (best != null && best.hasAccuracy() && best.accuracy > 0f) best.accuracy else 999f
-        val bestAgeMs = if (best != null) GpsEnforcementHelper.locationAgeMs(best) else Long.MAX_VALUE
-        val useCachedImmediately = best != null && bestAgeMs <= 90_000L && bestAcc <= 100f
-
-        if (useCachedImmediately && best != null) {
-            onDemandUserLocation = best
-            runCatching {
-                map.locationComponent.takeIf { it.isLocationComponentActivated }?.forceLocationUpdate(best)
-            }
-            lastHeroCameraKey = "myloc:${best.latitude}:${best.longitude}"
-            moveHeroCameraWithSheetPadding(
-                map = map,
-                lat = best.latitude,
-                lon = best.longitude,
-                zoom = 16.0,
-                animate = true
-            )
-            if (GpsEnforcementHelper.isFreshHighPrecision(best, maxAgeMs = 15_000L, maxAccuracyMeters = 25f)) {
-                return
-            }
-        }
-
-        val providers = GpsEnforcementHelper.supportedProviders(lm, includePassive = false)
-        if (providers.isEmpty()) {
-            if (!useCachedImmediately && !silentIfUnavailable) {
-                pendingCenterOnLocation = true
-                showGpsEnablePromptIfNeeded(mandatory = false)
-            }
-            return
-        }
-
-        if (!useCachedImmediately && !silentIfUnavailable && GpsEnforcementHelper.isOffline(this)) {
-            Toast.makeText(this, R.string.offline_gps_waiting_satellite, Toast.LENGTH_SHORT).show()
-        }
-
-        activeSingleFixHandle = GpsEnforcementHelper.requestHighAccuracySingleFix(
+        activeSingleFixHandle = GpsEnforcementHelper.requestSmartCurrentLocation(
             context = this,
             timeoutMs = 12_000L,
-            onFix = { location ->
-                activeSingleFixHandle = null
-                if (isDestroyed || isFinishing) return@requestHighAccuracySingleFix
+            onImmediateCached = { best ->
+                onDemandUserLocation = best
+                runCatching {
+                    map.locationComponent.takeIf { it.isLocationComponentActivated }?.forceLocationUpdate(best)
+                }
+                lastHeroCameraKey = "myloc:${best.latitude}:${best.longitude}"
+                moveHeroCameraWithSheetPadding(
+                    map = map,
+                    lat = best.latitude,
+                    lon = best.longitude,
+                    zoom = 16.0,
+                    animate = true
+                )
+            },
+            onFreshFix = { location, shouldMoveCamera ->
+                if (isDestroyed || isFinishing) return@requestSmartCurrentLocation
                 onDemandUserLocation = location
                 runCatching {
                     map.locationComponent.takeIf { it.isLocationComponentActivated }
                         ?.forceLocationUpdate(location)
                 }
-                val distMoved = if (useCachedImmediately && best != null) {
-                    NavigationAssistCalculator.computeDistanceAndBearing(
-                        best.latitude, best.longitude, location.latitude, location.longitude
-                    ).first
-                } else {
-                    Float.MAX_VALUE
-                }
-                if (!useCachedImmediately || distMoved >= 12f) {
+                if (shouldMoveCamera) {
                     lastHeroCameraKey = "myloc:${location.latitude}:${location.longitude}"
                     moveHeroCameraWithSheetPadding(
                         map = map,
@@ -1461,25 +1464,37 @@ class MainActivity : AppCompatActivity() {
                     )
                 }
             },
-            onTimeout = {
-                activeSingleFixHandle = null
-                if (!useCachedImmediately && best != null && !isDestroyed && !isFinishing) {
-                    onDemandUserLocation = best
+            onNoProviders = { usedCached ->
+                if (!usedCached && !silentIfUnavailable) {
+                    pendingCenterOnLocation = true
+                    showGpsEnablePromptIfNeeded(mandatory = false)
+                }
+            },
+            onOfflineWaiting = {
+                if (!silentIfUnavailable) {
+                    Toast.makeText(this, R.string.offline_gps_waiting_satellite, Toast.LENGTH_SHORT).show()
+                }
+            },
+            onTimeoutFallback = { fallback ->
+                if (isDestroyed || isFinishing) return@requestSmartCurrentLocation
+                if (fallback != null) {
+                    onDemandUserLocation = fallback
                     runCatching {
-                        map.locationComponent.takeIf { it.isLocationComponentActivated }?.forceLocationUpdate(best)
+                        map.locationComponent.takeIf { it.isLocationComponentActivated }?.forceLocationUpdate(fallback)
                     }
-                    lastHeroCameraKey = "myloc:${best.latitude}:${best.longitude}"
+                    lastHeroCameraKey = "myloc:${fallback.latitude}:${fallback.longitude}"
                     moveHeroCameraWithSheetPadding(
                         map = map,
-                        lat = best.latitude,
-                        lon = best.longitude,
+                        lat = fallback.latitude,
+                        lon = fallback.longitude,
                         zoom = 16.0,
                         animate = true
                     )
-                } else if (!useCachedImmediately && !silentIfUnavailable && !isDestroyed && !isFinishing) {
+                } else if (!silentIfUnavailable) {
                     Toast.makeText(this, R.string.offline_gps_waiting_satellite, Toast.LENGTH_SHORT).show()
                 }
-            }
+            },
+            onHandleFinished = { activeSingleFixHandle = null }
         )
     }
 
@@ -3138,9 +3153,6 @@ class MainActivity : AppCompatActivity() {
             initialVibrateEnabled = targetAlarm.vibrateEnabled,
             initialRingtoneUri = targetAlarm.ringtoneUri,
             initialRingtoneTitle = targetAlarm.ringtoneTitle,
-            onPickRingtone = { currentUri, onPicked ->
-                launchRingtonePicker(currentUri, onPicked)
-            },
             onConfirmStart = { selection ->
                 if (selection.alertEnabled) {
                     val armedEntity = targetAlarm.copy(
@@ -3200,15 +3212,18 @@ class MainActivity : AppCompatActivity() {
     ) {
         lifecycleScope.launch {
             val savedId = repository.saveAlarm(armedEntity)
+            if (isDestroyed || isFinishing) return@launch
             if (PermissionHelper.hasTrackingLocation(this@MainActivity)) {
                 PinWakeService.startOrSync(this@MainActivity)
             }
             val startNav = {
-                launchTurnByTurnWithoutAlarm(
-                    targetAlarm = armedEntity.copy(id = savedId),
-                    radiusMeters = selection.radiusMeters,
-                    waypoints = waypoints
-                )
+                if (!isDestroyed && !isFinishing) {
+                    launchTurnByTurnWithoutAlarm(
+                        targetAlarm = armedEntity.copy(id = savedId),
+                        radiusMeters = selection.radiusMeters,
+                        waypoints = waypoints
+                    )
+                }
             }
             if (!PermissionHelper.hasNotificationPermission(this@MainActivity) &&
                 Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU

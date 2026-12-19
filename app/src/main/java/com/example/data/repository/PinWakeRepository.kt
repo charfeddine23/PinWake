@@ -72,40 +72,16 @@ class PinWakeRepository(
                 alarm.favoriteCategory == FavoriteCategory.WORK ||
                 alarm.favoriteCategory == FavoriteCategory.STATION
             )
-        if (isCanonicalSlot) {
-            val conflicting = geoAlarmDao.getFavoriteByCategory(alarm.favoriteCategory)
-            if (conflicting != null && conflicting.id != alarm.id) {
-                geoAlarmDao.updateAlarm(
-                    conflicting.copy(
-                        favoriteCategory = FavoriteCategory.CUSTOM,
-                        updatedAt = now
-                    )
-                )
-            }
-        }
         val cleanAlarm = alarm.copy(
             title = sanitizedTitle,
             address = sanitizedAddress,
             radiusMeters = alarm.radiusMeters.coerceIn(5, 20000)
         )
-        return if (cleanAlarm.id == 0L) {
-            geoAlarmDao.insertAlarm(cleanAlarm.copy(createdAt = now, updatedAt = now))
-        } else {
-            val previous = geoAlarmDao.getAlarmById(cleanAlarm.id)
-            val geometryChanged = previous != null && (
-                kotlin.math.abs(previous.latitude - cleanAlarm.latitude) > 1e-6 ||
-                    kotlin.math.abs(previous.longitude - cleanAlarm.longitude) > 1e-6 ||
-                    previous.radiusMeters != cleanAlarm.radiusMeters
-                )
-            geoAlarmDao.updateAlarm(
-                cleanAlarm.copy(
-                    lastDistanceMeters = if (geometryChanged) null else cleanAlarm.lastDistanceMeters,
-                    snoozedUntilMs = if (geometryChanged) 0L else cleanAlarm.snoozedUntilMs,
-                    updatedAt = now
-                )
-            )
-            cleanAlarm.id
-        }
+        return geoAlarmDao.saveAlarmAtomic(
+            alarm = cleanAlarm,
+            isCanonicalSlot = isCanonicalSlot,
+            now = now
+        )
     }
 
     suspend fun saveQuickAssignedLocation(
@@ -127,60 +103,34 @@ class PinWakeRepository(
         val isCanonicalSlot = category == FavoriteCategory.HOME ||
             category == FavoriteCategory.WORK ||
             category == FavoriteCategory.STATION
-        val existing = if (isCanonicalSlot) {
-            geoAlarmDao.getFavoriteByCategory(category)
-        } else {
-            null
-        }
         val cleanTitle = NominatimPlaceDto.stripUnsupportedGlyphs(title).ifBlank { title.trim() }
         val cleanAddress = NominatimPlaceDto.stripUnsupportedGlyphs(address).ifBlank { cleanTitle }
         val cleanNote = NominatimPlaceDto.stripUnsupportedGlyphs(note).trim().take(240)
         val cleanListName = NominatimPlaceDto.stripUnsupportedGlyphs(customListName).trim().take(48)
         val cleanIconKey = customIconKey.trim().take(24)
-        return if (existing != null) {
-            val updated = existing.copy(
+        return geoAlarmDao.upsertQuickAssignedAtomic(
+            isCanonicalSlot = isCanonicalSlot,
+            category = category,
+            candidate = GeoAlarmEntity(
                 title = cleanTitle,
                 address = cleanAddress,
                 latitude = latitude,
                 longitude = longitude,
                 radiusMeters = radiusMeters.coerceIn(5, 20000),
                 isActive = isActive,
-                isFavorite = true,
+                isFavorite = category != FavoriteCategory.NONE || cleanListName.isNotBlank(),
                 favoriteCategory = category,
                 vibrateEnabled = vibrateEnabled,
-                ringtoneUri = ringtoneUri ?: existing.ringtoneUri,
-                ringtoneTitle = ringtoneTitle ?: existing.ringtoneTitle,
-                note = cleanNote.ifBlank { existing.note },
-                customListName = cleanListName.ifBlank { existing.customListName },
-                customIconKey = cleanIconKey.ifBlank { existing.customIconKey },
-                lastDistanceMeters = null,
-                snoozedUntilMs = 0L,
+                ringtoneUri = ringtoneUri,
+                ringtoneTitle = ringtoneTitle,
+                note = cleanNote,
+                customListName = cleanListName,
+                customIconKey = cleanIconKey,
+                createdAt = now,
                 updatedAt = now
-            )
-            geoAlarmDao.updateAlarm(updated)
-            existing.id
-        } else {
-            geoAlarmDao.insertAlarm(
-                GeoAlarmEntity(
-                    title = cleanTitle,
-                    address = cleanAddress,
-                    latitude = latitude,
-                    longitude = longitude,
-                    radiusMeters = radiusMeters.coerceIn(5, 20000),
-                    isActive = isActive,
-                    isFavorite = category != FavoriteCategory.NONE || cleanListName.isNotBlank(),
-                    favoriteCategory = category,
-                    vibrateEnabled = vibrateEnabled,
-                    ringtoneUri = ringtoneUri,
-                    ringtoneTitle = ringtoneTitle,
-                    note = cleanNote,
-                    customListName = cleanListName,
-                    customIconKey = cleanIconKey,
-                    createdAt = now,
-                    updatedAt = now
-                )
-            )
-        }
+            ),
+            now = now
+        )
     }
 
     suspend fun setAlarmActive(id: Long, active: Boolean, lastDistanceMeters: Float? = null) {

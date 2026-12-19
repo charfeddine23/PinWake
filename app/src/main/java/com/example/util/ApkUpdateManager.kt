@@ -76,6 +76,13 @@ class ApkUpdateManager(
         OkHttpClient.Builder()
             .followRedirects(true)
             .followSslRedirects(true)
+            .addNetworkInterceptor { chain ->
+                val url = chain.request().url.toString()
+                if (!isTrustedGitHubHttpsUrl(url)) {
+                    throw java.io.IOException("Blocked redirect to untrusted host")
+                }
+                chain.proceed(chain.request())
+            }
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(60, TimeUnit.SECONDS)
             .build()
@@ -100,7 +107,6 @@ class ApkUpdateManager(
                 }
 
                 val cachedApk = findExistingDownloadedApk(info)
-                    ?.takeIf { verifyApkSignatureMatchesCurrentApp(it) }
                 if (cachedApk != null) {
                     _updateState.value = UpdateUiState(
                         isChecking = false,
@@ -278,6 +284,10 @@ class ApkUpdateManager(
 
         try {
             downloadClient.newCall(request).execute().use { response ->
+                if (!isTrustedGitHubHttpsUrl(response.request.url.toString())) {
+                    emit(UpdateDownloadState.Failed("Untrusted update download redirect"))
+                    return@flow
+                }
                 if (!response.isSuccessful) {
                     emit(UpdateDownloadState.Failed("HTTP ${response.code}"))
                     return@flow

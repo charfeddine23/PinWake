@@ -18,6 +18,10 @@ object ApiClientFactory {
             .build()
     }
 
+    private val sharedBaseClient: OkHttpClient by lazy {
+        OkHttpClient.Builder().build()
+    }
+
     fun <T> createService(
         serviceClass: Class<T>,
         baseUrl: String,
@@ -35,7 +39,7 @@ object ApiClientFactory {
             chain.proceed(request)
         }
 
-        val clientBuilder = OkHttpClient.Builder()
+        val clientBuilder = sharedBaseClient.newBuilder()
             .addInterceptor(headerInterceptor)
             .connectTimeout(connectTimeoutSec, TimeUnit.SECONDS)
             .readTimeout(readTimeoutSec, TimeUnit.SECONDS)

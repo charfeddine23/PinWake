@@ -16,6 +16,7 @@ import org.maplibre.android.location.engine.LocationEngineCallback
 import org.maplibre.android.location.engine.LocationEngineRequest
 import org.maplibre.android.location.engine.LocationEngineResult
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Safe LocationEngine backed by Android LocationManager that completes getLastLocation()
@@ -53,12 +54,16 @@ class SafeMapLocationEngine(context: Context) : LocationEngine {
         if (!hasLocationPermission() || locationManager == null) return
         removeLocationUpdates(callback)
 
-        var lastAccepted: Location? = GpsEnforcementHelper.getBestLocation(appContext)
+        val lastAccepted = AtomicReference<Location?>(GpsEnforcementHelper.getBestLocation(appContext))
         val listener = object : LocationListener {
             override fun onLocationChanged(location: Location) {
-                if (GpsEnforcementHelper.isBetterLocation(location, lastAccepted)) {
-                    lastAccepted = location
-                    callback.onSuccess(LocationEngineResult.create(location))
+                while (true) {
+                    val prev = lastAccepted.get()
+                    if (!GpsEnforcementHelper.isBetterLocation(location, prev)) return
+                    if (lastAccepted.compareAndSet(prev, location)) {
+                        callback.onSuccess(LocationEngineResult.create(location))
+                        return
+                    }
                 }
             }
 

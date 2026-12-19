@@ -297,7 +297,18 @@ object InAppNavigationEngine {
         val points = route.points
         if (points.size < 2) {
             val fallbackPoint = points.firstOrNull() ?: NavPoint(currentLat, currentLon)
-            val step = route.steps.first()
+            val step = route.steps.firstOrNull() ?: NavStep(
+                index = 0,
+                type = "arrive",
+                modifier = null,
+                streetName = "",
+                exitNumber = null,
+                distanceMeters = 0.0,
+                durationSeconds = 0.0,
+                maneuverPoint = fallbackPoint,
+                bearingAfter = 0f,
+                iconType = ManeuverIconType.ARRIVE
+            )
             return NavProgressState(
                 upcomingStep = step,
                 followingStep = null,
