@@ -1342,9 +1342,6 @@ class MainActivity : AppCompatActivity() {
         }
         binding.btnHeroQuickPin.setOnClickListener { openMapPicker() }
         binding.btnHeroShowMap.setOnClickListener { enterFullMapMode() }
-        binding.btnCarouselViewAll.setOnClickListener {
-            TransitionHelper.startActivitySmooth(this, Intent(this, AlarmsActivity::class.java))
-        }
         binding.cardCarouselAlarms.setOnClickListener {
             TransitionHelper.startActivitySmooth(this, Intent(this, AlarmsActivity::class.java))
         }
@@ -1354,7 +1351,6 @@ class MainActivity : AppCompatActivity() {
         binding.cardPinNewAlarm.setOnClickListener { openMapPicker() }
         binding.btnWhereTo.setOnClickListener { openMapPicker() }
         binding.btnWhereToMic.setOnClickListener { launchVoiceSearch() }
-        binding.btnPrimaryAmberCta.setOnClickListener { openMapPicker() }
         binding.btnPreviewCar.setOnClickListener { selectPreviewProfile(TravelProfile.DRIVING) }
         binding.btnPreviewBike.setOnClickListener { selectPreviewProfile(TravelProfile.CYCLING) }
         binding.btnPreviewWalk.setOnClickListener { selectPreviewProfile(TravelProfile.WALKING) }
@@ -1398,7 +1394,6 @@ class MainActivity : AppCompatActivity() {
             binding.cardHeroFromLocation,
             binding.btnHeroQuickPin,
             binding.btnHeroShowMap,
-            binding.btnCarouselViewAll,
             binding.cardCarouselAlarms,
             binding.cardCircleAlarm,
             binding.btnWhereTo,
@@ -1406,7 +1401,6 @@ class MainActivity : AppCompatActivity() {
             binding.cardPinNewAlarm,
             binding.cardFavHome,
             binding.cardFavWork,
-            binding.btnPrimaryAmberCta,
             binding.btnMyLocationFullMap,
             binding.btnQuickStationFullMap,
             binding.btnQuickWorkFullMap,
@@ -2282,10 +2276,6 @@ class MainActivity : AppCompatActivity() {
             binding.progressRoutePreview.visibility = View.GONE
             binding.scrollAltRoutes.visibility = View.GONE
             binding.btnWhereTo.setOnClickListener { openMapPicker() }
-            binding.ivPrimaryAmberCtaIcon.setImageResource(R.drawable.ic_pin_wake)
-            binding.tvPrimaryAmberCta.setText(R.string.cta_pin_wake_location)
-            binding.btnPrimaryAmberCta.contentDescription = getString(R.string.cta_pin_wake_location)
-            binding.btnPrimaryAmberCta.setOnClickListener { openMapPicker() }
             val currentSlide = when (sheetBehavior.state) {
                 BottomSheetBehavior.STATE_COLLAPSED -> 0f
                 else -> 1f
@@ -2422,10 +2412,6 @@ class MainActivity : AppCompatActivity() {
         binding.btnWhereTo.setOnClickListener { launchTargetNav() }
         binding.btnWhereToNavigate.setOnClickListener { launchTargetNav() }
         binding.btnRoutePreviewNavigate.setOnClickListener { launchTargetNav() }
-        binding.ivPrimaryAmberCtaIcon.setImageResource(R.drawable.ic_navigation)
-        binding.tvPrimaryAmberCta.setText(R.string.cta_start_navigation)
-        binding.btnPrimaryAmberCta.contentDescription = getString(R.string.cta_start_navigation)
-        binding.btnPrimaryAmberCta.setOnClickListener { launchTargetNav() }
 
         if (fromLat != null && fromLon != null) {
             val latBucket = (fromLat * 2000.0).toInt()

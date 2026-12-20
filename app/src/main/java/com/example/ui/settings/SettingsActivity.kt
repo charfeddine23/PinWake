@@ -68,6 +68,8 @@ class SettingsActivity : AppCompatActivity() {
         DashboardViewModel.Factory(container.repository, container.apkUpdateManager)
     }
 
+    private enum class SettingsPage { INDEX, ALERTS, APPEARANCE, PERMISSIONS, DATA }
+
     private var pendingInstallApk: File? = null
     private var pendingExportJson: String? = null
     private var isSyncing3dSwitch = false
@@ -76,6 +78,7 @@ class SettingsActivity : AppCompatActivity() {
     private var lastSysTopInset = 0
     private var lastSysBottomInset = 0
     private var showGrantedPerms: Boolean? = null
+    private var currentPage: SettingsPage = SettingsPage.INDEX
 
     private val fineLocationLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -141,7 +144,7 @@ class SettingsActivity : AppCompatActivity() {
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                TransitionHelper.finishSmooth(this@SettingsActivity)
+                handleSettingsBack()
             }
         })
 
@@ -157,12 +160,16 @@ class SettingsActivity : AppCompatActivity() {
         refreshPermissionsUi()
         binding.tvSettingsCurrentVersion.text =
             getString(R.string.settings_current_version, BuildConfig.VERSION_NAME)
+        binding.tvCatDataValue.text =
+            getString(R.string.settings_current_version, BuildConfig.VERSION_NAME)
         binding.tvSettingsFooterVersion.text =
             getString(R.string.settings_footer_version, BuildConfig.VERSION_NAME)
         observeViewModel()
 
         if (intent.getBooleanExtra(EXTRA_SCROLL_TO_UPDATES, false)) {
-            scrollToSection(binding.sectionSettingsUpdatesData)
+            showPage(SettingsPage.DATA)
+        } else {
+            showPage(SettingsPage.INDEX)
         }
     }
 
@@ -243,13 +250,15 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun setupControls() {
-        binding.btnSettingsBack.setOnClickListener { TransitionHelper.finishSmooth(this) }
+        binding.btnSettingsBack.setOnClickListener { handleSettingsBack() }
 
         listOf(
             binding.btnSettingsBack,
-            binding.chipSummaryPermissions,
-            binding.chipSummaryHistory,
-            binding.chipSummaryHealth,
+            binding.rowCategoryAlerts,
+            binding.rowCategoryAppearance,
+            binding.rowCategoryPermissions,
+            binding.rowCategoryData,
+            binding.rowCategoryDiagnostics,
             binding.optLangEnglish,
             binding.optLangArabic,
             binding.optThemeDark,
@@ -274,20 +283,15 @@ class SettingsActivity : AppCompatActivity() {
             binding.btnSettingsClearHistory,
             binding.btnExportBackupJson,
             binding.btnImportBackupJson,
-            binding.btnToggleGrantedPerms,
-            binding.btnSettingsDiagnostics,
-            binding.btnSettingsOpenDiagnostics,
-            binding.btnSettingsCopyDiagReport
+            binding.btnToggleGrantedPerms
         ).forEach { TransitionHelper.attachLuxuryPressFeedback(it) }
 
-        binding.chipSummaryPermissions.setOnClickListener {
-            scrollToSection(binding.sectionSettingsPermissionsHeader)
-        }
-        binding.chipSummaryHistory.setOnClickListener {
-            scrollToSection(binding.rowSettingsHistory)
-        }
-        binding.chipSummaryHealth.setOnClickListener {
-            scrollToSection(binding.cardSettingsDiagnostics)
+        binding.rowCategoryAlerts.setOnClickListener { showPage(SettingsPage.ALERTS) }
+        binding.rowCategoryAppearance.setOnClickListener { showPage(SettingsPage.APPEARANCE) }
+        binding.rowCategoryPermissions.setOnClickListener { showPage(SettingsPage.PERMISSIONS) }
+        binding.rowCategoryData.setOnClickListener { showPage(SettingsPage.DATA) }
+        binding.rowCategoryDiagnostics.setOnClickListener {
+            TransitionHelper.startActivitySmooth(this, Intent(this, ErrorDetectorActivity::class.java))
         }
 
         binding.btnToggleGrantedPerms.setOnClickListener {
@@ -498,25 +502,34 @@ class SettingsActivity : AppCompatActivity() {
             importBackupLauncher.launch(arrayOf("application/json", "text/*"))
         }
 
-        // Built-in Error Detector & Diagnostics
-        val openDiagnostics = {
-            TransitionHelper.startActivitySmooth(this, Intent(this, ErrorDetectorActivity::class.java))
+    }
+
+    private fun handleSettingsBack() {
+        if (currentPage != SettingsPage.INDEX) {
+            showPage(SettingsPage.INDEX)
+        } else {
+            TransitionHelper.finishSmooth(this)
         }
-        binding.btnSettingsDiagnostics.setOnClickListener { openDiagnostics() }
-        binding.btnSettingsOpenDiagnostics.setOnClickListener { openDiagnostics() }
-        binding.btnSettingsCopyDiagReport.setOnClickListener {
-            lifecycleScope.launch {
-                val report = withContext(Dispatchers.IO) {
-                    AppErrorLogger.formatFullReport(applicationContext)
-                }
-                if (isDestroyed || isFinishing) return@launch
-                val clipboard = getSystemService(android.content.ClipboardManager::class.java)
-                clipboard?.setPrimaryClip(
-                    android.content.ClipData.newPlainText("Pin Wake Error Report", report)
-                )
-                Toast.makeText(this@SettingsActivity, R.string.diag_copied_toast, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun showPage(page: SettingsPage) {
+        currentPage = page
+        TransitionHelper.animateLayoutChange(binding.settingsContentContainer, 180L)
+        binding.layoutSettingsIndex.visibility = if (page == SettingsPage.INDEX) View.VISIBLE else View.GONE
+        binding.sectionSettingsAlerts.visibility = if (page == SettingsPage.ALERTS) View.VISIBLE else View.GONE
+        binding.sectionSettingsAppearance.visibility = if (page == SettingsPage.APPEARANCE) View.VISIBLE else View.GONE
+        binding.sectionSettingsPermissions.visibility = if (page == SettingsPage.PERMISSIONS) View.VISIBLE else View.GONE
+        binding.sectionSettingsUpdatesData.visibility = if (page == SettingsPage.DATA) View.VISIBLE else View.GONE
+        binding.tvSettingsTitle.setText(
+            when (page) {
+                SettingsPage.INDEX -> R.string.settings_title
+                SettingsPage.ALERTS -> R.string.settings_tab_alerts
+                SettingsPage.APPEARANCE -> R.string.settings_tab_appearance
+                SettingsPage.PERMISSIONS -> R.string.settings_tab_permissions
+                SettingsPage.DATA -> R.string.settings_tab_data
             }
-        }
+        )
+        binding.scrollSettings.scrollTo(0, 0)
     }
 
     private fun refreshDiagnosticsUi() {
@@ -526,18 +539,11 @@ class SettingsActivity : AppCompatActivity() {
             }
             if (isDestroyed || isFinishing) return@launch
             if (count > 0) {
-                binding.tvSettingsDiagCount.text = getString(R.string.diag_settings_count_format, count)
-                binding.badgeSettingsDiagCount.text = count.toString()
-                binding.badgeSettingsDiagCount.visibility = View.VISIBLE
-                binding.dotSettingsDiagnosticsAlert.visibility = View.VISIBLE
-                binding.tvSummaryDiagValue.text = getString(R.string.settings_summary_diagnostics_issues, count)
-                binding.tvSummaryDiagValue.setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.uber_red))
+                binding.tvCatDiagnosticsValue.text = getString(R.string.settings_summary_diagnostics_issues, count)
+                binding.tvCatDiagnosticsValue.setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.uber_red))
             } else {
-                binding.tvSettingsDiagCount.setText(R.string.diag_settings_count_empty)
-                binding.badgeSettingsDiagCount.visibility = View.GONE
-                binding.dotSettingsDiagnosticsAlert.visibility = View.GONE
-                binding.tvSummaryDiagValue.setText(R.string.settings_summary_diagnostics_ok)
-                binding.tvSummaryDiagValue.setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.uber_green))
+                binding.tvCatDiagnosticsValue.setText(R.string.settings_summary_diagnostics_ok)
+                binding.tvCatDiagnosticsValue.setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.uber_green))
             }
         }
     }
@@ -550,7 +556,6 @@ class SettingsActivity : AppCompatActivity() {
                         .distinctUntilChangedBy { it.recentTrips.size }
                         .collect { state ->
                             val count = state.recentTrips.size
-                            binding.tvSummaryHistoryValue.text = count.toString()
                             if (count == 0) {
                                 binding.tvSettingsHistoryCount.setText(R.string.settings_history_empty)
                                 binding.btnSettingsClearHistory.isEnabled = false
@@ -602,6 +607,7 @@ class SettingsActivity : AppCompatActivity() {
         val isArabic = LanguageManager.getCurrentLanguageCode(this) == "ar"
         applySelectionPillStyle(binding.optLangEnglish, selected = !isArabic)
         applySelectionPillStyle(binding.optLangArabic, selected = isArabic)
+        updateAppearanceCategoryBadge()
     }
 
     private fun selectAppTheme(mode: AppThemeMode) {
@@ -623,6 +629,17 @@ class SettingsActivity : AppCompatActivity() {
         applySelectionPillStyle(binding.optThemeDark, selected = mode == AppThemeMode.DARK)
         applySelectionPillStyle(binding.optThemeLight, selected = mode == AppThemeMode.LIGHT)
         applySelectionPillStyle(binding.optThemeSystem, selected = mode == AppThemeMode.SYSTEM)
+        updateAppearanceCategoryBadge()
+    }
+
+    private fun updateAppearanceCategoryBadge() {
+        val themeLabel = when (ThemeManager.getSavedThemeMode(this)) {
+            AppThemeMode.DARK -> getString(R.string.theme_dark)
+            AppThemeMode.LIGHT -> getString(R.string.theme_light)
+            AppThemeMode.SYSTEM -> getString(R.string.theme_system)
+        }
+        val langTag = if (LanguageManager.getCurrentLanguageCode(this) == "ar") "AR" else "EN"
+        binding.tvCatAppearanceValue.text = "$themeLabel · $langTag"
     }
 
     private fun syncMapStyleUi() {
@@ -655,6 +672,12 @@ class SettingsActivity : AppCompatActivity() {
         applySelectionPillStyle(binding.optPreAlert300, selected == PreAlertPreferences.PRE_ALERT_300M)
         applySelectionPillStyle(binding.optPreAlert500, selected == PreAlertPreferences.PRE_ALERT_500M)
         applySelectionPillStyle(binding.optPreAlert1000, selected == PreAlertPreferences.PRE_ALERT_1000M)
+        binding.tvCatAlertsValue.text = when (selected) {
+            PreAlertPreferences.PRE_ALERT_300M -> getString(R.string.pre_alert_300m)
+            PreAlertPreferences.PRE_ALERT_500M -> getString(R.string.pre_alert_500m)
+            PreAlertPreferences.PRE_ALERT_1000M -> getString(R.string.pre_alert_1km)
+            else -> getString(R.string.pre_alert_off)
+        }
     }
 
     private fun syncEnforcementSwitchesUi() {
@@ -839,8 +862,8 @@ class SettingsActivity : AppCompatActivity() {
 
         binding.tvPermHealthScore.text =
             getString(R.string.settings_perm_score_format, grantedCount, totalCount)
-        binding.tvSummaryPermValue.text = "$grantedCount/$totalCount"
-        binding.tvSummaryPermValue.setTextColor(
+        binding.tvCatPermissionsValue.text = "$grantedCount/$totalCount"
+        binding.tvCatPermissionsValue.setTextColor(
             ContextCompat.getColor(
                 this,
                 if (missingCount == 0) R.color.uber_green else R.color.uber_amber_ink
@@ -857,10 +880,6 @@ class SettingsActivity : AppCompatActivity() {
                 this,
                 if (missingCount == 0) R.color.uber_green else R.color.uber_amber
             )
-        )
-        binding.tvPermHealthSubtitle.setText(
-            if (missingCount == 0) R.string.settings_perm_score_subtitle_ok
-            else R.string.settings_perm_score_subtitle_missing
         )
 
         if (missingCount == 0) {
@@ -915,20 +934,6 @@ class SettingsActivity : AppCompatActivity() {
             button.setBackgroundResource(R.drawable.bg_badge_amber)
             button.setTextColor(ContextCompat.getColor(this, R.color.uber_amber_ink))
             button.isEnabled = true
-        }
-    }
-
-    private fun scrollToSection(target: View) {
-        binding.scrollSettings.post {
-            val density = resources.displayMetrics.density
-            val targetLocation = IntArray(2)
-            val scrollLocation = IntArray(2)
-            target.getLocationOnScreen(targetLocation)
-            binding.scrollSettings.getLocationOnScreen(scrollLocation)
-            val currentY = binding.scrollSettings.scrollY
-            val relativeTop = (targetLocation[1] - scrollLocation[1]) + currentY -
-                binding.scrollSettings.paddingTop - (8f * density).toInt()
-            binding.scrollSettings.smoothScrollTo(0, relativeTop.coerceAtLeast(0))
         }
     }
 

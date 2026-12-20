@@ -843,20 +843,6 @@
                             android:textSize="11sp"
                             android:textStyle="bold" />
                     </LinearLayout>
-
-                    <TextView
-                        android:id="@+id/btnCarouselViewAll"
-                        android:layout_width="wrap_content"
-                        android:layout_height="48dp"
-                        android:layout_marginStart="6dp"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:gravity="center_vertical"
-                        android:paddingHorizontal="6dp"
-                        android:text="@string/saved_alarms_link"
-                        android:textColor="@color/uber_blue"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
                 </LinearLayout>
 
                 <!-- 3 Clean Flush Uber Suggestion Tiles (Home | Pin New | Work) -->
@@ -1229,40 +1215,6 @@
                         android:importantForAccessibility="no"
                         android:src="@drawable/ic_chevron_right"
                         app:tint="@color/text_secondary" />
-                </LinearLayout>
-
-                <!-- Full-Width Uber Primary Black/White CTA Button -->
-                <LinearLayout
-                    android:id="@+id/btnPrimaryAmberCta"
-                    android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:layout_marginTop="12dp"
-                    android:background="@drawable/bg_luxury_cta_pill"
-                    android:clickable="true"
-                    android:contentDescription="@string/cta_pin_wake_location"
-                    android:focusable="true"
-                    android:gravity="center"
-                    android:minHeight="48dp"
-                    android:orientation="horizontal"
-                    android:paddingHorizontal="20dp">
-
-                    <ImageView
-                        android:id="@+id/ivPrimaryAmberCtaIcon"
-                        android:layout_width="18dp"
-                        android:layout_height="18dp"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_pin_wake"
-                        app:tint="@color/uber_cta_ink" />
-
-                    <TextView
-                        android:id="@+id/tvPrimaryAmberCta"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="10dp"
-                        android:text="@string/cta_pin_wake_location"
-                        android:textColor="@color/uber_cta_ink"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
                 </LinearLayout>
             </LinearLayout>
         </FrameLayout>

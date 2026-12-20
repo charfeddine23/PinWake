@@ -102,8 +102,6 @@ class MapPickerActivity : AppCompatActivity() {
     private var userEditedTitle = false
     private var isProgrammaticTitleUpdate = false
     private var isProgrammaticSearchUpdate = false
-    private var isSyncing3dSwitch = false
-    private var isSyncingAutoDayNightSwitch = false
     private var isSyncingVibrateSwitch = false
     private var isPinLifted = false
     private var lockedGeocodeCoord: Pair<Double, Double>? = null
@@ -241,10 +239,6 @@ class MapPickerActivity : AppCompatActivity() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
                 when {
-                    binding.cardMapStyleMenu.visibility == View.VISIBLE -> {
-                        TransitionHelper.animateLayoutChange(binding.mapRoot, 170L)
-                        binding.cardMapStyleMenu.visibility = View.GONE
-                    }
                     binding.cardSearchResults.visibility == View.VISIBLE -> {
                         TransitionHelper.animateLayoutChange(binding.mapRoot, 170L)
                         viewModel.clearSearchResults()
@@ -422,8 +416,6 @@ class MapPickerActivity : AppCompatActivity() {
 
     private fun setupMap() {
         val initialStyle = OpenFreeMapStyles.getSavedStyle(this)
-        val is3dEnabled = OpenFreeMapStyles.is3dBuildingsEnabled(this)
-        syncLayerMenuUi(initialStyle, is3dEnabled)
 
         if (TransitionHelper.isRobolectric()) return
 
@@ -496,35 +488,6 @@ class MapPickerActivity : AppCompatActivity() {
                 }
             }
 
-            map.addOnMapClickListener { point ->
-                if (binding.cardMapStyleMenu.visibility == View.VISIBLE) {
-                    binding.cardMapStyleMenu.visibility = View.GONE
-                    return@addOnMapClickListener true
-                }
-                val screenPt = map.projection.toScreenLocation(point)
-                val poiHits = map.queryRenderedFeatures(screenPt, POI_SYMBOL_LAYER_ID, "$POI_SYMBOL_LAYER_ID-labels")
-                val poiIndex = poiHits.firstOrNull()?.getNumberProperty("poiIndex")?.toInt()
-                val poiList = viewModel.uiState.value.poiMarkers
-                if (poiIndex != null && poiIndex in poiList.indices) {
-                    val chosen = poiList[poiIndex]
-                    hideKeyboard()
-                    viewModel.selectSearchResult(chosen)
-                    if (!userEditedTitle || binding.etAlarmTitle.text.isNullOrBlank()) {
-                        setTitleProgrammatically(chosen.shortTitle())
-                    }
-                    lockedGeocodeCoord = chosen.latitudeDouble() to chosen.longitudeDouble()
-                    moveCameraTo(
-                        lat = chosen.latitudeDouble(),
-                        lon = chosen.longitudeDouble(),
-                        zoom = 16.2,
-                        animate = true,
-                        triggerReverseGeocode = false
-                    )
-                    return@addOnMapClickListener true
-                }
-                false
-            }
-
             loadMapStyle(initialStyle)
         }
     }
@@ -580,7 +543,6 @@ class MapPickerActivity : AppCompatActivity() {
             favorites = viewModel.allMapPins.value.filter { it.id != editingId },
             isDark = styleOption.isDark
         )
-        renderPoiMarkersOnMap(style, viewModel.uiState.value)
 
         if (hasLocationPermission()) {
             enableLocationComponent(style)
@@ -711,8 +673,6 @@ class MapPickerActivity : AppCompatActivity() {
         binding.btnSearchMic.setOnClickListener {
             launchVoiceSearch()
         }
-
-        setupPoiFilterChips()
     }
 
     private fun setupControls() {
@@ -726,7 +686,6 @@ class MapPickerActivity : AppCompatActivity() {
 
         listOf(
             binding.btnMapBack,
-            binding.fabMapStyle,
             binding.fabMyLocation,
             binding.btnPickerToggleRoute,
             binding.btnPickerNavigate,
@@ -767,61 +726,6 @@ class MapPickerActivity : AppCompatActivity() {
         }
         binding.pillCoordinatesActions.setOnClickListener {
             showCoordinatesActionDialog()
-        }
-
-        binding.fabMapStyle.setOnClickListener {
-            TransitionHelper.animateLayoutChange(binding.mapRoot, 180L)
-            binding.cardMapStyleMenu.visibility =
-                if (binding.cardMapStyleMenu.visibility == View.VISIBLE) View.GONE else View.VISIBLE
-        }
-
-        binding.optMapGoogleDark.setOnClickListener {
-            OpenFreeMapStyles.setAutoDayNightEnabled(this, false)
-            applyMapStyle(OpenFreeMapStyle.GOOGLE_DARK)
-        }
-        binding.optMapGoogleLight.setOnClickListener {
-            OpenFreeMapStyles.setAutoDayNightEnabled(this, false)
-            applyMapStyle(OpenFreeMapStyle.GOOGLE_LIGHT)
-        }
-
-        binding.rowToggleAutoDayNight.setOnClickListener {
-            binding.switchAutoDayNightMap.toggle()
-        }
-        binding.switchAutoDayNightMap.setOnCheckedChangeListener { _, isChecked ->
-            if (isSyncingAutoDayNightSwitch) return@setOnCheckedChangeListener
-            OpenFreeMapStyles.setAutoDayNightEnabled(this, isChecked)
-            val resolved = OpenFreeMapStyles.getSavedStyle(this)
-            syncLayerMenuUi(resolved, OpenFreeMapStyles.is3dBuildingsEnabled(this))
-            loadMapStyle(resolved)
-        }
-
-        binding.rowToggle3dBuildings.setOnClickListener {
-            binding.switch3dBuildings.toggle()
-        }
-
-        binding.switch3dBuildings.setOnCheckedChangeListener { _, isChecked ->
-            if (isSyncing3dSwitch) return@setOnCheckedChangeListener
-            OpenFreeMapStyles.set3dBuildingsEnabled(this, isChecked)
-            val savedStyle = OpenFreeMapStyles.getSavedStyle(this)
-            mapLibreMap?.style?.let { style ->
-                if (style.isFullyLoaded) {
-                    MapStyleHelper.applyGoogleNavigationStyling(style, savedStyle, isChecked)
-                }
-            }
-            mapLibreMap?.let { map ->
-                val cam = map.cameraPosition
-                val target = cam.target ?: return@let
-                val nextZoom = if (isChecked && cam.zoom < 15.2) 15.8 else cam.zoom
-                val nextTilt = if (isChecked) 40.0 else 0.0
-                MapStyleHelper.animateCameraSmooth(
-                    map = map,
-                    lat = target.latitude,
-                    lon = target.longitude,
-                    zoom = nextZoom,
-                    tilt = nextTilt,
-                    durationMs = 800
-                )
-            }
         }
 
         binding.fabMyLocation.setOnClickListener {
@@ -1034,9 +938,6 @@ class MapPickerActivity : AppCompatActivity() {
         if (animate) {
             TransitionHelper.animateLayoutChange(binding.mapRoot, 210L)
         }
-        if (stepTwo) {
-            binding.cardMapStyleMenu.visibility = View.GONE
-        }
         binding.layoutPickerStep1.visibility = if (stepTwo) View.GONE else View.VISIBLE
         binding.scrollPickerForm.visibility = if (stepTwo) View.VISIBLE else View.GONE
         binding.layoutPickerStep2Actions.visibility = if (stepTwo) View.VISIBLE else View.GONE
@@ -1181,8 +1082,6 @@ class MapPickerActivity : AppCompatActivity() {
                     var lastAddressText: String? = null
                     var lastRingtoneText: String? = null
                     var lastResults: List<com.example.data.remote.dto.NominatimPlaceDto>? = null
-                    var lastPoiKey: String? = null
-                    var lastPoiResults: List<com.example.data.remote.dto.NominatimPlaceDto>? = null
 
                     viewModel.uiState.collect { state ->
                         val coordsText = String.format(
@@ -1247,15 +1146,6 @@ class MapPickerActivity : AppCompatActivity() {
                                 if (hasSearchResults) View.GONE else View.VISIBLE
                         }
 
-                        if (state.activePoiCategoryKey != lastPoiKey || state.searchResults != lastPoiResults) {
-                            lastPoiKey = state.activePoiCategoryKey
-                            lastPoiResults = state.searchResults
-                            mapLibreMap?.style?.let { style ->
-                                if (style.isFullyLoaded) renderPoiMarkersOnMap(style, state)
-                            }
-                            renderPoiFilterChips(state.activePoiCategoryKey)
-                        }
-
                         if (state.searchError) {
                             Toast.makeText(
                                 this@MapPickerActivity,
@@ -1301,122 +1191,6 @@ class MapPickerActivity : AppCompatActivity() {
             .onFailure {
                 Toast.makeText(this, R.string.voice_search_unavailable, Toast.LENGTH_SHORT).show()
             }
-    }
-
-    private fun setupPoiFilterChips() {
-        val specs = listOf(
-            Triple(binding.chipPoiFuel, "fuel", R.string.poi_query_fuel to R.string.poi_fuel),
-            Triple(binding.chipPoiRestaurant, "restaurant", R.string.poi_query_restaurant to R.string.poi_restaurant),
-            Triple(binding.chipPoiMosque, "mosque", R.string.poi_query_mosque to R.string.poi_mosque),
-            Triple(binding.chipPoiParking, "parking", R.string.poi_query_parking to R.string.poi_parking),
-            Triple(binding.chipPoiHospital, "hospital", R.string.poi_query_hospital to R.string.poi_hospital)
-        )
-        specs.forEach { (view, key, resPair) ->
-            view.setOnClickListener {
-                val query = getString(resPair.first)
-                val displayName = getString(resPair.second)
-                val alreadyActive = viewModel.uiState.value.activePoiCategoryKey == key
-                if (!alreadyActive) {
-                    Toast.makeText(this, getString(R.string.poi_searching_toast, displayName), Toast.LENGTH_SHORT).show()
-                }
-                val anchorLat = currentLat
-                val anchorLon = currentLon
-                viewModel.searchNearbyPoi(
-                    categoryKey = key,
-                    query = query,
-                    centerLat = anchorLat,
-                    centerLon = anchorLon,
-                    languageCode = LanguageManager.getCurrentLanguageCode(this)
-                ) { count ->
-                    if (isDestroyed || isFinishing) return@searchNearbyPoi
-                    if (count == 0) {
-                        Toast.makeText(this, getString(R.string.poi_empty_toast, displayName), Toast.LENGTH_SHORT).show()
-                    } else if (count > 0) {
-                        cancelPendingPickerSingleFix()
-                        val pois = viewModel.uiState.value.poiMarkers
-                        lockedGeocodeCoord = anchorLat to anchorLon
-                        mapLibreMap?.let { map ->
-                            MapStyleHelper.fitCameraToPoiCluster(
-                                map = map,
-                                centerLat = anchorLat,
-                                centerLon = anchorLon,
-                                pois = pois,
-                                preserveCenter = true,
-                                animate = true
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    private fun renderPoiFilterChips(activeKey: String?) {
-        val chips = listOf(
-            Triple(binding.chipPoiFuel, binding.tvPoiFuel, "fuel"),
-            Triple(binding.chipPoiRestaurant, binding.tvPoiRestaurant, "restaurant"),
-            Triple(binding.chipPoiMosque, binding.tvPoiMosque, "mosque"),
-            Triple(binding.chipPoiParking, binding.tvPoiParking, "parking"),
-            Triple(binding.chipPoiHospital, binding.tvPoiHospital, "hospital")
-        )
-        val activeColor = ContextCompat.getColor(this, R.color.uber_blue)
-        val defaultColor = ContextCompat.getColor(this, R.color.text_primary)
-        chips.forEach { (chip, label, key) ->
-            val selected = key == activeKey
-            chip.setBackgroundResource(if (selected) R.drawable.bg_luxury_glass_pill_cyan else R.drawable.bg_luxury_glass_pill)
-            label.setTextColor(if (selected) activeColor else defaultColor)
-        }
-    }
-
-    private fun renderPoiMarkersOnMap(style: Style, state: MapPickerUiState) {
-        val key = state.activePoiCategoryKey.orEmpty()
-        val iconRes = when (key) {
-            "fuel" -> R.drawable.ic_local_gas_station
-            "restaurant" -> R.drawable.ic_restaurant
-            "mosque" -> R.drawable.ic_mosque
-            "parking" -> R.drawable.ic_local_parking
-            "hospital" -> R.drawable.ic_local_hospital
-            else -> R.drawable.ic_pin_wake
-        }
-        MapStyleHelper.ensurePoiMarkersLayer(
-            context = this,
-            style = style,
-            sourceId = POI_SOURCE_ID,
-            symbolLayerId = POI_SYMBOL_LAYER_ID,
-            pois = state.poiMarkers,
-            iconRes = iconRes,
-            categoryKey = key,
-            isDark = OpenFreeMapStyles.getSavedStyle(this).isDark
-        )
-    }
-
-    private fun applyMapStyle(style: OpenFreeMapStyle) {
-        OpenFreeMapStyles.saveStyle(this, style)
-        syncLayerMenuUi(style, OpenFreeMapStyles.is3dBuildingsEnabled(this))
-        binding.cardMapStyleMenu.visibility = View.GONE
-        loadMapStyle(style)
-    }
-
-    private fun syncLayerMenuUi(active: OpenFreeMapStyle, enable3d: Boolean) {
-        val options = listOf(
-            binding.optMapGoogleDark to OpenFreeMapStyle.GOOGLE_DARK,
-            binding.optMapGoogleLight to OpenFreeMapStyle.GOOGLE_LIGHT
-        )
-        options.forEach { (view, style) ->
-            if (style == active) {
-                view.setBackgroundResource(R.drawable.bg_badge_cyan)
-                view.setTextColor(ContextCompat.getColor(this, R.color.uber_blue))
-            } else {
-                view.background = null
-                view.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
-            }
-        }
-        isSyncing3dSwitch = true
-        binding.switch3dBuildings.isChecked = enable3d
-        isSyncing3dSwitch = false
-        isSyncingAutoDayNightSwitch = true
-        binding.switchAutoDayNightMap.isChecked = OpenFreeMapStyles.isAutoDayNightEnabled(this)
-        isSyncingAutoDayNightSwitch = false
     }
 
     private fun moveCameraTo(
@@ -1874,7 +1648,5 @@ class MapPickerActivity : AppCompatActivity() {
         private const val SAVED_PLACES_SYMBOL_LAYER_ID = "pinwake-saved-places-symbol"
         private const val PICKER_NAV_ROUTE_SOURCE_ID = "pinwake-picker-nav-route-source"
         private const val PICKER_NAV_ROUTE_LINE_ID = "pinwake-picker-nav-route-line"
-        private const val POI_SOURCE_ID = "pinwake-picker-poi-source"
-        private const val POI_SYMBOL_LAYER_ID = "pinwake-picker-poi-symbol"
     }
 }
