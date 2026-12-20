@@ -34,13 +34,12 @@
 
             <ImageView
                 android:id="@+id/ivLollipopSelectedIcon"
-                android:layout_width="44dp"
-                android:layout_height="44dp"
-                android:background="@drawable/bg_badge_rose"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:background="@drawable/bg_icon_circle_dark"
                 android:contentDescription="@string/lollipop_sheet_title"
-                android:padding="10dp"
-                android:src="@drawable/ic_pin_wake"
-                app:tint="@color/uber_red" />
+                android:padding="7dp"
+                android:src="@drawable/ic_pin_wake" />
 
             <LinearLayout
                 android:layout_width="0dp"

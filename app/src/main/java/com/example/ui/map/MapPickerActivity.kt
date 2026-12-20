@@ -1582,10 +1582,12 @@ class MapPickerActivity : AppCompatActivity() {
             FavoriteCategory.WORK -> R.drawable.ic_work to R.color.uber_cta_bg
             FavoriteCategory.STATION -> R.drawable.ic_train to R.color.uber_blue
             FavoriteCategory.CUSTOM -> R.drawable.ic_star to R.color.uber_cta_bg
-            FavoriteCategory.NONE -> R.drawable.ic_alarm_bell to R.color.uber_cta_bg
+            FavoriteCategory.NONE -> R.drawable.ic_logo_bell to R.color.uber_cta_bg
         }
-        binding.ivCrosshair.setColorFilter(ContextCompat.getColor(this, tintColorRes))
+        val pinColor = ContextCompat.getColor(this, tintColorRes)
+        binding.ivCrosshair.setColorFilter(pinColor)
         binding.ivCrosshairCategoryIcon.setImageResource(iconRes)
+        binding.ivCrosshairCategoryIcon.setColorFilter(pinColor)
         binding.ivCrosshairCategoryIcon.animate().cancel()
         binding.ivCrosshairCategoryIcon.scaleX = 0.82f
         binding.ivCrosshairCategoryIcon.scaleY = 0.82f

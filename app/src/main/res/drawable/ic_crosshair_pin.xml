@@ -1,13 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="48dp"
     android:height="48dp"
     android:viewportWidth="48"
     android:viewportHeight="48">
-    <!-- Uber Lollipop Dropoff/Pickup Pin: crisp circular head + slim needle tip at y=46 -->
+    <!-- App-logo teardrop pin silhouette: bold rounded head tapering cleanly to sharp tip at y=45 -->
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M23,28 L25,28 L25,46 L23,46 Z" />
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M24,4 C16.27,4 10,10.27 10,18 C10,25.73 16.27,32 24,32 C31.73,32 38,25.73 38,18 C38,10.27 31.73,4 24,4 Z" />
+        android:pathData="M24,3 A16,16 0 0,0 11.39,28.85 L24,45 L36.61,28.85 A16,16 0 0,0 24,3 Z" />
 </vector>

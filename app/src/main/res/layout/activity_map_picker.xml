@@ -39,22 +39,23 @@
             android:background="@drawable/bg_map_scrim_bottom"
             android:elevation="4dp" />
 
-        <!-- Exact Target Ground Dot underneath the Floating Center Pin -->
+        <!-- Exact Target Emerald Ground Dot underneath the Floating App-Logo Pin -->
         <View
             android:id="@+id/viewPinShadow"
-            android:layout_width="10dp"
-            android:layout_height="10dp"
+            android:layout_width="8dp"
+            android:layout_height="8dp"
             android:layout_gravity="center"
-            android:background="@drawable/bg_badge_rose"
+            android:background="@drawable/bg_uber_pin_dot_origin"
+            android:backgroundTint="@color/uber_green"
             android:elevation="5dp" />
 
-        <!-- Animated Center Pin Container -->
+        <!-- Animated Center App-Logo Teardrop Pin Container (bottom sits at exact map center) -->
         <FrameLayout
             android:id="@+id/layoutCrosshairContainer"
             android:layout_width="48dp"
             android:layout_height="48dp"
             android:layout_gravity="center"
-            android:layout_marginBottom="22dp"
+            android:layout_marginBottom="48dp"
             android:elevation="6dp">
 
             <ImageView
@@ -66,20 +67,20 @@
                 app:tint="@color/uber_cta_bg" />
 
             <View
-                android:layout_width="18dp"
-                android:layout_height="18dp"
+                android:layout_width="21dp"
+                android:layout_height="21dp"
                 android:layout_gravity="top|center_horizontal"
-                android:layout_marginTop="9dp"
+                android:layout_marginTop="8.5dp"
                 android:background="@drawable/bg_uber_crosshair_inner" />
 
             <ImageView
                 android:id="@+id/ivCrosshairCategoryIcon"
-                android:layout_width="11dp"
-                android:layout_height="11dp"
+                android:layout_width="12dp"
+                android:layout_height="12dp"
                 android:layout_gravity="top|center_horizontal"
-                android:layout_marginTop="12.5dp"
+                android:layout_marginTop="13dp"
                 android:importantForAccessibility="no"
-                android:src="@drawable/ic_alarm_bell"
+                android:src="@drawable/ic_logo_bell"
                 app:tint="@color/uber_cta_bg" />
         </FrameLayout>
     </FrameLayout>
@@ -688,8 +689,8 @@
         android:id="@+id/fabMyLocation"
         android:layout_width="48dp"
         android:layout_height="48dp"
-        android:layout_marginEnd="16dp"
-        android:layout_marginBottom="10dp"
+        android:layout_marginEnd="14dp"
+        android:layout_marginBottom="8dp"
         android:background="@drawable/glass_circle_fallback"
         android:clickable="true"
         android:contentDescription="@string/map_current_location_cd"
@@ -707,25 +708,25 @@
             app:tint="@color/text_primary" />
     </FrameLayout>
 
-    <!-- Small, Luxurious Floating Destination Popup Card -->
+    <!-- Compact, Sleek Floating Destination Card -->
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/bottomSheet"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginHorizontal="16dp"
-        android:layout_marginBottom="14dp"
+        android:layout_marginHorizontal="12dp"
+        android:layout_marginBottom="10dp"
         android:background="@drawable/bg_floating_luxury_card"
         android:elevation="18dp"
-        android:paddingHorizontal="16dp"
-        android:paddingTop="10dp"
-        android:paddingBottom="16dp"
+        android:paddingHorizontal="14dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="10dp"
         app:layout_constrainedHeight="true"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHeight_percent="0.46"
+        app:layout_constraintHeight_percent="0.34"
         app:layout_constraintStart_toStartOf="parent">
 
-        <!-- Compact Floating Card Header: Handle · Title/Address/Share · Coords/Change Row -->
+        <!-- Sleek Header: Mini Handle · Logo Pin / Title / Address / Change / Share · Slim Coords Pill -->
         <LinearLayout
             android:id="@+id/pickerSheetHeader"
             android:layout_width="0dp"
@@ -736,10 +737,10 @@
             app:layout_constraintTop_toTopOf="parent">
 
             <View
-                android:layout_width="34dp"
-                android:layout_height="4dp"
+                android:layout_width="28dp"
+                android:layout_height="3dp"
                 android:layout_gravity="center_horizontal"
-                android:layout_marginBottom="8dp"
+                android:layout_marginBottom="4dp"
                 android:background="@drawable/bg_sheet_handle" />
 
             <LinearLayout
@@ -749,19 +750,18 @@
                 android:orientation="horizontal">
 
                 <ImageView
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
-                    android:background="@drawable/bg_badge_cyan"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:background="@drawable/bg_icon_circle_dark"
                     android:importantForAccessibility="no"
-                    android:padding="8dp"
-                    android:src="@drawable/ic_pin_wake"
-                    app:tint="@color/uber_blue" />
+                    android:padding="5dp"
+                    android:src="@drawable/ic_pin_wake" />
 
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
-                    android:layout_marginEnd="6dp"
+                    android:layout_marginStart="9dp"
+                    android:layout_marginEnd="4dp"
                     android:layout_weight="1"
                     android:orientation="vertical">
 
@@ -773,7 +773,7 @@
                         android:text="@string/map_sheet_title"
                         android:textAppearance="@style/TextAppearance.PinWake.Title"
                         android:textColor="@color/text_primary"
-                        android:textSize="15sp"
+                        android:textSize="14sp"
                         android:textStyle="bold" />
 
                     <TextView
@@ -784,14 +784,31 @@
                         android:maxLines="1"
                         android:text="@string/map_resolving_address"
                         android:textColor="@color/text_secondary"
-                        android:textSize="12sp" />
+                        android:textSize="11sp" />
                 </LinearLayout>
+
+                <TextView
+                    android:id="@+id/btnChangePinLocation"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:minWidth="48dp"
+                    android:paddingHorizontal="10dp"
+                    android:text="@string/map_change_location"
+                    android:textColor="@color/uber_blue"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:visibility="gone"
+                    tools:visibility="visible" />
 
                 <ImageButton
                     android:id="@+id/btnSharePin"
                     android:layout_width="48dp"
                     android:layout_height="48dp"
-                    android:background="@drawable/bg_luxury_glass_pill"
+                    android:background="?attr/selectableItemBackgroundBorderless"
                     android:contentDescription="@string/cd_share_destination"
                     android:padding="13dp"
                     android:scaleType="centerInside"
@@ -800,27 +817,28 @@
             </LinearLayout>
 
             <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
+                android:id="@+id/pillCoordinatesActions"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:clickable="true"
+                android:contentDescription="@string/cd_coords_actions"
+                android:focusable="true"
                 android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:minWidth="48dp"
+                android:orientation="horizontal"
+                android:paddingEnd="8dp">
 
                 <LinearLayout
-                    android:id="@+id/pillCoordinatesActions"
                     android:layout_width="wrap_content"
-                    android:layout_height="48dp"
+                    android:layout_height="26dp"
                     android:background="@drawable/bg_liquid_glass_pill"
-                    android:clickable="true"
-                    android:contentDescription="@string/cd_coords_actions"
-                    android:focusable="true"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:paddingHorizontal="12dp">
+                    android:paddingHorizontal="10dp">
 
                     <ImageView
-                        android:layout_width="13dp"
-                        android:layout_height="13dp"
+                        android:layout_width="11dp"
+                        android:layout_height="11dp"
                         android:importantForAccessibility="no"
                         android:src="@drawable/ic_content_copy"
                         app:tint="@color/uber_blue" />
@@ -829,43 +847,22 @@
                         android:id="@+id/tvCoordinatesMono"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="6dp"
+                        android:layout_marginStart="5dp"
                         android:textAppearance="@style/TextAppearance.PinWake.Mono"
                         android:textColor="@color/uber_blue"
                         android:textDirection="ltr"
-                        android:textSize="11sp"
+                        android:textSize="10.5sp"
                         tools:text="25.2048, 55.2708" />
                 </LinearLayout>
-
-                <View
-                    android:layout_width="0dp"
-                    android:layout_height="0dp"
-                    android:layout_weight="1" />
-
-                <TextView
-                    android:id="@+id/btnChangePinLocation"
-                    android:layout_width="wrap_content"
-                    android:layout_height="48dp"
-                    android:background="@drawable/bg_luxury_glass_pill"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:gravity="center"
-                    android:paddingHorizontal="14dp"
-                    android:text="@string/map_change_location"
-                    android:textColor="@color/text_primary"
-                    android:textSize="12sp"
-                    android:textStyle="bold"
-                    android:visibility="gone"
-                    tools:visibility="visible" />
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Step 1: Compact Luxury Floating Confirmation Row -->
+        <!-- Step 1: Sleek Compact Confirmation Row -->
         <LinearLayout
             android:id="@+id/layoutPickerStep1"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="2dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             app:layout_constraintBottom_toBottomOf="parent"
@@ -881,19 +878,19 @@
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center"
-                android:minWidth="72dp"
-                android:paddingHorizontal="14dp"
+                android:minWidth="68dp"
+                android:paddingHorizontal="12dp"
                 android:textAppearance="@style/TextAppearance.PinWake.Mono"
                 android:textColor="@color/uber_blue"
-                android:textSize="13sp"
+                android:textSize="12sp"
                 android:textStyle="bold"
                 tools:text="500 m" />
 
             <TextView
                 android:id="@+id/btnConfirmLocation"
                 android:layout_width="0dp"
-                android:layout_height="50dp"
-                android:layout_marginStart="10dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="8dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_luxury_cta_pill"
                 android:clickable="true"
@@ -901,17 +898,17 @@
                 android:gravity="center"
                 android:text="@string/map_confirm_location"
                 android:textColor="@color/uber_cta_ink"
-                android:textSize="14sp"
+                android:textSize="13.5sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Step 2 Scrollable Form Controls inside Floating Card -->
+        <!-- Step 2 Scrollable Form Controls inside Compact Floating Card -->
         <androidx.core.widget.NestedScrollView
             android:id="@+id/scrollPickerForm"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:layout_marginBottom="10dp"
+            android:layout_marginTop="4dp"
+            android:layout_marginBottom="8dp"
             android:scrollbars="none"
             android:visibility="gone"
             app:layout_constrainedHeight="true"
@@ -1151,7 +1148,7 @@
             <TextView
                 android:id="@+id/btnSaveFavoriteOnly"
                 android:layout_width="0dp"
-                android:layout_height="50dp"
+                android:layout_height="48dp"
                 android:layout_weight="0.90"
                 android:background="@drawable/bg_luxury_glass_pill"
                 android:clickable="true"
@@ -1160,14 +1157,14 @@
                 android:maxLines="1"
                 android:text="@string/map_save_place"
                 android:textColor="@color/text_primary"
-                android:textSize="14sp"
+                android:textSize="13.5sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/btnSaveAlarm"
                 android:layout_width="0dp"
-                android:layout_height="50dp"
-                android:layout_marginStart="10dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="8dp"
                 android:layout_weight="1.10"
                 android:background="@drawable/bg_luxury_cta_pill"
                 android:clickable="true"
@@ -1176,7 +1173,7 @@
                 android:maxLines="1"
                 android:text="@string/lollipop_action_save_navigate"
                 android:textColor="@color/uber_cta_ink"
-                android:textSize="14sp"
+                android:textSize="13.5sp"
                 android:textStyle="bold" />
         </LinearLayout>
     </androidx.constraintlayout.widget.ConstraintLayout>

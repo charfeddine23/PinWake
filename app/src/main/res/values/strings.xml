@@ -33,7 +33,7 @@
     <string name="fav_armed">Armed</string>
 
     <!-- Alarms List -->
-    <string name="section_gps_alarms">GPS Wake Alarms</string>
+    <string name="section_gps_alarms">Pins</string>
     <string name="btn_new_alarm">Pin New Alarm</string>
     <string name="empty_alarms_title">No GPS Alarms Yet</string>
     <string name="empty_alarms_desc">Tap \"Pin New Alarm\" or choose a quick favorite above to set a geofence destination on the map.</string>
@@ -524,7 +524,7 @@
     <string name="nav_voice_in_distance_format">In %1$s, %2$s</string>
     <string name="nav_stop_numbered">Stop %1$s</string>
     <string name="update_btn_allow_install">Allow Install</string>
-    <string name="nav_tab_alarms">Alarms</string>
+    <string name="nav_tab_alarms">Pins</string>
     <string name="nav_tab_pin">Pin</string>
     <string name="watchdog_restart_blocked_title">Tap to Resume Pin Wake</string>
     <string name="watchdog_restart_blocked_body">Android paused background restart for %1$d active alarm(s). Tap to resume GPS tracking.</string>
@@ -587,6 +587,7 @@
     <string name="alarm_saved_status">SAVED</string>
     <string name="alarm_circle_badge">CIRCLE ALARM</string>
     <string name="filter_circle_alarms">Circles</string>
+    <string name="filter_alarms">Alarms</string>
     <string name="icon_label_pin">Pin</string>
     <string name="icon_label_home">Home</string>
     <string name="icon_label_work">Work</string>

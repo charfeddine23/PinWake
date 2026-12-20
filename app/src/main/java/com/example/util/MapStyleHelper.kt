@@ -1771,8 +1771,8 @@ object MapStyleHelper {
     }
 
     /**
-     * Renders a crisp candy lollipop marker standing vertically at a tapped coordinate.
-     * Anchored at ICON_ANCHOR_BOTTOM so the stick tip rests directly on (lat, lon).
+     * Renders the crisp Pin Wake logo teardrop pin standing vertically at a tapped coordinate.
+     * Anchored at ICON_ANCHOR_BOTTOM so the emerald ground dot rests directly on (lat, lon).
      */
     fun ensureLollipopPinLayer(
         context: Context,
@@ -1814,9 +1814,9 @@ object MapStyleHelper {
             style.addLayer(
                 CircleLayer(haloLayerId, sourceId).apply {
                     setProperties(
-                        PropertyFactory.circleRadius(12f),
-                        PropertyFactory.circleColor("#276EF1"),
-                        PropertyFactory.circleOpacity(0.22f),
+                        PropertyFactory.circleRadius(10f),
+                        PropertyFactory.circleColor("#06C167"),
+                        PropertyFactory.circleOpacity(0.20f),
                         PropertyFactory.circleStrokeWidth(1.5f),
                         PropertyFactory.circleStrokeColor("#FFFFFF"),
                         PropertyFactory.circleStrokeOpacity(0.75f)
@@ -1849,91 +1849,104 @@ object MapStyleHelper {
 
     private fun buildLollipopPinBitmap(context: Context, isDark: Boolean): Bitmap {
         val density = context.resources.displayMetrics.density.coerceAtLeast(1.5f)
-        val widthPx = (44f * density).toInt()
+        val widthPx = (48f * density).toInt()
         val heightPx = (62f * density).toInt()
         val bitmap = Bitmap.createBitmap(widthPx, heightPx, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
 
         val cx = widthPx / 2f
-        val baseTipY = heightPx - 4f * density
-        val headRadius = 15.5f * density
-        val headCenterY = 6f * density + headRadius
+        val dotY = heightPx - 5.5f * density
+        val dotRadius = 3.2f * density
 
-        // 1. Base contact shadow dot at the lollipop tip
-        val tipShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.argb(110, 0, 0, 0)
+        // 1. Subtle white ring + crisp emerald ground dot directly underneath pin tip (app logo signature)
+        val dotRingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = if (isDark) Color.argb(210, 15, 23, 42) else Color.WHITE
             style = Paint.Style.FILL
         }
-        canvas.drawOval(
-            cx - 6f * density,
-            baseTipY - 2.6f * density,
-            cx + 6f * density,
-            baseTipY + 2.6f * density,
-            tipShadowPaint
+        canvas.drawCircle(cx, dotY, dotRadius + 1.3f * density, dotRingPaint)
+
+        val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.parseColor("#06C167")
+            style = Paint.Style.FILL
+        }
+        canvas.drawCircle(cx, dotY, dotRadius, dotPaint)
+
+        // 2. Classic tangent teardrop silhouette matching ic_launcher_uber_pin
+        val headRadius = 17.5f * density
+        val headCenterY = 4.5f * density + headRadius
+        val tipY = dotY - 6.5f * density
+        val dist = tipY - headCenterY
+        val sinAlpha = (headRadius / dist).coerceIn(-0.99f, 0.99f)
+        val cosAlpha = kotlin.math.sqrt(1f - sinAlpha * sinAlpha)
+        val startAngleDeg = Math.toDegrees(kotlin.math.asin(sinAlpha.toDouble())).toFloat()
+        val sweepDeg = 180f + 2f * startAngleDeg
+
+        val headRect = RectF(
+            cx - headRadius,
+            headCenterY - headRadius,
+            cx + headRadius,
+            headCenterY + headRadius
         )
+        val rightTanX = cx + headRadius * cosAlpha
+        val tanY = headCenterY + headRadius * sinAlpha
 
-        // 2. White outer stem outline + sleek dark/steel stem (the lollipop stick)
-        val stemOuterPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
-            style = Paint.Style.STROKE
-            strokeWidth = 5.2f * density
-            strokeCap = Paint.Cap.ROUND
+        val pinPath = Path().apply {
+            moveTo(rightTanX, tanY)
+            arcTo(headRect, startAngleDeg, -sweepDeg, false)
+            lineTo(cx, tipY)
+            lineTo(rightTanX, tanY)
+            close()
         }
-        canvas.drawLine(cx, headCenterY + headRadius - 2f * density, cx, baseTipY, stemOuterPaint)
 
-        val stemInnerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = if (isDark) Color.parseColor("#E2E8F0") else Color.parseColor("#111317")
-            style = Paint.Style.STROKE
-            strokeWidth = 3.0f * density
-            strokeCap = Paint.Cap.ROUND
-        }
-        canvas.drawLine(cx, headCenterY + headRadius - 2f * density, cx, baseTipY, stemInnerPaint)
-
-        // 3. Soft head drop shadow
-        val headShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.argb(95, 10, 14, 30)
+        // Soft drop shadow for clean map legibility
+        val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.argb(if (isDark) 130 else 80, 0, 0, 0)
             style = Paint.Style.FILL
         }
-        canvas.drawCircle(cx, headCenterY + 2.2f * density, headRadius + 1.0f * density, headShadowPaint)
+        canvas.save()
+        canvas.translate(0f, 2f * density)
+        canvas.drawPath(pinPath, shadowPaint)
+        canvas.restore()
 
-        // 4. Crisp glossy lollipop candy sphere (Uber Blue / Vibrant Coral accent rim)
-        val candyHeadPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#276EF1")
+        val outerColor = if (isDark) Color.WHITE else Color.parseColor("#0B0D12")
+        val innerColor = if (isDark) Color.parseColor("#0B0D12") else Color.WHITE
+        val borderStrokeColor = if (isDark) Color.argb(200, 11, 13, 18) else Color.WHITE
+
+        val pinFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = outerColor
             style = Paint.Style.FILL
         }
-        canvas.drawCircle(cx, headCenterY, headRadius, candyHeadPaint)
+        canvas.drawPath(pinPath, pinFillPaint)
 
-        // White candy border ring
-        val candyBorderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
+        val pinStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = borderStrokeColor
             style = Paint.Style.STROKE
-            strokeWidth = 2.6f * density
+            strokeWidth = 1.6f * density
+            strokeJoin = Paint.Join.ROUND
         }
-        canvas.drawCircle(cx, headCenterY, headRadius - 1.3f * density, candyBorderPaint)
+        canvas.drawPath(pinPath, pinStrokePaint)
 
-        // Specular candy gloss highlight + bright center pupil
-        val swirlPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.argb(95, 255, 255, 255)
-            style = Paint.Style.STROKE
-            strokeWidth = 2.0f * density
-            strokeCap = Paint.Cap.ROUND
-        }
-        canvas.drawArc(
-            cx - headRadius * 0.56f,
-            headCenterY - headRadius * 0.56f,
-            cx + headRadius * 0.56f,
-            headCenterY + headRadius * 0.56f,
-            205f,
-            95f,
-            false,
-            swirlPaint
-        )
-
-        val centerDotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
+        // 3. Bold contrasting inner circular disk
+        val innerRadius = headRadius * 0.64f
+        val innerCirclePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = innerColor
             style = Paint.Style.FILL
         }
-        canvas.drawCircle(cx, headCenterY, 4.6f * density, centerDotPaint)
+        canvas.drawCircle(cx, headCenterY, innerRadius, innerCirclePaint)
+
+        // 4. Crisp app-logo bell icon centered inside the circular disk
+        val bellDrawable = ContextCompat.getDrawable(context, R.drawable.ic_logo_bell)?.mutate()
+        if (bellDrawable != null) {
+            DrawableCompat.setTint(bellDrawable, outerColor)
+            val bellHalf = (innerRadius * 0.64f).toInt()
+            bellDrawable.setBounds(
+                cx.toInt() - bellHalf,
+                headCenterY.toInt() - bellHalf,
+                cx.toInt() + bellHalf,
+                headCenterY.toInt() + bellHalf
+            )
+            bellDrawable.draw(canvas)
+        }
 
         return bitmap
     }

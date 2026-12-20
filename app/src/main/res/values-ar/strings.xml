@@ -33,7 +33,7 @@
     <string name="fav_armed">مُفعّل</string>
 
     <!-- Alarms List -->
-    <string name="section_gps_alarms">منبهات GPS الجغرافية</string>
+    <string name="section_gps_alarms">الدبابيس</string>
     <string name="btn_new_alarm">تثبيت منبه جديد</string>
     <string name="empty_alarms_title">لا توجد منبهات جغرافية بعد</string>
     <string name="empty_alarms_desc">اضغط على \"تثبيت منبه جديد\" أو اختر مفضلة سريعة لتحديد وجهتك على الخريطة.</string>
@@ -524,7 +524,7 @@
     <string name="nav_voice_in_distance_format">بعد %1$s، %2$s</string>
     <string name="nav_stop_numbered">محطة %1$s</string>
     <string name="update_btn_allow_install">السماح بالتثبيت</string>
-    <string name="nav_tab_alarms">المنبهات</string>
+    <string name="nav_tab_alarms">الدبابيس</string>
     <string name="nav_tab_pin">تثبيت</string>
     <string name="watchdog_restart_blocked_title">اضغط لاستئناف مراقبة Pin Wake</string>
     <string name="watchdog_restart_blocked_body">أوقف النظام إعادة التشغيل التلقائية لـ %1$d منبّه نشط. اضغط لاستئناف التتبع بالـ GPS.</string>
@@ -587,6 +587,7 @@
     <string name="alarm_saved_status">محفوظ</string>
     <string name="alarm_circle_badge">CIRCLE ALARM</string>
     <string name="filter_circle_alarms">الدوائر</string>
+    <string name="filter_alarms">المنبهات</string>
     <string name="icon_label_pin">دبوس</string>
     <string name="icon_label_home">منزل</string>
     <string name="icon_label_work">عمل</string>

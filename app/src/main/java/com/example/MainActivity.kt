@@ -810,7 +810,7 @@ class MainActivity : AppCompatActivity() {
         val poiBarHeight = binding.scrollHeroPoiFilters.height.takeIf { it > 0 }?.toFloat()
             ?: (52f * density)
         val actionPillsTop = minRadarTop + poiBarHeight + 8f * density
-        val showActionPills = dockInteractive && hasUserPannedHeroMap
+        val showActionPills = dockInteractive && heroPoiCategoryKey != null
         binding.layoutHeroMapActionPills.translationY = actionPillsTop
         binding.layoutHeroMapActionPills.alpha = if (showActionPills) fullMapQuickAlpha else 0f
         binding.layoutHeroMapActionPills.visibility = if (showActionPills) View.VISIBLE else View.GONE
@@ -2787,7 +2787,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun renderFullMapActionPillsVisibility() {
         updateChromeForSlideOffset(resolveStableSlideOffset())
-        if (sheetBehavior.state == BottomSheetBehavior.STATE_COLLAPSED && hasUserPannedHeroMap) {
+        if (sheetBehavior.state == BottomSheetBehavior.STATE_COLLAPSED && heroPoiCategoryKey != null) {
             binding.layoutHeroMapActionPills.post {
                 if (!isDestroyed && !isFinishing) {
                     updateChromeForSlideOffset(resolveStableSlideOffset())
@@ -2806,10 +2806,11 @@ class MainActivity : AppCompatActivity() {
         )
         specs.forEach { (view, key, resPair) ->
             view.setOnClickListener {
-                if (heroPoiCategoryKey == key && heroPoiMarkers.isNotEmpty()) {
+                if (heroPoiCategoryKey == key) {
                     heroPoiCategoryKey = null
                     heroPoiMarkers = emptyList()
                     renderHeroPoiFilterChips()
+                    renderFullMapActionPillsVisibility()
                     heroMap?.style?.let { style ->
                         renderHeroPoiMarkersOnMap(style, OpenFreeMapStyles.getSavedStyle(this).isDark)
                     }
@@ -2847,6 +2848,7 @@ class MainActivity : AppCompatActivity() {
         val displayName = getString(nameRes)
         heroPoiCategoryKey = categoryKey
         renderHeroPoiFilterChips()
+        renderFullMapActionPillsVisibility()
         Toast.makeText(this, getString(R.string.poi_searching_toast, displayName), Toast.LENGTH_SHORT).show()
         heroPoiSearchJob?.cancel()
         heroPoiSearchJob = lifecycleScope.launch {

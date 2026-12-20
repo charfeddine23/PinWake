@@ -58,7 +58,7 @@ import kotlinx.coroutines.launch
 
 class AlarmsActivity : AppCompatActivity() {
 
-    private enum class AlarmFilter { ALL, FAVORITES, CIRCLE, CUSTOM_LIST }
+    private enum class AlarmFilter { ALL, FAVORITES, CIRCLE, ALARMS, CUSTOM_LIST }
 
     private lateinit var binding: ActivityAlarmsBinding
 
@@ -366,6 +366,10 @@ class AlarmsActivity : AppCompatActivity() {
                     activeFilter = AlarmFilter.CIRCLE
                     selectedCustomListName = null
                 }
+                checkedId == R.id.chipFilterAlarms -> {
+                    activeFilter = AlarmFilter.ALARMS
+                    selectedCustomListName = null
+                }
                 checkedId != null && dynamicListChipIds.containsKey(checkedId) -> {
                     activeFilter = AlarmFilter.CUSTOM_LIST
                     selectedCustomListName = dynamicListChipIds[checkedId]
@@ -447,6 +451,7 @@ class AlarmsActivity : AppCompatActivity() {
             AlarmFilter.ALL -> state.alarms
             AlarmFilter.FAVORITES -> state.alarms.filter { it.isFavorite }
             AlarmFilter.CIRCLE -> state.alarms.filter { circleIds.contains(it.id) }
+            AlarmFilter.ALARMS -> state.alarms.filter { it.isActive }
             AlarmFilter.CUSTOM_LIST -> {
                 val targetList = selectedCustomListName.orEmpty()
                 state.alarms.filter { it.customListName.trim().equals(targetList, ignoreCase = true) }
