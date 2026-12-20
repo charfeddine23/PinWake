@@ -2551,6 +2551,31 @@ class ExampleRobolectricTest {
         assertTrue("Expected direct children inside navRoot", checkedDirectChildren >= 6)
         parser.close()
     }
+
+    @Test
+    fun heroCameraPaddingUsesPeekHeightInFullMapAndClampsSettlingSheet() {
+        val (fullTop, fullBottom) = MainActivity.computeSafeHeroCameraPadding(
+            parentHeight = 2400,
+            topInsetPx = 100,
+            density = 3f,
+            isFullMap = true,
+            peekHeightPx = 300,
+            visibleSheetTopPx = 220 // Still expanded/settling when entering full map mode
+        )
+        assertEquals(268.0, fullTop, 0.01)
+        assertEquals(300.0, fullBottom, 0.01)
+
+        val (clampedTop, clampedBottom) = MainActivity.computeSafeHeroCameraPadding(
+            parentHeight = 2400,
+            topInsetPx = 100,
+            density = 3f,
+            isFullMap = false,
+            peekHeightPx = 300,
+            visibleSheetTopPx = 220 // Would otherwise yield 2180px bottomPad
+        )
+        assertTrue(clampedTop + clampedBottom <= 2400.0 * 0.60 + 0.01)
+        assertTrue(clampedTop > 0.0 && clampedBottom > 0.0)
+    }
 }
 
 

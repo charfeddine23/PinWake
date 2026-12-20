@@ -996,7 +996,13 @@ class MainActivity : AppCompatActivity() {
                         val distEta = getString(R.string.distance_eta_separator, distStr, etaStr)
                         binding.tvWhereToSubtitle.text = distEta
                         binding.tvRoutePreviewSubtitle.text = distEta
-                        renderPreviewRoutesOnHeroMap(null, null, targetAlarm, fitBounds = true)
+                        renderPreviewRoutesOnHeroMap(
+                            fromLat = null,
+                            fromLon = null,
+                            targetAlarm = targetAlarm,
+                            fitBounds = true,
+                            forceFitBounds = true
+                        )
                     }
                     return@addOnMapClickListener true
                 }
@@ -1192,17 +1198,17 @@ class MainActivity : AppCompatActivity() {
         if (hasAppliedInitialHeroCamera && focusedPlaceLockId == null) {
             return
         }
-        val lockedPlace = if (isFullMap && focusedPlaceLockId != null) {
-            state.alarms.firstOrNull { it.id == focusedPlaceLockId }
-        } else {
-            null
+        val lockedId = focusedPlaceLockId
+        val lockedPlace = lockedId?.let { id -> state.alarms.firstOrNull { it.id == id } }
+        if (lockedId != null && lockedPlace == null) {
+            return
         }
         val targetAlarm = lockedPlace
             ?: activeAlarms.minByOrNull { it.lastDistanceMeters ?: Float.MAX_VALUE }
             ?: state.alarms.firstOrNull()
 
         if (targetAlarm != null) {
-            val modeTag = if (isFullMap) "full" else "hero"
+            val modeTag = if (isFullMap || lockedPlace != null) "full" else "hero"
             val camKey = "alarm:$modeTag:${targetAlarm.id}:${targetAlarm.latitude}:${targetAlarm.longitude}"
             if (forceRefresh || camKey != lastHeroCameraKey) {
                 lastHeroCameraKey = camKey
@@ -1212,8 +1218,12 @@ class MainActivity : AppCompatActivity() {
                     lat = targetAlarm.latitude,
                     lon = targetAlarm.longitude,
                     zoom = if (lockedPlace != null) 16.0 else 14.5,
-                    animate = animate
+                    animate = animate,
+                    assumeFullMap = lockedPlace != null
                 )
+                if (lockedPlace != null) {
+                    isManualHeroCameraFocus = true
+                }
             }
             return
         }
@@ -1256,23 +1266,20 @@ class MainActivity : AppCompatActivity() {
         lat: Double,
         lon: Double,
         zoom: Double,
-        animate: Boolean
+        animate: Boolean,
+        assumeFullMap: Boolean = false
     ) {
         val density = resources.displayMetrics.density
         val parentHeight = binding.rootCoordinator.height
-        val isFullMap = sheetBehavior.state == BottomSheetBehavior.STATE_COLLAPSED
-        val topPad = sysTopInset.toDouble() + (56f * density)
-        val visibleSheetTop = binding.scrollDashboard.top
-        val bottomPad = when {
-            parentHeight <= 0 -> 0.0
-            isFullMap -> sheetBehavior.peekHeight.toDouble()
-            visibleSheetTop in 1 until parentHeight ->
-                (parentHeight - visibleSheetTop).coerceAtLeast(0).toDouble()
-            else -> {
-                val visibleHero = (260f * density) + sysTopInset
-                (parentHeight - visibleHero).coerceAtLeast(0f).toDouble()
-            }
-        }
+        val isFullMap = assumeFullMap || sheetBehavior.state == BottomSheetBehavior.STATE_COLLAPSED
+        val (topPad, bottomPad) = computeSafeHeroCameraPadding(
+            parentHeight = parentHeight,
+            topInsetPx = sysTopInset,
+            density = density,
+            isFullMap = isFullMap,
+            peekHeightPx = sheetBehavior.peekHeight,
+            visibleSheetTopPx = binding.scrollDashboard.top
+        )
         val tilt = if (OpenFreeMapStyles.is3dBuildingsEnabled(this)) 24.0 else 0.0
         val pos = CameraPosition.Builder()
             .target(LatLng(lat, lon))
@@ -1281,6 +1288,7 @@ class MainActivity : AppCompatActivity() {
             .padding(0.0, topPad, 0.0, bottomPad)
             .build()
         val update = CameraUpdateFactory.newCameraPosition(pos)
+        runCatching { map.cancelTransitions() }
         if (animate) {
             map.animateCamera(update, 650)
         } else {
@@ -1290,7 +1298,10 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupClicks() {
         binding.cardHeroFromLocation.setOnClickListener {
+            focusedPlaceLockId = null
+            hasUserPannedHeroMap = false
             isManualHeroCameraFocus = true
+            hasAppliedInitialHeroCamera = true
             enterFullMapMode()
             if (hasFineOrCoarseLocation()) {
                 centerHeroOnCurrentLocation(silentIfUnavailable = false)
@@ -1470,7 +1481,8 @@ class MainActivity : AppCompatActivity() {
                                 lat = latLng.latitude,
                                 lon = latLng.longitude,
                                 zoom = targetZoom,
-                                animate = true
+                                animate = true,
+                                assumeFullMap = true
                             )
                             dropLollipopPinAt(latLng)
                             showLollipopActionSheet()
@@ -1528,7 +1540,8 @@ class MainActivity : AppCompatActivity() {
                     lat = best.latitude,
                     lon = best.longitude,
                     zoom = 16.0,
-                    animate = true
+                    animate = true,
+                    assumeFullMap = true
                 )
             },
             onFreshFix = { location, shouldMoveCamera ->
@@ -1545,7 +1558,8 @@ class MainActivity : AppCompatActivity() {
                         lat = location.latitude,
                         lon = location.longitude,
                         zoom = 16.0,
-                        animate = true
+                        animate = true,
+                        assumeFullMap = true
                     )
                 }
             },
@@ -1573,7 +1587,8 @@ class MainActivity : AppCompatActivity() {
                         lat = fallback.latitude,
                         lon = fallback.longitude,
                         zoom = 16.0,
-                        animate = true
+                        animate = true,
+                        assumeFullMap = true
                     )
                 } else if (!silentIfUnavailable) {
                     Toast.makeText(this, R.string.offline_gps_waiting_satellite, Toast.LENGTH_SHORT).show()
@@ -1807,7 +1822,10 @@ class MainActivity : AppCompatActivity() {
                 binding.btnHeroQuickPin.contentDescription = getString(R.string.btn_new_alarm)
                 binding.btnHeroQuickPin.setOnClickListener { openMapPicker() }
                 binding.cardHeroFromLocation.setOnClickListener {
+                    focusedPlaceLockId = null
+                    hasUserPannedHeroMap = false
                     isManualHeroCameraFocus = true
+                    hasAppliedInitialHeroCamera = true
                     enterFullMapMode()
                     if (hasFineOrCoarseLocation()) {
                         if (!GpsEnforcementHelper.isGpsProviderEnabled(this)) {
@@ -1933,7 +1951,7 @@ class MainActivity : AppCompatActivity() {
                 selectedRecentTripTarget = latestTrip
                 focusedPlaceLockId = null
                 hasUserPannedHeroMap = false
-                isManualHeroCameraFocus = true
+                isManualHeroCameraFocus = heroMap != null
                 hasAppliedInitialHeroCamera = true
                 enterFullMapMode()
                 heroMap?.let { map ->
@@ -1943,7 +1961,8 @@ class MainActivity : AppCompatActivity() {
                         lat = latestTrip.latitude,
                         lon = latestTrip.longitude,
                         zoom = 16.0,
-                        animate = true
+                        animate = true,
+                        assumeFullMap = true
                     )
                 }
                 val currentState = viewModel.uiState.value
@@ -2022,7 +2041,7 @@ class MainActivity : AppCompatActivity() {
                 selectedMapNavTarget = null
                 focusedPlaceLockId = favorite.id
                 hasUserPannedHeroMap = false
-                isManualHeroCameraFocus = false
+                isManualHeroCameraFocus = heroMap != null
                 hasAppliedInitialHeroCamera = true
                 lastHeroCameraKey = "alarm:full:${favorite.id}:${favorite.latitude}:${favorite.longitude}"
                 enterFullMapMode()
@@ -2032,7 +2051,8 @@ class MainActivity : AppCompatActivity() {
                         lat = favorite.latitude,
                         lon = favorite.longitude,
                         zoom = 16.0,
-                        animate = true
+                        animate = true,
+                        assumeFullMap = true
                     )
                 }
                 val currentState = viewModel.uiState.value
@@ -2095,7 +2115,7 @@ class MainActivity : AppCompatActivity() {
         selectedMapNavTarget = target
         focusedPlaceLockId = target.id
         hasUserPannedHeroMap = false
-        isManualHeroCameraFocus = false
+        isManualHeroCameraFocus = heroMap != null
         hasAppliedInitialHeroCamera = true
         lastHeroCameraKey = "alarm:full:${target.id}:${target.latitude}:${target.longitude}"
         heroMap?.let { map ->
@@ -2104,7 +2124,8 @@ class MainActivity : AppCompatActivity() {
                 lat = target.latitude,
                 lon = target.longitude,
                 zoom = 16.0,
-                animate = true
+                animate = true,
+                assumeFullMap = true
             )
         }
         val currentState = viewModel.uiState.value
@@ -2171,7 +2192,7 @@ class MainActivity : AppCompatActivity() {
                 selectedMapNavTarget = null
                 focusedPlaceLockId = favorite.id
                 hasUserPannedHeroMap = false
-                isManualHeroCameraFocus = false
+                isManualHeroCameraFocus = heroMap != null
                 hasAppliedInitialHeroCamera = true
                 lastHeroCameraKey =
                     "alarm:full:${favorite.id}:${favorite.latitude}:${favorite.longitude}"
@@ -2181,7 +2202,8 @@ class MainActivity : AppCompatActivity() {
                         lat = favorite.latitude,
                         lon = favorite.longitude,
                         zoom = 16.0,
-                        animate = true
+                        animate = true,
+                        assumeFullMap = true
                     )
                 }
                 val currentState = viewModel.uiState.value
@@ -2537,7 +2559,13 @@ class MainActivity : AppCompatActivity() {
                     val distEta = getString(R.string.distance_eta_separator, distStr, etaStr)
                     binding.tvWhereToSubtitle.text = distEta
                     binding.tvRoutePreviewSubtitle.text = distEta
-                    renderPreviewRoutesOnHeroMap(null, null, targetAlarm, fitBounds = true)
+                    renderPreviewRoutesOnHeroMap(
+                        fromLat = null,
+                        fromLon = null,
+                        targetAlarm = targetAlarm,
+                        fitBounds = true,
+                        forceFitBounds = true
+                    )
                 }
             }
             row.addView(chip)
@@ -2589,7 +2617,8 @@ class MainActivity : AppCompatActivity() {
         fromLat: Double?,
         fromLon: Double?,
         targetAlarm: GeoAlarmEntity,
-        fitBounds: Boolean = false
+        fitBounds: Boolean = false,
+        forceFitBounds: Boolean = false
     ) {
         val map = heroMap ?: return
         val style = map.style ?: return
@@ -2675,10 +2704,16 @@ class MainActivity : AppCompatActivity() {
         val routePoints = selectedRoute?.points.orEmpty()
         val fitKey = "${targetAlarm.id}:${selectedPreviewProfile.name}:$selectedPreviewRouteIndex:" +
             "${previewWaypoint?.latitude}:${previewWaypoint?.longitude}:${routePoints.size}"
-        if (fitBounds && routePoints.size >= 2 && fitKey != lastFittedRouteKey && !hasUserPannedHeroMap) {
+        val canAutoFit = fitBounds &&
+            focusedPlaceLockId == null &&
+            !isManualHeroCameraFocus &&
+            !hasUserPannedHeroMap &&
+            fitKey != lastFittedRouteKey
+        val shouldFit = routePoints.size >= 2 && (forceFitBounds || canAutoFit)
+        if (shouldFit) {
             lastFittedRouteKey = fitKey
             val density = resources.displayMetrics.density
-            val topPad = if (sheetBehavior.state == BottomSheetBehavior.STATE_COLLAPSED) {
+            val rawTopPad = if (sheetBehavior.state == BottomSheetBehavior.STATE_COLLAPSED) {
                 (binding.topFloatingBar.bottom.takeIf { it > 0 } ?: (sysTopInset + (64f * density).toInt())) +
                     (binding.scrollHeroPoiFilters.height.takeIf { it > 0 } ?: (52f * density).toInt()) +
                     (20f * density).toInt()
@@ -2691,14 +2726,19 @@ class MainActivity : AppCompatActivity() {
             } else {
                 0
             }
-            val bottomPad = (sheetBehavior.peekHeight + previewExtra + (48f * density).toInt())
+            val rawBottomPad = (sheetBehavior.peekHeight + previewExtra + (48f * density).toInt())
+            val (safeTop, safeBottom) = clampVerticalPadding(
+                parentHeight = binding.rootCoordinator.height,
+                rawTopPad = rawTopPad.toDouble(),
+                rawBottomPad = rawBottomPad.toDouble()
+            )
             MapStyleHelper.fitCameraToPoints(
                 map = map,
                 points = routePoints,
                 paddingLeft = (56f * density).toInt(),
-                paddingTop = topPad,
+                paddingTop = safeTop.toInt(),
                 paddingRight = (56f * density).toInt(),
-                paddingBottom = bottomPad,
+                paddingBottom = safeBottom.toInt(),
                 animate = true
             )
         }
@@ -3572,5 +3612,48 @@ class MainActivity : AppCompatActivity() {
         private const val HERO_ROAD_ALERTS_SYMBOL_ID = "pinwake-hero-alerts-symbol"
         private const val HERO_POI_SOURCE_ID = "pinwake-hero-poi-source"
         private const val HERO_POI_SYMBOL_ID = "pinwake-hero-poi-symbol"
+
+        internal fun clampVerticalPadding(
+            parentHeight: Int,
+            rawTopPad: Double,
+            rawBottomPad: Double
+        ): Pair<Double, Double> {
+            val top = rawTopPad.coerceAtLeast(0.0)
+            val bottom = rawBottomPad.coerceAtLeast(0.0)
+            if (parentHeight <= 0) return top to bottom
+            val maxTotalPad = parentHeight * 0.60
+            val total = top + bottom
+            if (total <= maxTotalPad || total <= 0.0) {
+                return top to bottom
+            }
+            val scale = maxTotalPad / total
+            return (top * scale) to (bottom * scale)
+        }
+
+        internal fun computeSafeHeroCameraPadding(
+            parentHeight: Int,
+            topInsetPx: Int,
+            density: Float,
+            isFullMap: Boolean,
+            peekHeightPx: Int,
+            visibleSheetTopPx: Int
+        ): Pair<Double, Double> {
+            val rawTopPad = topInsetPx.toDouble() + (56f * density)
+            val rawBottomPad = when {
+                parentHeight <= 0 -> 0.0
+                isFullMap -> peekHeightPx.coerceAtLeast(0).toDouble()
+                visibleSheetTopPx in 1 until parentHeight ->
+                    (parentHeight - visibleSheetTopPx).coerceAtLeast(0).toDouble()
+                else -> {
+                    val visibleHero = (260f * density) + topInsetPx
+                    (parentHeight - visibleHero).coerceAtLeast(0f).toDouble()
+                }
+            }
+            return clampVerticalPadding(
+                parentHeight = parentHeight,
+                rawTopPad = rawTopPad,
+                rawBottomPad = rawBottomPad
+            )
+        }
     }
 }
