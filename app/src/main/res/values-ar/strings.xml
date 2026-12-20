@@ -669,4 +669,9 @@
     <string name="diag_alert_message">تم تسجيل المشكلة التالية تلقائياً:\n\n%1$s\n\nافتح السجل أو انسخ التقرير لإرساله بالتفصيل الدقيق.</string>
     <string name="diag_alert_view_log">عرض السجل</string>
     <string name="diag_alert_dismiss">لاحقاً</string>
+    <string name="settings_footer_version">Pin Wake · v%1$s</string>
+    <string name="settings_summary_trips_short">%1$d رحلة</string>
+    <string name="settings_summary_diagnostics_ok">سليم</string>
+    <string name="settings_summary_diagnostics_issues">%1$d مشاكل</string>
+    <string name="settings_map_style_label">نمط الخريطة</string>
 </resources>

@@ -669,4 +669,9 @@
     <string name="diag_alert_message">An issue was captured automatically:\n\n%1$s\n\nOpen or copy the report to inspect and share the exact error.</string>
     <string name="diag_alert_view_log">View Log</string>
     <string name="diag_alert_dismiss">Later</string>
+    <string name="settings_footer_version">Pin Wake · v%1$s</string>
+    <string name="settings_summary_trips_short">%1$d trips</string>
+    <string name="settings_summary_diagnostics_ok">Healthy</string>
+    <string name="settings_summary_diagnostics_issues">%1$d issues</string>
+    <string name="settings_map_style_label">Map Style</string>
 </resources>

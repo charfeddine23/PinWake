@@ -75,7 +75,6 @@ class SettingsActivity : AppCompatActivity() {
     private var isSyncingLiquidGlassSwitches = false
     private var lastSysTopInset = 0
     private var lastSysBottomInset = 0
-    private var currentActiveTab: TextView? = null
     private var showGrantedPerms: Boolean? = null
 
     private val fineLocationLauncher = registerForActivityResult(
@@ -158,14 +157,13 @@ class SettingsActivity : AppCompatActivity() {
         refreshPermissionsUi()
         binding.tvSettingsCurrentVersion.text =
             getString(R.string.settings_current_version, BuildConfig.VERSION_NAME)
+        binding.tvSettingsFooterVersion.text =
+            getString(R.string.settings_footer_version, BuildConfig.VERSION_NAME)
         observeViewModel()
 
-        val initialTab = if (intent.getBooleanExtra(EXTRA_SCROLL_TO_UPDATES, false)) {
-            binding.tabSettingsData
-        } else {
-            binding.tabSettingsAlerts
+        if (intent.getBooleanExtra(EXTRA_SCROLL_TO_UPDATES, false)) {
+            scrollToSection(binding.sectionSettingsUpdatesData)
         }
-        selectSettingsTab(initialTab, animate = false)
     }
 
     override fun onResume() {
@@ -204,8 +202,8 @@ class SettingsActivity : AppCompatActivity() {
 
         fun updateScrollTopClearance() {
             val headerH = binding.settingsTopBar.height
-            val minHeader = (126f * density).toInt() + currentTopInset
-            val targetTop = maxOf(headerH, minHeader) + (8f * density).toInt()
+            val minHeader = (72f * density).toInt() + currentTopInset
+            val targetTop = maxOf(headerH, minHeader) + (10f * density).toInt()
             if (binding.scrollSettings.paddingTop != targetTop) {
                 binding.scrollSettings.updatePadding(top = targetTop)
             }
@@ -249,10 +247,9 @@ class SettingsActivity : AppCompatActivity() {
 
         listOf(
             binding.btnSettingsBack,
-            binding.tabSettingsAlerts,
-            binding.tabSettingsPermissions,
-            binding.tabSettingsAppearance,
-            binding.tabSettingsData,
+            binding.chipSummaryPermissions,
+            binding.chipSummaryHistory,
+            binding.chipSummaryHealth,
             binding.optLangEnglish,
             binding.optLangArabic,
             binding.optThemeDark,
@@ -283,17 +280,14 @@ class SettingsActivity : AppCompatActivity() {
             binding.btnSettingsCopyDiagReport
         ).forEach { TransitionHelper.attachLuxuryPressFeedback(it) }
 
-        binding.tabSettingsAlerts.setOnClickListener {
-            selectSettingsTab(binding.tabSettingsAlerts, animate = true)
+        binding.chipSummaryPermissions.setOnClickListener {
+            scrollToSection(binding.sectionSettingsPermissionsHeader)
         }
-        binding.tabSettingsPermissions.setOnClickListener {
-            selectSettingsTab(binding.tabSettingsPermissions, animate = true)
+        binding.chipSummaryHistory.setOnClickListener {
+            scrollToSection(binding.rowSettingsHistory)
         }
-        binding.tabSettingsAppearance.setOnClickListener {
-            selectSettingsTab(binding.tabSettingsAppearance, animate = true)
-        }
-        binding.tabSettingsData.setOnClickListener {
-            selectSettingsTab(binding.tabSettingsData, animate = true)
+        binding.chipSummaryHealth.setOnClickListener {
+            scrollToSection(binding.cardSettingsDiagnostics)
         }
 
         binding.btnToggleGrantedPerms.setOnClickListener {
@@ -536,10 +530,14 @@ class SettingsActivity : AppCompatActivity() {
                 binding.badgeSettingsDiagCount.text = count.toString()
                 binding.badgeSettingsDiagCount.visibility = View.VISIBLE
                 binding.dotSettingsDiagnosticsAlert.visibility = View.VISIBLE
+                binding.tvSummaryDiagValue.text = getString(R.string.settings_summary_diagnostics_issues, count)
+                binding.tvSummaryDiagValue.setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.uber_red))
             } else {
                 binding.tvSettingsDiagCount.setText(R.string.diag_settings_count_empty)
                 binding.badgeSettingsDiagCount.visibility = View.GONE
                 binding.dotSettingsDiagnosticsAlert.visibility = View.GONE
+                binding.tvSummaryDiagValue.setText(R.string.settings_summary_diagnostics_ok)
+                binding.tvSummaryDiagValue.setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.uber_green))
             }
         }
     }
@@ -552,6 +550,7 @@ class SettingsActivity : AppCompatActivity() {
                         .distinctUntilChangedBy { it.recentTrips.size }
                         .collect { state ->
                             val count = state.recentTrips.size
+                            binding.tvSummaryHistoryValue.text = count.toString()
                             if (count == 0) {
                                 binding.tvSettingsHistoryCount.setText(R.string.settings_history_empty)
                                 binding.btnSettingsClearHistory.isEnabled = false
@@ -819,8 +818,8 @@ class SettingsActivity : AppCompatActivity() {
             view.setBackgroundResource(R.drawable.bg_luxury_glass_pill_active)
             view.setTextColor(ContextCompat.getColor(this, R.color.uber_cta_ink))
         } else {
-            view.setBackgroundResource(R.drawable.bg_luxury_glass_pill)
-            view.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
+            view.background = null
+            view.setTextColor(ContextCompat.getColor(this, R.color.text_secondary))
         }
     }
 
@@ -840,6 +839,13 @@ class SettingsActivity : AppCompatActivity() {
 
         binding.tvPermHealthScore.text =
             getString(R.string.settings_perm_score_format, grantedCount, totalCount)
+        binding.tvSummaryPermValue.text = "$grantedCount/$totalCount"
+        binding.tvSummaryPermValue.setTextColor(
+            ContextCompat.getColor(
+                this,
+                if (missingCount == 0) R.color.uber_green else R.color.uber_amber_ink
+            )
+        )
         if (binding.progressPermHealth.max != totalCount) {
             binding.progressPermHealth.max = totalCount
         }
@@ -912,42 +918,17 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
-    private fun selectSettingsTab(activeTab: TextView, animate: Boolean = true) {
-        if (animate) {
-            TransitionHelper.animateLayoutChange(binding.settingsContentContainer, 180L)
-        }
-        binding.sectionSettingsAlerts.visibility =
-            if (activeTab === binding.tabSettingsAlerts) View.VISIBLE else View.GONE
-        binding.cardSettingsPermissions.visibility =
-            if (activeTab === binding.tabSettingsPermissions) View.VISIBLE else View.GONE
-        binding.sectionSettingsAppearance.visibility =
-            if (activeTab === binding.tabSettingsAppearance) View.VISIBLE else View.GONE
-        binding.sectionSettingsUpdatesData.visibility =
-            if (activeTab === binding.tabSettingsData) View.VISIBLE else View.GONE
-
-        highlightQuickJumpTab(activeTab)
+    private fun scrollToSection(target: View) {
         binding.scrollSettings.post {
-            binding.scrollSettings.scrollTo(0, 0)
-        }
-    }
-
-    private fun highlightQuickJumpTab(activeTab: TextView) {
-        currentActiveTab = activeTab
-        val tabs = listOf(
-            binding.tabSettingsAlerts,
-            binding.tabSettingsPermissions,
-            binding.tabSettingsAppearance,
-            binding.tabSettingsData
-        )
-        tabs.forEach { tab ->
-            val selected = tab === activeTab
-            if (selected) {
-                tab.setBackgroundResource(R.drawable.bg_luxury_glass_pill_active)
-                tab.setTextColor(ContextCompat.getColor(this, R.color.uber_cta_ink))
-            } else {
-                tab.setBackgroundResource(R.drawable.bg_luxury_glass_pill)
-                tab.setTextColor(ContextCompat.getColor(this, R.color.text_primary))
-            }
+            val density = resources.displayMetrics.density
+            val targetLocation = IntArray(2)
+            val scrollLocation = IntArray(2)
+            target.getLocationOnScreen(targetLocation)
+            binding.scrollSettings.getLocationOnScreen(scrollLocation)
+            val currentY = binding.scrollSettings.scrollY
+            val relativeTop = (targetLocation[1] - scrollLocation[1]) + currentY -
+                binding.scrollSettings.paddingTop - (8f * density).toInt()
+            binding.scrollSettings.smoothScrollTo(0, relativeTop.coerceAtLeast(0))
         }
     }
 

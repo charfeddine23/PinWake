@@ -1266,14 +1266,14 @@ class ExampleRobolectricTest {
 
         val settingsController = org.robolectric.Robolectric.buildActivity(com.example.ui.settings.SettingsActivity::class.java).setup()
         val settingsActivity = settingsController.get()
-        assertTrue(settingsActivity.findViewById<android.view.View>(R.id.tabSettingsAlerts) != null)
         assertTrue(settingsActivity.findViewById<android.view.View>(R.id.bottomNavDock) != null)
+        assertTrue(settingsActivity.findViewById<android.view.View>(R.id.chipSummaryPermissions) != null)
         assertTrue(settingsActivity.findViewById<android.view.View>(R.id.optThemeLight) != null)
         assertEquals(android.view.View.VISIBLE, settingsActivity.findViewById<android.view.View>(R.id.sectionSettingsAlerts).visibility)
-        assertEquals(android.view.View.GONE, settingsActivity.findViewById<android.view.View>(R.id.cardSettingsPermissions).visibility)
-        settingsActivity.findViewById<android.view.View>(R.id.tabSettingsAppearance).performClick()
-        assertEquals(android.view.View.GONE, settingsActivity.findViewById<android.view.View>(R.id.sectionSettingsAlerts).visibility)
+        assertEquals(android.view.View.VISIBLE, settingsActivity.findViewById<android.view.View>(R.id.cardSettingsPermissions).visibility)
         assertEquals(android.view.View.VISIBLE, settingsActivity.findViewById<android.view.View>(R.id.sectionSettingsAppearance).visibility)
+        assertEquals(android.view.View.VISIBLE, settingsActivity.findViewById<android.view.View>(R.id.cardSettingsLiquidGlass).visibility)
+        assertEquals(android.view.View.VISIBLE, settingsActivity.findViewById<android.view.View>(R.id.sectionSettingsUpdatesData).visibility)
         assertTrue(settingsActivity.findViewById<android.view.View>(R.id.switchSettings3dBuildings) != null)
         settingsController.pause().stop().destroy()
 
