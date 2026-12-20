@@ -868,9 +868,33 @@ class MainActivity : AppCompatActivity() {
         val tStation = ((fullMapQuickAlpha - 0.22f) / 0.65f).coerceIn(0f, 1f)
         val tLoc = ((fullMapQuickAlpha - 0.32f) / 0.65f).coerceIn(0f, 1f)
 
-        applyStaggeredDockItem(binding.btnQuickHomeFullMap, tHome, 16f * density, dockInteractive)
-        applyStaggeredDockItem(binding.btnQuickWorkFullMap, tWork, 20f * density, dockInteractive)
-        applyStaggeredDockItem(binding.btnQuickStationFullMap, tStation, 24f * density, dockInteractive)
+        val showSideFavButtons = dockInteractive && !isPreviewActive
+        val targetFavVis = if (showSideFavButtons) View.VISIBLE else View.GONE
+        if (binding.btnQuickHomeFullMap.visibility != targetFavVis && dockInteractive) {
+            TransitionHelper.animateLayoutChange(binding.stackQuickFavMapButtons, 180L)
+        }
+        binding.btnQuickHomeFullMap.visibility = targetFavVis
+        binding.btnQuickWorkFullMap.visibility = targetFavVis
+        binding.btnQuickStationFullMap.visibility = targetFavVis
+
+        applyStaggeredDockItem(
+            binding.btnQuickHomeFullMap,
+            if (showSideFavButtons) tHome else 0f,
+            16f * density,
+            showSideFavButtons
+        )
+        applyStaggeredDockItem(
+            binding.btnQuickWorkFullMap,
+            if (showSideFavButtons) tWork else 0f,
+            20f * density,
+            showSideFavButtons
+        )
+        applyStaggeredDockItem(
+            binding.btnQuickStationFullMap,
+            if (showSideFavButtons) tStation else 0f,
+            24f * density,
+            showSideFavButtons
+        )
         applyStaggeredDockItem(binding.btnMyLocationFullMap, tLoc, 28f * density, dockInteractive)
     }
 
@@ -1041,11 +1065,17 @@ class MainActivity : AppCompatActivity() {
                 )
                 val clickedId = features.firstOrNull()?.getNumberProperty("alarmId")?.toLong()
                 if (clickedId != null && clickedId > 0L) {
-                    val clickedAlarm = viewModel.uiState.value.alarms.firstOrNull { it.id == clickedId }
-                    if (clickedAlarm != null) {
-                        openMapMarkerNavigateAndRoutes(clickedAlarm)
+                    val currentState = viewModel.uiState.value
+                    val currentNavTargetId = resolveQuickNavTarget(currentState)?.id
+                    if (currentNavTargetId == clickedId) {
+                        clearMapNavPreview()
                     } else {
-                        openMapPicker(alarmId = clickedId)
+                        val clickedAlarm = currentState.alarms.firstOrNull { it.id == clickedId }
+                        if (clickedAlarm != null) {
+                            openMapMarkerNavigateAndRoutes(clickedAlarm)
+                        } else {
+                            openMapPicker(alarmId = clickedId)
+                        }
                     }
                     return@addOnMapClickListener true
                 }
