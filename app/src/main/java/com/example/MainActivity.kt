@@ -743,10 +743,12 @@ class MainActivity : AppCompatActivity() {
 
         val targetDockBaseBottom = (dockOccupied + (12f * density).toInt())
             .coerceAtLeast(targetPeekHeight + (8f * density).toInt())
+        val targetStackBottom = (dockOccupied + (48f * density).toInt())
+            .coerceAtLeast(targetPeekHeight + (28f * density).toInt())
         val stackParams = binding.stackQuickFavMapButtons.layoutParams as
             androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams
-        if (stackParams.bottomMargin != targetDockBaseBottom) {
-            stackParams.bottomMargin = targetDockBaseBottom
+        if (stackParams.bottomMargin != targetStackBottom) {
+            stackParams.bottomMargin = targetStackBottom
             binding.stackQuickFavMapButtons.layoutParams = stackParams
         }
         val previewParams = binding.cardRoutePreviewContainer.layoutParams as

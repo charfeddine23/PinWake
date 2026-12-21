@@ -403,11 +403,11 @@
         android:elevation="18dp"
         android:paddingHorizontal="14dp"
         android:paddingTop="8dp"
-        android:paddingBottom="10dp"
+        android:paddingBottom="12dp"
         app:layout_constrainedHeight="true"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHeight_percent="0.34"
+        app:layout_constraintHeight_max="360dp"
         app:layout_constraintStart_toStartOf="parent">
 
         <!-- Sleek Header: Mini Handle · Logo Pin / Title / Address / Change / Share · Slim Coords Pill -->
@@ -546,13 +546,14 @@
             android:id="@+id/layoutPickerStep1"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
+            android:layout_marginTop="4dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/pickerSheetHeader">
+            app:layout_constraintTop_toBottomOf="@+id/pickerSheetHeader"
+            app:layout_constraintVertical_bias="0.0">
 
             <TextView
                 android:id="@+id/tvStep1RadiusChip"

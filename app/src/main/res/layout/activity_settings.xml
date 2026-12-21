@@ -794,14 +794,12 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
+                        android:orientation="vertical"
                         android:paddingVertical="4dp">
 
                         <TextView
-                            android:layout_width="0dp"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
                             android:text="@string/settings_section_liquid_glass"
                             android:textColor="@color/text_primary"
                             android:textSize="14sp"
@@ -809,12 +807,60 @@
 
                         <TextView
                             android:id="@+id/tvLiquidGlassCapability"
-                            android:layout_width="wrap_content"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:ellipsize="end"
+                            android:maxLines="2"
                             android:textColor="@color/text_secondary"
                             android:textSize="11sp"
                             tools:text="API 35" />
                     </LinearLayout>
+
+                    <!-- Live Interactive LiquidGlass Lab Preview -->
+                    <FrameLayout
+                        android:id="@+id/cardLiquidGlassPreviewContainer"
+                        android:layout_width="match_parent"
+                        android:layout_height="136dp"
+                        android:layout_marginTop="8dp"
+                        android:layout_marginBottom="6dp">
+
+                        <com.example.util.liquidglass.LiquidGlassLabPreviewView
+                            android:id="@+id/liquidGlassPreviewView"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:contentDescription="@string/liquid_glass_preview_hint" />
+
+                        <TextView
+                            android:id="@+id/tvLiquidGlassPreviewMode"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="top|start"
+                            android:layout_margin="10dp"
+                            android:background="@drawable/bg_luxury_glass_pill"
+                            android:elevation="8dp"
+                            android:paddingHorizontal="10dp"
+                            android:paddingVertical="3dp"
+                            android:textAppearance="@style/TextAppearance.PinWake.Mono"
+                            android:textColor="@color/text_primary"
+                            android:textSize="10.5sp"
+                            android:textStyle="bold"
+                            tools:text="AGSL · 7-Chroma" />
+
+                        <TextView
+                            android:id="@+id/tvLiquidGlassPreviewHint"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="bottom|center_horizontal"
+                            android:layout_marginBottom="8dp"
+                            android:background="@drawable/bg_luxury_glass_pill"
+                            android:elevation="8dp"
+                            android:paddingHorizontal="10dp"
+                            android:paddingVertical="2dp"
+                            android:text="@string/liquid_glass_preview_hint"
+                            android:textColor="@color/text_secondary"
+                            android:textSize="10sp" />
+                    </FrameLayout>
 
                     <LinearLayout
                         android:id="@+id/rowLiquidGlass"

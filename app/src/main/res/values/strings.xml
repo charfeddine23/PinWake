@@ -625,6 +625,13 @@
     <string name="settings_reduce_dynamic_blur_subtitle">Solid translucent tint</string>
     <string name="settings_reduce_animation_title">Reduce Motion</string>
     <string name="settings_reduce_animation_subtitle">Simpler transitions</string>
+    <string name="liquid_glass_preview_hint">Drag or tap pill to preview</string>
+    <string name="liquid_glass_mode_off">OFF</string>
+    <string name="liquid_glass_mode_agsl">AGSL Lens · 7-Chroma</string>
+    <string name="liquid_glass_mode_frost">Frost Performance</string>
+    <string name="liquid_glass_mode_blur">RenderEffect Blur</string>
+    <string name="liquid_glass_mode_tint">Tint Only</string>
+    <string name="liquid_glass_mode_fallback">Translucent Fallback</string>
 
     <!-- Error Detector & Diagnostics -->
     <string name="diag_title">Error Detector</string>

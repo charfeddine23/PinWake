@@ -62,6 +62,35 @@ object LiquidGlassHelper {
         }
     }
 
+    /**
+     * Applies the live AGSL lens / RenderEffect blur chain directly to a dedicated backdrop view
+     * (never blurring sibling text/icons). Automatically updates on bounds changes.
+     */
+    fun applyBackdropEffect(
+        target: View,
+        cornerRadiusDp: Float,
+        snapshot: LiquidGlassConfigSnapshot,
+        overrideLensHeightDp: Float? = null,
+        overrideLensAmountDp: Float? = null,
+        overrideChromaticAberration: Boolean? = null
+    ) {
+        target.setTag(R.id.tag_liquid_glass_backdrop, true)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        if (!snapshot.isDynamicBlurEnabled) {
+            runCatching { target.setRenderEffect(null) }
+            target.setTag(R.id.tag_liquid_glass_update_fn, null)
+            return
+        }
+        applyDynamicEffect(
+            target = target,
+            cornerRadiusDp = cornerRadiusDp,
+            snapshot = snapshot,
+            overrideLensHeightDp = overrideLensHeightDp,
+            overrideLensAmountDp = overrideLensAmountDp,
+            overrideChromaticAberration = overrideChromaticAberration
+        )
+    }
+
     private fun applyDynamicEffect(
         target: View,
         cornerRadiusDp: Float,
@@ -189,8 +218,8 @@ object LiquidGlassHelper {
         fadeView.background = grad
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && snapshot.isProgressiveTopBlurEnabled) {
-            fadeView.post {
-                if (!fadeView.isAttachedToWindow || fadeView.width <= 0 || fadeView.height <= 0) return@post
+            fun applyFade() {
+                if (fadeView.width <= 0 || fadeView.height <= 0) return
                 val effect = LiquidGlassShaders.createTopFadeRenderEffect(
                     widthPx = fadeView.width.toFloat(),
                     heightPx = fadeView.height.toFloat(),
@@ -198,7 +227,24 @@ object LiquidGlassHelper {
                 )
                 runCatching { fadeView.setRenderEffect(effect) }
             }
+            fadeView.setTag(R.id.tag_liquid_glass_update_fn, { applyFade() })
+            if (fadeView.getTag(R.id.tag_liquid_glass_layout_listener) == null) {
+                val listener = View.OnLayoutChangeListener { v, l, t, r, b, ol, ot, or, ob ->
+                    if ((r - l) != (or - ol) || (b - t) != (ob - ot)) {
+                        @Suppress("UNCHECKED_CAST")
+                        (v.getTag(R.id.tag_liquid_glass_update_fn) as? () -> Unit)?.invoke()
+                    }
+                }
+                fadeView.setTag(R.id.tag_liquid_glass_layout_listener, listener)
+                fadeView.addOnLayoutChangeListener(listener)
+            }
+            if (fadeView.width > 0 && fadeView.height > 0) {
+                applyFade()
+            } else {
+                fadeView.post { applyFade() }
+            }
         } else {
+            fadeView.setTag(R.id.tag_liquid_glass_update_fn, null)
             clearRenderEffect(fadeView)
         }
         ViewCompat.setTranslationZ(fadeView, 0f)

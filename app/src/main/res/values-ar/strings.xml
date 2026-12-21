@@ -625,6 +625,13 @@
     <string name="settings_reduce_dynamic_blur_subtitle">لون شفاف ثابت</string>
     <string name="settings_reduce_animation_title">تقليل الحركة</string>
     <string name="settings_reduce_animation_subtitle">انتقالات أبسط</string>
+    <string name="liquid_glass_preview_hint">اسحب أو اضغط على الكبسولة للمعاينة</string>
+    <string name="liquid_glass_mode_off">مغلق</string>
+    <string name="liquid_glass_mode_agsl">عدسة AGSL · 7 ألوان</string>
+    <string name="liquid_glass_mode_frost">أداء متجمد</string>
+    <string name="liquid_glass_mode_blur">ضبابية RenderEffect</string>
+    <string name="liquid_glass_mode_tint">لون شفاف فقط</string>
+    <string name="liquid_glass_mode_fallback">زجاج متوافق</string>
 
     <!-- كاشف الأخطاء والتشخيص -->
     <string name="diag_title">كاشف الأخطاء</string>

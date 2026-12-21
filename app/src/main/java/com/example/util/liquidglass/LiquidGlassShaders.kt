@@ -77,7 +77,7 @@ object LiquidGlassShaders {
                 sB.rgb * half3(0.10, 0.35, 1.00) +
                 sV.rgb * half3(0.65, 0.10, 1.00);
 
-            half3 weights = half3(3.75, 3.30, 3.20);
+            half3 weights = half3(3.85, 3.65, 3.20);
             half alpha = (sR.a + sO.a + sY.a + sG.a + sC.a + sB.a + sV.a) / 7.0;
             return half4(accum / weights, alpha);
         }
@@ -98,9 +98,10 @@ object LiquidGlassShaders {
                 return src;
             }
             float t = clamp((y - uFootFadeStart) / max(1.0 - uFootFadeStart, 0.001), 0.0, 1.0);
+            float inv = -2.0 * t + 2.0;
             float eased = t < 0.5
                 ? 4.0 * t * t * t
-                : 1.0 - pow(-2.0 * t + 2.0, 3.0) * 0.5;
+                : 1.0 - (inv * inv * inv) * 0.5;
             float fadeAlpha = clamp(1.0 - eased, 0.0, 1.0);
             return half4(src.rgb * fadeAlpha, src.a * fadeAlpha);
         }

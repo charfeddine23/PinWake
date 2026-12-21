@@ -706,6 +706,17 @@ class SettingsActivity : AppCompatActivity() {
         binding.rowReduceDynamicBlur.alpha = if (subEnabled) 1f else 0.55f
         binding.rowReduceAnimation.alpha = if (subEnabled) 1f else 0.55f
 
+        val isDark = ThemeManager.isNightModeActive(this)
+        binding.liquidGlassPreviewView.refresh(snap, isDark)
+        binding.tvLiquidGlassPreviewMode.text = when {
+            !snap.liquidGlass -> getString(R.string.liquid_glass_mode_off)
+            snap.isLensEnabled -> getString(R.string.liquid_glass_mode_agsl)
+            snap.isDynamicBlurEnabled && snap.glassPerformance -> getString(R.string.liquid_glass_mode_frost)
+            snap.isDynamicBlurEnabled -> getString(R.string.liquid_glass_mode_blur)
+            snap.reduceDynamicBlur -> getString(R.string.liquid_glass_mode_tint)
+            else -> getString(R.string.liquid_glass_mode_fallback)
+        }
+
         applyLiquidGlassCardSurface()
     }
 
