@@ -158,9 +158,19 @@ class LiquidGlassLabPreviewView @JvmOverloads constructor(
         pillBackdropView.isDark = isDark
         pillBackdropView.invalidate()
 
+        if (!config.liquidGlass || config.reduceAnimation) {
+            GlassSelectionPillAnimator.cancelAndReset(pillSurfaceOverlay)
+            GlassSelectionPillAnimator.cancelAndReset(pillBackdropView)
+        }
         applyPillAppearance()
         applyTopFadeAppearance()
         repositionPill()
+    }
+
+    override fun onDetachedFromWindow() {
+        GlassSelectionPillAnimator.cancelAndReset(pillSurfaceOverlay)
+        GlassSelectionPillAnimator.cancelAndReset(pillBackdropView)
+        super.onDetachedFromWindow()
     }
 
     private fun applyPillAppearance() {
@@ -308,8 +318,8 @@ class LiquidGlassLabPreviewView @JvmOverloads constructor(
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 parent?.requestDisallowInterceptTouchEvent(false)
-                if (!isDragging) {
-                    // Tap cycles pill position and plays spring pulse
+                if (!isDragging && event.actionMasked == MotionEvent.ACTION_UP) {
+                    // Tap cycles pill position and plays spring pulse on both overlay and refracted backdrop
                     pillBias = when {
                         pillBias < 0.35f -> 0.5f
                         pillBias < 0.70f -> 0.92f
@@ -317,17 +327,26 @@ class LiquidGlassLabPreviewView @JvmOverloads constructor(
                     }
                     repositionPill()
                     if (config.liquidGlass) {
-                        GlassSelectionPillAnimator.pulseSelection(pillSurfaceOverlay, isDarkMode)
+                        GlassSelectionPillAnimator.pulseSelection(
+                            pillView = pillSurfaceOverlay,
+                            isDark = isDarkMode,
+                            backdropView = pillBackdropView,
+                            applyIndicatorSurface = false
+                        )
+                    } else {
+                        GlassSelectionPillAnimator.cancelAndReset(pillSurfaceOverlay)
+                        GlassSelectionPillAnimator.cancelAndReset(pillBackdropView)
                     }
+                } else {
+                    GlassSelectionPillAnimator.animatePillTransition(
+                        pillView = pillSurfaceOverlay,
+                        isPressed = false
+                    )
+                    GlassSelectionPillAnimator.animatePillTransition(
+                        pillView = pillBackdropView,
+                        isPressed = false
+                    )
                 }
-                GlassSelectionPillAnimator.animatePillTransition(
-                    pillView = pillSurfaceOverlay,
-                    isPressed = false
-                )
-                GlassSelectionPillAnimator.animatePillTransition(
-                    pillView = pillBackdropView,
-                    isPressed = false
-                )
                 return true
             }
         }

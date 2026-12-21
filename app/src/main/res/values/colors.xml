@@ -107,6 +107,23 @@
     <color name="snooze_btn_bg">#262626</color>
     <color name="snooze_btn_stroke">#3D3D3D</color>
 
+    <!-- Luxury Settings Design Tokens (Day) -->
+    <color name="settings_canvas_bg">#F4F5F8</color>
+    <color name="settings_header_bg">#EBFFFFFF</color>
+    <color name="settings_card_bg">#FFFFFF</color>
+    <color name="settings_card_stroke">#E4E7EE</color>
+    <color name="settings_divider">#ECEFF4</color>
+    <color name="settings_track_bg">#ECEFF4</color>
+    <color name="settings_icon_neutral_bg">#F1F3F7</color>
+    <color name="settings_value_pill_bg">#F1F3F7</color>
+    <color name="settings_hero_start">#10131A</color>
+    <color name="settings_hero_end">#1E2534</color>
+    <color name="settings_hero_stroke">#2EFFFFFF</color>
+    <color name="settings_hero_chip_bg">#1FFFFFFF</color>
+    <color name="settings_hero_text_primary">#FFFFFF</color>
+    <color name="settings_hero_text_secondary">#B8C0D0</color>
+    <color name="settings_chevron_bg">#F3F5F8</color>
+
     <!-- Standard Colors -->
     <color name="transparent">#00000000</color>
     <color name="black">#FF000000</color>

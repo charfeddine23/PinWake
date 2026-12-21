@@ -9,8 +9,6 @@
     <string name="status_active_count">%1$d نشط</string>
 
     <!-- Permission Onboarding Card -->
-    <string name="perm_card_title">جاهزية التنبيه في الخلفية</string>
-    <string name="perm_card_subtitle">امنح هذه الأذونات لضمان عمل المنبه الجغرافي حتى عند قفل الشاشة.</string>
     <string name="perm_fine_location">موقع GPS الدقيق</string>
     <string name="perm_background_location">السماح بالموقع في الخلفية دائماً</string>
     <string name="perm_notifications">إشعارات التنبيه والحالة</string>
@@ -29,8 +27,6 @@
     <string name="fav_custom">محفوظ</string>
     <string name="fav_none">بدون</string>
     <string name="fav_tap_to_pin">اضغط للتثبيت</string>
-    <string name="fav_tap_to_arm">اضغط للتفعيل</string>
-    <string name="fav_armed">مُفعّل</string>
 
     <!-- Alarms List -->
     <string name="section_gps_alarms">الدبابيس</string>
@@ -49,9 +45,6 @@
     <!-- Trip History -->
     <string name="section_trip_history">النشاط</string>
     <string name="action_clear_history">مسح</string>
-    <string name="action_rearm_trip">إعادة تفعيل</string>
-    <string name="cd_rearm_trip">إعادة تفعيل المنبه لهذه الرحلة</string>
-    <string name="trip_rearmed_toast">تمت إعادة تفعيل المنبه لـ %1$s</string>
     <string name="outcome_arrived">تم الوصول</string>
     <string name="outcome_snoozed">مؤجّل</string>
     <string name="outcome_cancelled">تم الإلغاء</string>
@@ -64,7 +57,6 @@
     <string name="map_radius_label">نطاق التنبيه الجغرافي</string>
     <string name="map_radius_value_m">%1$d م</string>
     <string name="map_radius_value_km">%1$.2f كم</string>
-    <string name="map_save_activate">تفعيل المنبه الجغرافي</string>
     <string name="map_update_alarm">تحديث المنبه</string>
     <string name="map_current_location_cd">التمركز على موقعي الحالي</string>
     <string name="map_back_cd">العودة للرئيسية</string>
@@ -102,7 +94,6 @@
 
     <!-- In-App GitHub Update -->
     <string name="update_pill_version">v%1$s</string>
-    <string name="update_card_badge">تحديث متوفر</string>
     <string name="update_card_title">تحديث Pin Wake v%1$s جاهز</string>
     <string name="update_card_subtitle_size">الحجم: %1$.1f م.ب · تثبيت مباشر فوق النسخة الحالية</string>
     <string name="update_btn_download">تحميل وتحديث</string>
@@ -121,8 +112,6 @@
     <string name="update_btn_install_now">تثبيت</string>
 
     <!-- أنماط الخريطة المجانية (OpenFreeMap) -->
-    <string name="cd_map_layers">مظهر الخريطة والمباني ثلاثية الأبعاد</string>
-    <string name="map_layers_title">مظهر الخريطة</string>
     <string name="map_style_dark">خريطة Uber الداكنة</string>
     <string name="map_style_light">خريطة Uber الفاتحة</string>
     <string name="map_3d_buildings">المباني ثلاثية الأبعاد (3D)</string>
@@ -136,26 +125,19 @@
     <string name="alarm_card_armed">مفعّل</string>
     <string name="alarm_category_default">منبه نقطة</string>
     <string name="alarm_eyebrow_format">%1$s · %2$s</string>
-    <string name="cd_switch_alarm">تبديل منبه %1$s</string>
     <string name="cd_drag_sheet">توسيع أو طي عرض الخريطة</string>
 
     <!-- قائمة التثبيت السريع بالضغط لمدة ثانية على الخريطة -->
-    <string name="quick_assign_title">تخصيص نقطة على الخريطة</string>
-    <string name="quick_assign_other">مكان آخر</string>
     <string name="quick_assign_name_hint">اسم الوجهة (مثال: المنزل، العمل، النادي)</string>
-    <string name="quick_assign_activate_alarm">تفعيل منبه الوصول بالـ GPS الآن</string>
     <string name="quick_assign_save">تثبيت على الخريطة</string>
-    <string name="quick_assign_saved_toast">تم تثبيت %1$s على الخريطة بنجاح</string>
 
     <!-- شاشة الإعدادات -->
     <string name="settings_title">الإعدادات</string>
     <string name="cd_settings">فتح إعدادات التطبيق</string>
     <string name="settings_section_language">اللغة</string>
-    <string name="settings_language_subtitle">لغة الواجهة والخريطة</string>
     <string name="settings_lang_english">English</string>
     <string name="settings_lang_arabic">العربية</string>
     <string name="settings_section_map">الخريطة</string>
-    <string name="settings_map_subtitle">النمط والمباني ثلاثية الأبعاد</string>
     <string name="settings_perm_all_ready">جاهز</string>
     <string name="settings_perm_needed">ناقص %1$d</string>
     <string name="settings_open_android_settings">إعدادات النظام</string>
@@ -170,7 +152,6 @@
 
     <!-- التنبيه المبكر قبل الوصول -->
     <string name="settings_section_pre_alert">تنبيه مبكر</string>
-    <string name="settings_pre_alert_subtitle">إشعار قبل الوصول</string>
     <string name="pre_alert_off">إيقاف</string>
     <string name="pre_alert_300m">+300 م</string>
     <string name="pre_alert_500m">+500 م</string>
@@ -186,7 +167,6 @@
 
     <!-- النسخ الاحتياطي المحلي JSON -->
     <string name="settings_section_backup">نسخ احتياطي</string>
-    <string name="settings_backup_subtitle">ملف JSON محلي</string>
     <string name="settings_btn_export_json">تصدير</string>
     <string name="settings_btn_import_json">استيراد</string>
     <string name="backup_export_success">تم تصدير %1$d نقطة إلى ملف JSON</string>
@@ -204,18 +184,14 @@
     <string name="ringtone_default_alarm">نغمة المنبه الافتراضية</string>
     <string name="ringtone_badge_format">♪ %1$s</string>
     <string name="cd_pick_ringtone">اختيار نغمة المنبه</string>
-    <string name="map_vibrate_label">الاهتزاز مع النغمة</string>
     <string name="cd_toggle_vibrate">تبديل الاهتزاز مع نغمة المنبه</string>
     <string name="badge_vibrate_on">اهتزاز</string>
 
     <!-- طلب الـ GPS والتشغيل الإجباري -->
-    <string name="gps_enable_dialog_title">نظام الـ GPS مغلق</string>
     <string name="gps_enable_dialog_message">يحتاج Pin Wake إلى تشغيل الـ GPS لتحديد موقعك وإيقاظك بدقة عند الوصول (يعمل حتى بدون إنترنت).</string>
-    <string name="gps_mandatory_dialog_title">الحماية الإجبارية للـ GPS</string>
     <string name="gps_mandatory_dialog_message">لديك منبه وصول نشط. أبقِ الـ GPS مشتغلاً لضمان إيقاظك عند الوصول حتى بدون إنترنت.</string>
     <string name="gps_turn_on_now">تشغيل الـ GPS الآن</string>
     <string name="gps_disabled_banner_title">تم إغلاق الـ GPS — التتبع متوقف</string>
-    <string name="gps_disabled_banner_body">اضغط لإعادة تشغيل الـ GPS فوراً ومواصلة المراقبة.</string>
     <string name="notif_channel_gps_watchdog_name">مراقب تشغيل الـ GPS الإجباري</string>
     <string name="notif_channel_gps_watchdog_desc">تنبيه عاجل وفوري عند إغلاق الـ GPS أثناء تفعيل منبه الوصول.</string>
     <string name="notif_gps_disabled_title">تم إيقاف الـ GPS!</string>
@@ -223,10 +199,7 @@
     <string name="notif_action_enable_gps">تشغيل GPS</string>
 
     <!-- التشغيل الإجباري والتنبيه في وضع الصمت -->
-    <string name="settings_section_enforcement">الحماية</string>
-    <string name="settings_enforcement_subtitle">إبقاء GPS وتجاوز الصمت</string>
     <string name="settings_force_gps_title">تثبيت GPS</string>
-    <string name="settings_force_gps_subtitle">استئناف تلقائي</string>
     <string name="settings_force_silent_title">تجاوز الصمت</string>
     <string name="settings_force_silent_subtitle">الرنين في وضع عدم الإزعاج</string>
     <string name="perm_dnd_access">عدم الإزعاج</string>
@@ -315,7 +288,6 @@
 
     <!-- مظهر التطبيق -->
     <string name="settings_section_theme">مظهر التطبيق</string>
-    <string name="settings_theme_subtitle">التبديل بين الوضع النهاري الكلاسيكي، الوضع الليلي الداكن، أو حسب النظام</string>
     <string name="theme_dark">ليلي</string>
     <string name="theme_light">نهاري</string>
     <string name="theme_system">تلقائي</string>
@@ -357,7 +329,6 @@
     <!-- خريطة التثبيت من خطوتين ونسخ/لصق الإحداثيات -->
     <string name="map_confirm_location">تأكيد الموقع</string>
     <string name="map_change_location">تغيير</string>
-    <string name="map_save_favorite_only">حفظ فقط</string>
     <string name="coords_sheet_title">إحداثيات النقطة</string>
     <string name="coords_copy_action">نسخ الإحداثيات</string>
     <string name="coords_paste_hint">ألصق الإحداثيات أو رابط خرائط Google / OSM…</string>
@@ -376,7 +347,6 @@
 
     <!-- فلاتر المنبهات والقائمة والسحب للتراجع -->
     <string name="filter_all">الكل</string>
-    <string name="filter_armed">المفعّلة</string>
     <string name="filter_favorites">المفضلة</string>
     <string name="action_quick_edit">تعديل</string>
     <string name="action_disable_alarm">تعطيل</string>
@@ -408,8 +378,6 @@
 
     <!-- درجة جاهزية الأذونات بالإعدادات -->
     <string name="settings_perm_score_format">جاهز %1$d / %2$d</string>
-    <string name="settings_perm_score_subtitle_missing">فعّل العناصر المميّزة لضمان العمل على شاشة القفل وبدون إنترنت</string>
-    <string name="settings_perm_score_subtitle_ok">جميع أذونات الخلفية الحرجة مفعّلة وجاهزة</string>
     <string name="settings_perm_show_granted">عرض العناصر الجاهزة (%1$d)</string>
     <string name="settings_perm_hide_granted">إخفاء العناصر الجاهزة</string>
 
@@ -420,17 +388,12 @@
 
     <!-- البطاقة الذكية التفاعلية بالرئيسية -->
     <string name="cd_hero_disarm">إيقاف المنبهات النشطة</string>
-    <string name="fav_quick_replay">اضغط للتفعيل</string>
 
     <!-- اختصارات التثبيت السريع -->
     <string name="carousel_cta_select">اختيار</string>
     <string name="carousel_cta_pin">تثبيت</string>
-    <string name="carousel_cta_arm">تفعيل</string>
-    <string name="carousel_cta_armed">مُفعّل</string>
-    <string name="carousel_cta_rearm">إعادة</string>
     <string name="carousel_card_all_sub">%1$d محفوظ</string>
     <string name="nav_hud_via_format">عبر %1$s</string>
-    <string name="cta_start_navigation">بدء الملاحة الآن</string>
     <string name="card_quick_new_sub">تثبيت سريع</string>
 
     <!-- مشاركة وقت الوصول المباشر والبحث الصوتي -->
@@ -460,7 +423,6 @@
     <string name="route_alt_label">مسار %1$d · %2$s</string>
     <string name="map_pick_stop_title">تحديد نقطة توقف</string>
     <string name="map_confirm_stop">اعتماد كنقطة توقف</string>
-    <string name="map_auto_day_night">تلقائي نهار/ليل</string>
 
     <!-- ترقيات شاشة الملاحة الاحترافية -->
     <string name="nav_profile_cycling">دراجة</string>
@@ -483,12 +445,6 @@
     <string name="alert_type_hazard">خطر على الطريق</string>
     <string name="alert_nearby_banner">%1$s · على بُعد %2$s</string>
     <string name="alert_voice_warning">انتبه: %1$s على بُعد %2$s</string>
-    <string name="nav_wake_dialog_title">تفعيل منبه قبل الوصول</string>
-    <string name="nav_wake_200m">قبل 200 متر</string>
-    <string name="nav_wake_500m">قبل 500 متر</string>
-    <string name="nav_wake_1km">قبل 1 كم</string>
-    <string name="nav_wake_1500m">قبل 1.5 كم</string>
-    <string name="nav_wake_off">إيقاف المنبه</string>
     <string name="nav_wake_armed_toast">تم تفعيل منبه الوصول على بُعد %1$d م</string>
     <string name="nav_wake_disarmed_toast">تم إيقاف منبه الوصول</string>
     <string name="nav_stop_waypoint_chip">عبر: %1$s</string>
@@ -530,13 +486,7 @@
     <string name="fav_recent_map_sub">عرض الوجهة على الخريطة</string>
     <string name="carousel_cta_view">الخريطة</string>
     <string name="map_save_place">حفظ المكان</string>
-    <string name="nav_wake_2km">قبل 2 كم</string>
-    <string name="nav_wake_5km">قبل 5 كم</string>
-    <string name="nav_wake_10km">قبل 10 كم</string>
-    <string name="trip_alert_sheet_title">إعدادات التنبيه والملاحة</string>
     <string name="trip_alert_question">نبّهني عندما تصبح المسافة المتبقية للوجهة:</string>
-    <string name="trip_alert_toggle_on">تفعيل منبه المسافة المتبقية</string>
-    <string name="trip_alert_toggle_off_sub">الملاحة فقط بدون منبه وصول</string>
     <string name="trip_alert_preset_off">بدون تنبيه</string>
     <string name="trip_alert_start_nav">بدء الرحلة والملاحة</string>
     <string name="trip_alert_armed_info">سينبهك الهاتف قبل الوصول بمسافة %1$s إلى %2$s</string>
@@ -598,7 +548,6 @@
 
     <!-- الخوارزمية الذكية للتحقق من المسافة المتبقية -->
     <string name="settings_smart_polling_title">تحديث ذكي</string>
-    <string name="settings_smart_polling_subtitle">توفير البطارية حسب المسافة</string>
     <string name="smart_poll_badge_mins">ذكي · كل %1$d د</string>
     <string name="smart_poll_badge_one_min">ذكي · كل دقيقة</string>
     <string name="smart_poll_badge_secs">ذكي · كل %1$d ث</string>
@@ -614,17 +563,11 @@
 
     <!-- إعدادات السائل الزجاجي LiquidGlass -->
     <string name="settings_section_liquid_glass">المؤثرات</string>
-    <string name="settings_liquid_glass_subtitle">الزجاج والحركة</string>
     <string name="settings_liquid_glass_enable_title">LiquidGlass</string>
-    <string name="settings_liquid_glass_enable_subtitle">أسطح شفافة</string>
     <string name="settings_glass_performance_title">وضع الأداء</string>
-    <string name="settings_glass_performance_subtitle">ضبابية أخف</string>
     <string name="settings_progressive_blur_title">ضبابية علوية</string>
-    <string name="settings_progressive_blur_subtitle">تدرّج خلف الشريط</string>
     <string name="settings_reduce_dynamic_blur_title">تقليل الضبابية</string>
-    <string name="settings_reduce_dynamic_blur_subtitle">لون شفاف ثابت</string>
     <string name="settings_reduce_animation_title">تقليل الحركة</string>
-    <string name="settings_reduce_animation_subtitle">انتقالات أبسط</string>
     <string name="liquid_glass_preview_hint">اسحب أو اضغط على الكبسولة للمعاينة</string>
     <string name="liquid_glass_mode_off">مغلق</string>
     <string name="liquid_glass_mode_agsl">عدسة AGSL · 7 ألوان</string>
@@ -635,8 +578,6 @@
 
     <!-- كاشف الأخطاء والتشخيص -->
     <string name="diag_title">كاشف الأخطاء</string>
-    <string name="diag_section_settings_subtitle">يسجل تلقائياً الانهيارات، وتجمد الشاشة، وإغلاقات النظام، وتسلسل الأحداث لإرسالها بدقة</string>
-    <string name="diag_btn_open">فتح الكاشف</string>
     <string name="diag_action_copy_full">نسخ التقرير الكامل</string>
     <string name="diag_action_copy_short">نسخ التقرير</string>
     <string name="diag_action_share_full">مشاركة التقرير</string>
@@ -646,8 +587,6 @@
     <string name="diag_tap_to_expand">اضغط للتفاصيل</string>
     <string name="diag_tap_to_collapse">إخفاء التفاصيل</string>
     <string name="diag_summary_format">%1$d انهيار · %2$d تجمد · %3$d خطأ</string>
-    <string name="diag_settings_count_empty">لا توجد أخطاء مسجلة</string>
-    <string name="diag_settings_count_format">%1$d مشكلة مسجلة</string>
     <string name="diag_filter_all">الكل</string>
     <string name="diag_filter_crashes">الانهيارات</string>
     <string name="diag_filter_freezes">التجمد</string>
@@ -674,11 +613,18 @@
     <string name="diag_alert_view_log">عرض السجل</string>
     <string name="diag_alert_dismiss">لاحقاً</string>
     <string name="settings_footer_version">Pin Wake · v%1$s</string>
-    <string name="settings_summary_trips_short">%1$d رحلة</string>
     <string name="settings_summary_diagnostics_ok">سليم</string>
     <string name="settings_summary_diagnostics_issues">%1$d مشاكل</string>
-    <string name="settings_map_style_label">نمط الخريطة</string>
     <string name="settings_group_preferences">التفضيلات</string>
     <string name="settings_group_system">النظام</string>
     <string name="settings_group_support">الدعم</string>
+    <string name="settings_group_engine">الحماية والمحرك</string>
+    <string name="settings_group_interface">الواجهة والخريطة</string>
+    <string name="settings_group_storage">التخزين والتحديثات</string>
+    <string name="settings_hero_tagline">مركز التحكم</string>
+    <string name="settings_hero_version_pill">v%1$s</string>
+    <string name="settings_sub_alerts">الموقع · الصوت · التوقيت</string>
+    <string name="settings_sub_appearance">المظهر · الخريطة · الزجاج</string>
+    <string name="settings_sub_permissions">جاهزية العمل في الخلفية</string>
+    <string name="settings_sub_data">الإصدارات · النسخ · الرحلات</string>
 </resources>

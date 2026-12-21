@@ -5,7 +5,7 @@
     android:id="@+id/rootErrorDetector"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_midnight"
+    android:background="@color/settings_canvas_bg"
     tools:context=".ui.diagnostics.ErrorDetectorActivity">
 
     <androidx.recyclerview.widget.RecyclerView
@@ -14,59 +14,64 @@
         android:layout_height="match_parent"
         android:clipToPadding="false"
         android:paddingHorizontal="16dp"
-        android:paddingTop="210dp"
-        android:paddingBottom="108dp"
+        android:paddingTop="218dp"
+        android:paddingBottom="112dp"
+        android:scrollbars="none"
         tools:listitem="@layout/item_diagnostic_entry" />
 
-    <!-- Empty State -->
+    <!-- Luxury Empty State Card -->
     <LinearLayout
         android:id="@+id/layoutDiagEmpty"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
-        android:layout_marginHorizontal="28dp"
-        android:background="@drawable/bg_liquid_glass_card"
+        android:layout_marginHorizontal="24dp"
+        android:background="@drawable/bg_settings_luxury_card"
+        android:elevation="2dp"
         android:gravity="center"
         android:orientation="vertical"
-        android:padding="24dp"
+        android:paddingHorizontal="28dp"
+        android:paddingVertical="30dp"
         android:visibility="gone"
         tools:visibility="visible">
 
         <ImageView
-            android:layout_width="48dp"
-            android:layout_height="48dp"
-            android:background="@drawable/bg_icon_circle_dark"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:background="@drawable/bg_settings_icon_tile_emerald"
             android:contentDescription="@string/diag_empty_title"
-            android:padding="12dp"
+            android:padding="14dp"
             android:src="@drawable/ic_shield_check"
             app:tint="@color/uber_green" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
+            android:layout_marginTop="16dp"
             android:text="@string/diag_empty_title"
             android:textAppearance="@style/TextAppearance.PinWake.Title"
-            android:textSize="16sp"
+            android:textColor="@color/text_primary"
+            android:textSize="17sp"
             android:textStyle="bold" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="8dp"
             android:gravity="center"
+            android:lineSpacingExtra="2dp"
             android:text="@string/diag_empty_subtitle"
             android:textColor="@color/text_secondary"
             android:textSize="12.5sp" />
     </LinearLayout>
 
-    <!-- Fixed Top Header + Summary & Filter Chips -->
+    <!-- Frosted Top Header + Device Telemetry + Filter Pills -->
     <LinearLayout
         android:id="@+id/diagTopBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="top"
-        android:background="@drawable/bg_uber_header_bar"
+        android:background="@drawable/bg_settings_header_glass"
         android:elevation="8dp"
         android:orientation="vertical"
         android:paddingTop="12dp"
@@ -83,7 +88,7 @@
                 android:id="@+id/btnDiagBack"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
-                android:background="@drawable/bg_icon_circle_dark"
+                android:background="@drawable/bg_settings_back_btn"
                 android:contentDescription="@string/map_back_cd"
                 android:padding="12dp"
                 android:scaleType="centerInside"
@@ -103,8 +108,9 @@
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:text="@string/diag_title"
+                    android:textAppearance="@style/TextAppearance.PinWake.Title"
                     android:textColor="@color/text_primary"
-                    android:textSize="20sp"
+                    android:textSize="21sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -122,7 +128,7 @@
                 android:id="@+id/btnDiagRefresh"
                 android:layout_width="48dp"
                 android:layout_height="48dp"
-                android:background="@drawable/bg_icon_circle_dark"
+                android:background="@drawable/bg_settings_back_btn"
                 android:contentDescription="@string/diag_action_refresh"
                 android:padding="12dp"
                 android:scaleType="centerInside"
@@ -134,7 +140,7 @@
                 android:layout_width="48dp"
                 android:layout_height="48dp"
                 android:layout_marginStart="6dp"
-                android:background="@drawable/bg_icon_circle_dark"
+                android:background="@drawable/bg_settings_back_btn"
                 android:contentDescription="@string/diag_action_clear"
                 android:padding="12dp"
                 android:scaleType="centerInside"
@@ -142,23 +148,23 @@
                 app:tint="@color/uber_red" />
         </LinearLayout>
 
-        <!-- Device Snapshot Pill -->
+        <!-- Device Snapshot Card -->
         <TextView
             android:id="@+id/tvDiagDeviceLine"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="16dp"
-            android:layout_marginTop="8dp"
-            android:background="@drawable/bg_alarm_card_luxury"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_settings_nested_box"
             android:ellipsize="end"
             android:maxLines="2"
             android:paddingHorizontal="12dp"
-            android:paddingVertical="8dp"
+            android:paddingVertical="9dp"
             android:textAppearance="@style/TextAppearance.PinWake.Mono"
             android:textColor="@color/text_secondary"
             android:textDirection="ltr"
             android:textSize="10.5sp"
-            tools:text="v1.0.0 · Pixel 8 · Android 15 (API 35) · Glass=false" />
+            tools:text="v1.0.51 · Pixel 8 · Android 15 (API 35) · Glass=false" />
 
         <!-- Filter Pills -->
         <HorizontalScrollView
@@ -184,8 +190,8 @@
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center"
-                    android:minWidth="60dp"
-                    android:paddingHorizontal="14dp"
+                    android:minWidth="62dp"
+                    android:paddingHorizontal="15dp"
                     android:text="@string/diag_filter_all"
                     android:textColor="@color/uber_cta_ink"
                     android:textSize="12sp"
@@ -200,7 +206,7 @@
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center"
-                    android:paddingHorizontal="14dp"
+                    android:paddingHorizontal="15dp"
                     android:text="@string/diag_filter_crashes"
                     android:textColor="@color/text_primary"
                     android:textSize="12sp"
@@ -215,7 +221,7 @@
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center"
-                    android:paddingHorizontal="14dp"
+                    android:paddingHorizontal="15dp"
                     android:text="@string/diag_filter_freezes"
                     android:textColor="@color/text_primary"
                     android:textSize="12sp"
@@ -230,7 +236,7 @@
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center"
-                    android:paddingHorizontal="14dp"
+                    android:paddingHorizontal="15dp"
                     android:text="@string/diag_filter_errors"
                     android:textColor="@color/text_primary"
                     android:textSize="12sp"
@@ -244,7 +250,7 @@
                     android:clickable="true"
                     android:focusable="true"
                     android:gravity="center"
-                    android:paddingHorizontal="14dp"
+                    android:paddingHorizontal="15dp"
                     android:text="@string/diag_filter_events"
                     android:textColor="@color/text_primary"
                     android:textSize="12sp"
@@ -253,13 +259,13 @@
         </HorizontalScrollView>
     </LinearLayout>
 
-    <!-- Bottom Sticky Actions Bar -->
+    <!-- Frosted Bottom Sticky Actions Bar -->
     <LinearLayout
         android:id="@+id/diagBottomActions"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
-        android:background="@drawable/bg_uber_header_bar"
+        android:background="@drawable/bg_settings_header_glass"
         android:elevation="10dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"

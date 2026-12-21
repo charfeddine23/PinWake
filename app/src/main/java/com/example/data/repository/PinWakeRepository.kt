@@ -423,18 +423,25 @@ class PinWakeRepository(
         val trimmed = query.trim()
         if (trimmed.isEmpty()) return@withContext Result.success(emptyList())
 
-        val validBias = biasLat != null && biasLon != null &&
+        val validBiasPair = if (
+            biasLat != null && biasLon != null &&
             biasLat.isFinite() && biasLon.isFinite() &&
             !(biasLat == 0.0 && biasLon == 0.0)
+        ) {
+            biasLat to biasLon
+        } else {
+            null
+        }
+        val validBias = validBiasPair != null
 
         // If user typed a pure POI category (e.g. "مسجد", "mosque", "موقف سيارات", "parking"),
         // delegate directly to Overpass + strictly bounded local search around user/map center.
         val genericCategory = SearchPoiEngine.detectGenericPoiCategory(trimmed)
-        if (genericCategory != null && validBias) {
+        if (genericCategory != null && validBiasPair != null) {
             return@withContext searchNearbyPoi(
                 query = trimmed,
-                centerLat = biasLat!!,
-                centerLon = biasLon!!,
+                centerLat = validBiasPair.first,
+                centerLon = validBiasPair.second,
                 languageCode = languageCode,
                 categoryKey = genericCategory.key
             )
@@ -442,8 +449,8 @@ class PinWakeRepository(
 
         runCatching {
             coroutineScope {
-                val localViewbox = if (validBias) {
-                    SearchPoiEngine.computeViewbox(biasLat!!, biasLon!!, radiusKm = 35.0)
+                val localViewbox = if (validBiasPair != null) {
+                    SearchPoiEngine.computeViewbox(validBiasPair.first, validBiasPair.second, radiusKm = 35.0)
                 } else {
                     null
                 }
@@ -496,13 +503,13 @@ class PinWakeRepository(
 
                 // For named POI queries (e.g. "مسجد النور" or "Parking Didouche"), also check nearby OSM tags
                 val hintCategory = SearchPoiEngine.detectHintPoiCategory(trimmed)
-                val overpassHintDeferred = if (hintCategory != null && validBias) {
+                val overpassHintDeferred = if (hintCategory != null && validBiasPair != null) {
                     async {
                         runCatching {
                             queryOverpassWithMirrors(
                                 category = hintCategory,
-                                centerLat = biasLat!!,
-                                centerLon = biasLon!!,
+                                centerLat = validBiasPair.first,
+                                centerLon = validBiasPair.second,
                                 radiusMeters = 12_000,
                                 languageCode = languageCode
                             )?.filter { place ->
@@ -678,7 +685,9 @@ class PinWakeRepository(
                     val nomRes = nomJob.await()
                     val phoRes = phoJob.await()
                     if (nomRes.isFailure && phoRes.isFailure) {
-                        throw (nomRes.exceptionOrNull() ?: phoRes.exceptionOrNull()!!)
+                        throw (nomRes.exceptionOrNull()
+                            ?: phoRes.exceptionOrNull()
+                            ?: IllegalStateException("Search failed"))
                     }
                     (nomRes.getOrNull().orEmpty() + phoRes.getOrNull().orEmpty())
                 }

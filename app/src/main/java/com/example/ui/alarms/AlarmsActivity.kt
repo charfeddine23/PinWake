@@ -435,8 +435,9 @@ class AlarmsActivity : AppCompatActivity() {
         }
 
         if (activeFilter == AlarmFilter.CUSTOM_LIST) {
-            if (restoredCheckedId != null) {
-                binding.chipGroupAlarmFilter.check(restoredCheckedId!!)
+            val restoredId = restoredCheckedId
+            if (restoredId != null) {
+                binding.chipGroupAlarmFilter.check(restoredId)
             } else {
                 activeFilter = AlarmFilter.ALL
                 selectedCustomListName = null

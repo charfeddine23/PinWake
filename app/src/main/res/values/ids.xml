@@ -3,4 +3,8 @@
     <item name="tag_liquid_glass_backdrop" type="id" />
     <item name="tag_liquid_glass_layout_listener" type="id" />
     <item name="tag_liquid_glass_update_fn" type="id" />
+    <item name="tag_liquid_glass_orig_elevation" type="id" />
+    <item name="tag_liquid_glass_orig_ambient" type="id" />
+    <item name="tag_liquid_glass_orig_spot" type="id" />
+    <item name="tag_liquid_glass_backdrop_view" type="id" />
 </resources>

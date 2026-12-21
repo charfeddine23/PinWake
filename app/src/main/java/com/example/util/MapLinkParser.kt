@@ -50,13 +50,13 @@ object MapLinkParser {
                     val qLat = qParamMatch.groupValues[1].toDoubleOrNull()
                     val qLon = qParamMatch.groupValues[2].toDoubleOrNull()
                     val qLabel = cleanLabel(qParamMatch.groupValues.getOrNull(3))
-                    if (isValidLatLon(qLat, qLon) && !(qLat == 0.0 && qLon == 0.0)) {
-                        return ParsedMapDestination(qLat!!, qLon!!, qLabel)
+                    if (!(qLat == 0.0 && qLon == 0.0)) {
+                        toValidDestination(qLat, qLon, qLabel)?.let { return it }
                     }
                 }
             }
-            if (isValidLatLon(lat, lon) && !(lat == 0.0 && lon == 0.0)) {
-                return ParsedMapDestination(lat!!, lon!!, null)
+            if (!(lat == 0.0 && lon == 0.0)) {
+                toValidDestination(lat, lon, null)?.let { return it }
             }
         }
 
@@ -64,18 +64,14 @@ object MapLinkParser {
         BANG_3D_4D_REGEX.find(text)?.let { match ->
             val lat = match.groupValues[1].toDoubleOrNull()
             val lon = match.groupValues[2].toDoubleOrNull()
-            if (isValidLatLon(lat, lon)) {
-                return ParsedMapDestination(lat!!, lon!!, extractPlaceSlug(text))
-            }
+            toValidDestination(lat, lon, extractPlaceSlug(text))?.let { return it }
         }
 
         // 3. OpenStreetMap ?mlat=..&mlon=..
         OSM_MLAT_REGEX.find(text)?.let { match ->
             val lat = match.groupValues[1].toDoubleOrNull()
             val lon = match.groupValues[2].toDoubleOrNull()
-            if (isValidLatLon(lat, lon)) {
-                return ParsedMapDestination(lat!!, lon!!, null)
-            }
+            toValidDestination(lat, lon, null)?.let { return it }
         }
 
         // 4. Google Maps / Apple Maps query parameters (?q=lat,lon or ?ll=lat,lon)
@@ -83,39 +79,36 @@ object MapLinkParser {
             val lat = match.groupValues[1].toDoubleOrNull()
             val lon = match.groupValues[2].toDoubleOrNull()
             val label = cleanLabel(match.groupValues.getOrNull(3))
-            if (isValidLatLon(lat, lon)) {
-                return ParsedMapDestination(lat!!, lon!!, label)
-            }
+            toValidDestination(lat, lon, label)?.let { return it }
         }
 
         // 5. Google Maps @lat,lon camera coordinate
         AT_COORDS_REGEX.find(text)?.let { match ->
             val lat = match.groupValues[1].toDoubleOrNull()
             val lon = match.groupValues[2].toDoubleOrNull()
-            if (isValidLatLon(lat, lon)) {
-                return ParsedMapDestination(lat!!, lon!!, extractPlaceSlug(text))
-            }
+            toValidDestination(lat, lon, extractPlaceSlug(text))?.let { return it }
         }
 
         // 6. OpenStreetMap #map=zoom/lat/lon
         OSM_HASH_REGEX.find(text)?.let { match ->
             val lat = match.groupValues[1].toDoubleOrNull()
             val lon = match.groupValues[2].toDoubleOrNull()
-            if (isValidLatLon(lat, lon)) {
-                return ParsedMapDestination(lat!!, lon!!, null)
-            }
+            toValidDestination(lat, lon, null)?.let { return it }
         }
 
         // 7. Plain coordinate string anywhere in shared text
         PLAIN_COORDS_REGEX.find(text)?.let { match ->
             val lat = match.groupValues[1].toDoubleOrNull()
             val lon = match.groupValues[2].toDoubleOrNull()
-            if (isValidLatLon(lat, lon)) {
-                return ParsedMapDestination(lat!!, lon!!, null)
-            }
+            toValidDestination(lat, lon, null)?.let { return it }
         }
 
         return null
+    }
+
+    private fun toValidDestination(lat: Double?, lon: Double?, label: String?): ParsedMapDestination? {
+        if (!isValidLatLon(lat, lon)) return null
+        return if (lat != null && lon != null) ParsedMapDestination(lat, lon, label) else null
     }
 
     private fun extractPlaceSlug(url: String): String? {

@@ -28,6 +28,7 @@ object LiquidGlassHelper {
         if (!snapshot.liquidGlass) return
 
         val density = view.resources.displayMetrics.density
+        saveOriginalShadowStateIfNeeded(view)
         val drawable = LiquidGlassDrawable(
             density = density,
             isDark = isDark,
@@ -54,6 +55,82 @@ object LiquidGlassHelper {
                 overrideChromaticAberration = if (isIndicatorPill) LiquidGlassSpec.PILL_CHROMATIC_ABERRATION else null
             )
         }
+    }
+
+    private fun saveOriginalShadowStateIfNeeded(view: View) {
+        if (view.getTag(R.id.tag_liquid_glass_orig_elevation) == null) {
+            view.setTag(R.id.tag_liquid_glass_orig_elevation, view.elevation)
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            if (view.getTag(R.id.tag_liquid_glass_orig_ambient) == null) {
+                view.setTag(R.id.tag_liquid_glass_orig_ambient, view.outlineAmbientShadowColor)
+            }
+            if (view.getTag(R.id.tag_liquid_glass_orig_spot) == null) {
+                view.setTag(R.id.tag_liquid_glass_orig_spot, view.outlineSpotShadowColor)
+            }
+        }
+    }
+
+    /**
+     * Restores original elevation, outline shadow colors, clears RenderEffect, and hides any
+     * attached live backdrop view when LiquidGlass is turned off or a pill becomes unselected.
+     */
+    fun resetSurface(view: View, fallbackBackgroundRes: Int? = null) {
+        if (fallbackBackgroundRes != null) {
+            view.setBackgroundResource(fallbackBackgroundRes)
+        }
+        val origElev = view.getTag(R.id.tag_liquid_glass_orig_elevation) as? Float
+        if (origElev != null) {
+            view.elevation = origElev
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            val origAmbient = view.getTag(R.id.tag_liquid_glass_orig_ambient) as? Int
+            val origSpot = view.getTag(R.id.tag_liquid_glass_orig_spot) as? Int
+            if (origAmbient != null) view.outlineAmbientShadowColor = origAmbient
+            if (origSpot != null) view.outlineSpotShadowColor = origSpot
+        }
+        clearRenderEffect(view)
+        detachLiveBackdrop(view)
+    }
+
+    /**
+     * Attaches or updates a [LiveGlassBackdropView] behind [overlayView] inside [parent] to render
+     * genuine live RenderEffect blur / AGSL refraction of [sourceView] without blurring foreground
+     * text or icons.
+     */
+    fun attachOrUpdateLiveBackdrop(
+        parent: ViewGroup,
+        overlayView: View,
+        sourceView: View,
+        cornerRadiusDp: Float
+    ) {
+        val snapshot = LiquidGlassSettings.getSnapshot(parent.context)
+        val existing = overlayView.getTag(R.id.tag_liquid_glass_backdrop_view) as? LiveGlassBackdropView
+        if (!snapshot.liquidGlass || !snapshot.isDynamicBlurEnabled || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            existing?.updateConfig(snapshot, cornerRadiusDp)
+            return
+        }
+        val backdrop = existing ?: LiveGlassBackdropView(
+            context = parent.context,
+            overlayView = overlayView,
+            sourceView = sourceView,
+            cornerRadiusDp = cornerRadiusDp
+        ).also { created ->
+            val idx = parent.indexOfChild(overlayView).coerceAtLeast(0)
+            val lp = ViewGroup.LayoutParams(
+                overlayView.width.coerceAtLeast(1),
+                overlayView.height.coerceAtLeast(1)
+            )
+            parent.addView(created, idx, lp)
+            overlayView.setTag(R.id.tag_liquid_glass_backdrop_view, created)
+        }
+        backdrop.updateConfig(snapshot, cornerRadiusDp)
+    }
+
+    fun detachLiveBackdrop(overlayView: View) {
+        val existing = overlayView.getTag(R.id.tag_liquid_glass_backdrop_view) as? LiveGlassBackdropView ?: return
+        existing.visibility = View.GONE
+        clearRenderEffect(existing)
     }
 
     fun clearRenderEffect(view: View) {

@@ -581,11 +581,21 @@ object MapStyleHelper {
             !toLat.isNaN() &&
             !toLon.isNaN()
 
-        val collection = if (hasValidRoute) {
+        val collection = if (
+            visible &&
+            fromLat != null &&
+            fromLon != null &&
+            toLat != null &&
+            toLon != null &&
+            !fromLat.isNaN() &&
+            !fromLon.isNaN() &&
+            !toLat.isNaN() &&
+            !toLon.isNaN()
+        ) {
             val line = LineString.fromLngLats(
                 listOf(
-                    Point.fromLngLat(fromLon!!, fromLat!!),
-                    Point.fromLngLat(toLon!!, toLat!!)
+                    Point.fromLngLat(fromLon, fromLat),
+                    Point.fromLngLat(toLon, toLat)
                 )
             )
             FeatureCollection.fromFeature(Feature.fromGeometry(line))

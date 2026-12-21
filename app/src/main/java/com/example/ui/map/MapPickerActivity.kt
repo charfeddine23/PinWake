@@ -1446,10 +1446,8 @@ class MapPickerActivity : AppCompatActivity() {
                 shadowSpec = LiquidGlassSpec.ShadowSpec.Pill
             )
         } else {
-            binding.bottomSheet.setBackgroundResource(R.drawable.bg_floating_luxury_card)
-            binding.fabMyLocation.setBackgroundResource(R.drawable.glass_circle_fallback)
-            LiquidGlassHelper.clearRenderEffect(binding.bottomSheet)
-            LiquidGlassHelper.clearRenderEffect(binding.fabMyLocation)
+            LiquidGlassHelper.resetSurface(binding.bottomSheet, R.drawable.bg_floating_luxury_card)
+            LiquidGlassHelper.resetSurface(binding.fabMyLocation, R.drawable.glass_circle_fallback)
         }
     }
 

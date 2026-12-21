@@ -5,7 +5,7 @@
     android:id="@+id/rootSettings"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_midnight"
+    android:background="@color/settings_canvas_bg"
     android:clipChildren="false"
     android:clipToPadding="false"
     tools:context=".ui.settings.SettingsActivity">
@@ -17,8 +17,9 @@
         android:clipToPadding="false"
         android:fillViewport="true"
         android:overScrollMode="ifContentScrolls"
-        android:paddingTop="84dp"
-        android:paddingBottom="108dp">
+        android:paddingTop="88dp"
+        android:paddingBottom="112dp"
+        android:scrollbars="none">
 
         <LinearLayout
             android:id="@+id/settingsContentContainer"
@@ -26,10 +27,10 @@
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:paddingHorizontal="16dp"
-            android:paddingTop="6dp">
+            android:paddingTop="8dp">
 
             <!-- ========================================================= -->
-            <!-- SETTINGS INDEX (Grouped Category Menu)                    -->
+            <!-- SETTINGS INDEX (Luxury Control Center)                    -->
             <!-- ========================================================= -->
             <LinearLayout
                 android:id="@+id/layoutSettingsIndex"
@@ -37,13 +38,172 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
 
+                <!-- Flagship Obsidian Identity & Live Status Hero Card -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_settings_hero_card"
+                    android:elevation="6dp"
+                    android:orientation="vertical"
+                    android:padding="18dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <FrameLayout
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:background="@drawable/bg_settings_hero_chip">
+
+                            <ImageView
+                                android:layout_width="26dp"
+                                android:layout_height="26dp"
+                                android:layout_gravity="center"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/ic_pin_wake"
+                                app:tint="@color/settings_hero_text_primary" />
+                        </FrameLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="14dp"
+                            android:layout_marginEnd="8dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="@string/app_name"
+                                android:textAppearance="@style/TextAppearance.PinWake.Title"
+                                android:textColor="@color/settings_hero_text_primary"
+                                android:textSize="19sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="1dp"
+                                android:text="@string/settings_hero_tagline"
+                                android:textColor="@color/settings_hero_text_secondary"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/tvHeroVersionPill"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_settings_hero_chip"
+                            android:paddingHorizontal="11dp"
+                            android:paddingVertical="5dp"
+                            android:textAppearance="@style/TextAppearance.PinWake.Mono"
+                            android:textColor="@color/settings_hero_text_primary"
+                            android:textDirection="ltr"
+                            android:textSize="11sp"
+                            android:textStyle="bold"
+                            tools:text="v1.0.51" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:id="@+id/chipHeroPermStatus"
+                            android:layout_width="0dp"
+                            android:layout_height="48dp"
+                            android:layout_marginEnd="5dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_settings_hero_chip"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingHorizontal="12dp">
+
+                            <View
+                                android:id="@+id/ivHeroPermDot"
+                                android:layout_width="8dp"
+                                android:layout_height="8dp"
+                                android:background="@drawable/bg_badge_emerald" />
+
+                            <TextView
+                                android:id="@+id/tvHeroPermLabel"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="8dp"
+                                android:layout_weight="1"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:textColor="@color/settings_hero_text_primary"
+                                android:textSize="12sp"
+                                android:textStyle="bold"
+                                tools:text="6/6 Ready" />
+
+                            <ImageView
+                                android:layout_width="14dp"
+                                android:layout_height="14dp"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/ic_chevron_right"
+                                app:tint="@color/settings_hero_text_secondary" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/chipHeroDiagStatus"
+                            android:layout_width="0dp"
+                            android:layout_height="48dp"
+                            android:layout_marginStart="5dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_settings_hero_chip"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingHorizontal="12dp">
+
+                            <View
+                                android:id="@+id/ivHeroDiagDot"
+                                android:layout_width="8dp"
+                                android:layout_height="8dp"
+                                android:background="@drawable/bg_badge_emerald" />
+
+                            <TextView
+                                android:id="@+id/tvHeroDiagLabel"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="8dp"
+                                android:layout_weight="1"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:textColor="@color/settings_hero_text_primary"
+                                android:textSize="12sp"
+                                android:textStyle="bold"
+                                tools:text="Healthy" />
+
+                            <ImageView
+                                android:layout_width="14dp"
+                                android:layout_height="14dp"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/ic_chevron_right"
+                                app:tint="@color/settings_hero_text_secondary" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </LinearLayout>
+
                 <!-- Group: Preferences -->
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:layout_marginBottom="6dp"
-                    android:letterSpacing="0.06"
+                    android:layout_marginStart="8dp"
+                    android:layout_marginTop="22dp"
+                    android:layout_marginBottom="8dp"
+                    android:letterSpacing="0.08"
                     android:text="@string/settings_group_preferences"
                     android:textColor="@color/text_secondary"
                     android:textSize="11sp"
@@ -52,7 +212,8 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/bg_liquid_glass_card"
+                    android:background="@drawable/bg_settings_luxury_card"
+                    android:elevation="1dp"
                     android:orientation="vertical"
                     android:paddingHorizontal="14dp"
                     android:paddingVertical="4dp">
@@ -61,49 +222,72 @@
                         android:id="@+id/rowCategoryAlerts"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:background="?attr/selectableItemBackground"
                         android:clickable="true"
                         android:focusable="true"
-                        android:foreground="?attr/selectableItemBackground"
                         android:gravity="center_vertical"
-                        android:minHeight="58dp"
+                        android:minHeight="66dp"
                         android:orientation="horizontal"
-                        android:paddingVertical="6dp">
+                        android:paddingVertical="8dp">
 
                         <ImageView
-                            android:layout_width="34dp"
-                            android:layout_height="34dp"
-                            android:background="@drawable/bg_badge_cyan"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:background="@drawable/bg_settings_icon_tile_blue"
                             android:importantForAccessibility="no"
-                            android:padding="8dp"
+                            android:padding="10dp"
                             android:src="@drawable/ic_alarm_bell"
                             app:tint="@color/uber_blue" />
 
-                        <TextView
+                        <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="12dp"
+                            android:layout_marginStart="14dp"
+                            android:layout_marginEnd="8dp"
                             android:layout_weight="1"
-                            android:ellipsize="end"
-                            android:maxLines="1"
-                            android:text="@string/settings_tab_alerts"
-                            android:textColor="@color/text_primary"
-                            android:textSize="15sp"
-                            android:textStyle="bold" />
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:text="@string/settings_tab_alerts"
+                                android:textColor="@color/text_primary"
+                                android:textSize="15.5sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="1dp"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:text="@string/settings_sub_alerts"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="11.5sp" />
+                        </LinearLayout>
 
                         <TextView
                             android:id="@+id/tvCatAlertsValue"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginEnd="6dp"
+                            android:layout_marginEnd="8dp"
+                            android:background="@drawable/bg_settings_value_pill"
+                            android:paddingHorizontal="10dp"
+                            android:paddingVertical="4dp"
                             android:textAppearance="@style/TextAppearance.PinWake.Mono"
                             android:textColor="@color/text_secondary"
-                            android:textSize="12sp"
+                            android:textSize="11sp"
+                            android:textStyle="bold"
                             tools:text="+500 m" />
 
                         <ImageView
-                            android:layout_width="16dp"
-                            android:layout_height="16dp"
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:background="@drawable/bg_settings_chevron_circle"
                             android:importantForAccessibility="no"
+                            android:padding="5dp"
                             android:src="@drawable/ic_chevron_right"
                             app:tint="@color/text_secondary" />
                     </LinearLayout>
@@ -111,55 +295,78 @@
                     <View
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
-                        android:layout_marginStart="46dp"
-                        android:background="@color/uber_divider" />
+                        android:layout_marginStart="54dp"
+                        android:background="@color/settings_divider" />
 
                     <LinearLayout
                         android:id="@+id/rowCategoryAppearance"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:background="?attr/selectableItemBackground"
                         android:clickable="true"
                         android:focusable="true"
-                        android:foreground="?attr/selectableItemBackground"
                         android:gravity="center_vertical"
-                        android:minHeight="58dp"
+                        android:minHeight="66dp"
                         android:orientation="horizontal"
-                        android:paddingVertical="6dp">
+                        android:paddingVertical="8dp">
 
                         <ImageView
-                            android:layout_width="34dp"
-                            android:layout_height="34dp"
-                            android:background="@drawable/bg_icon_circle_dark"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:background="@drawable/bg_settings_icon_tile_neutral"
                             android:importantForAccessibility="no"
-                            android:padding="8dp"
+                            android:padding="10dp"
                             android:src="@drawable/ic_layers"
                             app:tint="@color/text_primary" />
 
-                        <TextView
+                        <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="12dp"
+                            android:layout_marginStart="14dp"
+                            android:layout_marginEnd="8dp"
                             android:layout_weight="1"
-                            android:ellipsize="end"
-                            android:maxLines="1"
-                            android:text="@string/settings_tab_appearance"
-                            android:textColor="@color/text_primary"
-                            android:textSize="15sp"
-                            android:textStyle="bold" />
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:text="@string/settings_tab_appearance"
+                                android:textColor="@color/text_primary"
+                                android:textSize="15.5sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="1dp"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:text="@string/settings_sub_appearance"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="11.5sp" />
+                        </LinearLayout>
 
                         <TextView
                             android:id="@+id/tvCatAppearanceValue"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginEnd="6dp"
+                            android:layout_marginEnd="8dp"
+                            android:background="@drawable/bg_settings_value_pill"
+                            android:paddingHorizontal="10dp"
+                            android:paddingVertical="4dp"
                             android:textColor="@color/text_secondary"
-                            android:textSize="12sp"
+                            android:textSize="11sp"
+                            android:textStyle="bold"
                             tools:text="Night · EN" />
 
                         <ImageView
-                            android:layout_width="16dp"
-                            android:layout_height="16dp"
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:background="@drawable/bg_settings_chevron_circle"
                             android:importantForAccessibility="no"
+                            android:padding="5dp"
                             android:src="@drawable/ic_chevron_right"
                             app:tint="@color/text_secondary" />
                     </LinearLayout>
@@ -169,10 +376,10 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:layout_marginTop="20dp"
-                    android:layout_marginBottom="6dp"
-                    android:letterSpacing="0.06"
+                    android:layout_marginStart="8dp"
+                    android:layout_marginTop="22dp"
+                    android:layout_marginBottom="8dp"
+                    android:letterSpacing="0.08"
                     android:text="@string/settings_group_system"
                     android:textColor="@color/text_secondary"
                     android:textSize="11sp"
@@ -181,7 +388,8 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/bg_liquid_glass_card"
+                    android:background="@drawable/bg_settings_luxury_card"
+                    android:elevation="1dp"
                     android:orientation="vertical"
                     android:paddingHorizontal="14dp"
                     android:paddingVertical="4dp">
@@ -190,50 +398,72 @@
                         android:id="@+id/rowCategoryPermissions"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:background="?attr/selectableItemBackground"
                         android:clickable="true"
                         android:focusable="true"
-                        android:foreground="?attr/selectableItemBackground"
                         android:gravity="center_vertical"
-                        android:minHeight="58dp"
+                        android:minHeight="66dp"
                         android:orientation="horizontal"
-                        android:paddingVertical="6dp">
+                        android:paddingVertical="8dp">
 
                         <ImageView
-                            android:layout_width="34dp"
-                            android:layout_height="34dp"
-                            android:background="@drawable/bg_badge_emerald"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:background="@drawable/bg_settings_icon_tile_emerald"
                             android:importantForAccessibility="no"
-                            android:padding="8dp"
+                            android:padding="10dp"
                             android:src="@drawable/ic_shield_check"
                             app:tint="@color/uber_green" />
 
-                        <TextView
+                        <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="12dp"
+                            android:layout_marginStart="14dp"
+                            android:layout_marginEnd="8dp"
                             android:layout_weight="1"
-                            android:ellipsize="end"
-                            android:maxLines="1"
-                            android:text="@string/settings_tab_permissions"
-                            android:textColor="@color/text_primary"
-                            android:textSize="15sp"
-                            android:textStyle="bold" />
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:text="@string/settings_tab_permissions"
+                                android:textColor="@color/text_primary"
+                                android:textSize="15.5sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="1dp"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:text="@string/settings_sub_permissions"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="11.5sp" />
+                        </LinearLayout>
 
                         <TextView
                             android:id="@+id/tvCatPermissionsValue"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginEnd="6dp"
+                            android:layout_marginEnd="8dp"
+                            android:background="@drawable/bg_settings_value_pill"
+                            android:paddingHorizontal="10dp"
+                            android:paddingVertical="4dp"
                             android:textAppearance="@style/TextAppearance.PinWake.Mono"
                             android:textColor="@color/uber_green"
-                            android:textSize="12sp"
+                            android:textSize="11sp"
                             android:textStyle="bold"
                             tools:text="6/6" />
 
                         <ImageView
-                            android:layout_width="16dp"
-                            android:layout_height="16dp"
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:background="@drawable/bg_settings_chevron_circle"
                             android:importantForAccessibility="no"
+                            android:padding="5dp"
                             android:src="@drawable/ic_chevron_right"
                             app:tint="@color/text_secondary" />
                     </LinearLayout>
@@ -241,57 +471,80 @@
                     <View
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
-                        android:layout_marginStart="46dp"
-                        android:background="@color/uber_divider" />
+                        android:layout_marginStart="54dp"
+                        android:background="@color/settings_divider" />
 
                     <LinearLayout
                         android:id="@+id/rowCategoryData"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:background="?attr/selectableItemBackground"
                         android:clickable="true"
                         android:focusable="true"
-                        android:foreground="?attr/selectableItemBackground"
                         android:gravity="center_vertical"
-                        android:minHeight="58dp"
+                        android:minHeight="66dp"
                         android:orientation="horizontal"
-                        android:paddingVertical="6dp">
+                        android:paddingVertical="8dp">
 
                         <ImageView
-                            android:layout_width="34dp"
-                            android:layout_height="34dp"
-                            android:background="@drawable/bg_icon_circle_dark"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:background="@drawable/bg_settings_icon_tile_amber"
                             android:importantForAccessibility="no"
-                            android:padding="8dp"
+                            android:padding="10dp"
                             android:src="@drawable/ic_backup"
-                            app:tint="@color/text_primary" />
+                            app:tint="@color/uber_amber_ink" />
 
-                        <TextView
+                        <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="12dp"
+                            android:layout_marginStart="14dp"
+                            android:layout_marginEnd="8dp"
                             android:layout_weight="1"
-                            android:ellipsize="end"
-                            android:maxLines="1"
-                            android:text="@string/settings_tab_data"
-                            android:textColor="@color/text_primary"
-                            android:textSize="15sp"
-                            android:textStyle="bold" />
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:text="@string/settings_tab_data"
+                                android:textColor="@color/text_primary"
+                                android:textSize="15.5sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="1dp"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:text="@string/settings_sub_data"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="11.5sp" />
+                        </LinearLayout>
 
                         <TextView
                             android:id="@+id/tvCatDataValue"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginEnd="6dp"
+                            android:layout_marginEnd="8dp"
+                            android:background="@drawable/bg_settings_value_pill"
+                            android:paddingHorizontal="10dp"
+                            android:paddingVertical="4dp"
                             android:textAppearance="@style/TextAppearance.PinWake.Mono"
                             android:textColor="@color/text_secondary"
                             android:textDirection="ltr"
-                            android:textSize="12sp"
+                            android:textSize="11sp"
+                            android:textStyle="bold"
                             tools:text="v1.0.51" />
 
                         <ImageView
-                            android:layout_width="16dp"
-                            android:layout_height="16dp"
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:background="@drawable/bg_settings_chevron_circle"
                             android:importantForAccessibility="no"
+                            android:padding="5dp"
                             android:src="@drawable/ic_chevron_right"
                             app:tint="@color/text_secondary" />
                     </LinearLayout>
@@ -301,10 +554,10 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:layout_marginTop="20dp"
-                    android:layout_marginBottom="6dp"
-                    android:letterSpacing="0.06"
+                    android:layout_marginStart="8dp"
+                    android:layout_marginTop="22dp"
+                    android:layout_marginBottom="8dp"
+                    android:letterSpacing="0.08"
                     android:text="@string/settings_group_support"
                     android:textColor="@color/text_secondary"
                     android:textSize="11sp"
@@ -313,7 +566,8 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/bg_liquid_glass_card"
+                    android:background="@drawable/bg_settings_luxury_card"
+                    android:elevation="1dp"
                     android:orientation="vertical"
                     android:paddingHorizontal="14dp"
                     android:paddingVertical="4dp">
@@ -322,49 +576,55 @@
                         android:id="@+id/rowCategoryDiagnostics"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:background="?attr/selectableItemBackground"
                         android:clickable="true"
                         android:focusable="true"
-                        android:foreground="?attr/selectableItemBackground"
                         android:gravity="center_vertical"
-                        android:minHeight="58dp"
+                        android:minHeight="66dp"
                         android:orientation="horizontal"
-                        android:paddingVertical="6dp">
+                        android:paddingVertical="8dp">
 
                         <ImageView
-                            android:layout_width="34dp"
-                            android:layout_height="34dp"
-                            android:background="@drawable/bg_badge_rose"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:background="@drawable/bg_settings_icon_tile_rose"
                             android:importantForAccessibility="no"
-                            android:padding="8dp"
+                            android:padding="10dp"
                             android:src="@drawable/ic_bug_report"
                             app:tint="@color/uber_red" />
 
                         <TextView
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="12dp"
+                            android:layout_marginStart="14dp"
+                            android:layout_marginEnd="8dp"
                             android:layout_weight="1"
                             android:ellipsize="end"
                             android:maxLines="1"
                             android:text="@string/diag_title"
                             android:textColor="@color/text_primary"
-                            android:textSize="15sp"
+                            android:textSize="15.5sp"
                             android:textStyle="bold" />
 
                         <TextView
                             android:id="@+id/tvCatDiagnosticsValue"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginEnd="6dp"
+                            android:layout_marginEnd="8dp"
+                            android:background="@drawable/bg_settings_value_pill"
+                            android:paddingHorizontal="10dp"
+                            android:paddingVertical="4dp"
                             android:textColor="@color/uber_green"
-                            android:textSize="12sp"
+                            android:textSize="11sp"
                             android:textStyle="bold"
                             tools:text="Healthy" />
 
                         <ImageView
-                            android:layout_width="16dp"
-                            android:layout_height="16dp"
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:background="@drawable/bg_settings_chevron_circle"
                             android:importantForAccessibility="no"
+                            android:padding="5dp"
                             android:src="@drawable/ic_chevron_right"
                             app:tint="@color/text_secondary" />
                     </LinearLayout>
@@ -375,8 +635,9 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="24dp"
-                    android:layout_marginBottom="8dp"
+                    android:layout_marginBottom="10dp"
                     android:gravity="center"
+                    android:letterSpacing="0.04"
                     android:textAppearance="@style/TextAppearance.PinWake.Mono"
                     android:textColor="@color/text_secondary"
                     android:textDirection="ltr"
@@ -394,12 +655,25 @@
                 android:orientation="vertical"
                 android:visibility="gone">
 
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_marginTop="4dp"
+                    android:layout_marginBottom="8dp"
+                    android:letterSpacing="0.08"
+                    android:text="@string/settings_group_engine"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/bg_liquid_glass_card"
+                    android:background="@drawable/bg_settings_luxury_card"
+                    android:elevation="1dp"
                     android:orientation="vertical"
-                    android:paddingHorizontal="16dp"
+                    android:paddingHorizontal="14dp"
                     android:paddingVertical="6dp">
 
                     <LinearLayout
@@ -409,15 +683,16 @@
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center_vertical"
-                        android:minHeight="52dp"
-                        android:orientation="horizontal">
+                        android:minHeight="60dp"
+                        android:orientation="horizontal"
+                        android:paddingVertical="6dp">
 
                         <ImageView
-                            android:layout_width="30dp"
-                            android:layout_height="30dp"
-                            android:background="@drawable/bg_badge_cyan"
+                            android:layout_width="38dp"
+                            android:layout_height="38dp"
+                            android:background="@drawable/bg_settings_icon_tile_blue"
                             android:importantForAccessibility="no"
-                            android:padding="7dp"
+                            android:padding="9dp"
                             android:src="@drawable/ic_my_location"
                             app:tint="@color/uber_blue" />
 
@@ -425,10 +700,11 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="12dp"
+                            android:layout_marginEnd="8dp"
                             android:layout_weight="1"
                             android:text="@string/settings_force_gps_title"
                             android:textColor="@color/text_primary"
-                            android:textSize="14sp"
+                            android:textSize="14.5sp"
                             android:textStyle="bold" />
 
                         <com.google.android.material.materialswitch.MaterialSwitch
@@ -441,8 +717,8 @@
                     <View
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
-                        android:layout_marginStart="42dp"
-                        android:background="@color/uber_divider" />
+                        android:layout_marginStart="50dp"
+                        android:background="@color/settings_divider" />
 
                     <LinearLayout
                         android:id="@+id/rowForceSilentOverride"
@@ -451,15 +727,16 @@
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center_vertical"
-                        android:minHeight="52dp"
-                        android:orientation="horizontal">
+                        android:minHeight="60dp"
+                        android:orientation="horizontal"
+                        android:paddingVertical="6dp">
 
                         <ImageView
-                            android:layout_width="30dp"
-                            android:layout_height="30dp"
-                            android:background="@drawable/bg_badge_amber"
+                            android:layout_width="38dp"
+                            android:layout_height="38dp"
+                            android:background="@drawable/bg_settings_icon_tile_amber"
                             android:importantForAccessibility="no"
-                            android:padding="7dp"
+                            android:padding="9dp"
                             android:src="@drawable/ic_volume_force"
                             app:tint="@color/uber_amber_ink" />
 
@@ -467,10 +744,11 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="12dp"
+                            android:layout_marginEnd="8dp"
                             android:layout_weight="1"
                             android:text="@string/settings_force_silent_title"
                             android:textColor="@color/text_primary"
-                            android:textSize="14sp"
+                            android:textSize="14.5sp"
                             android:textStyle="bold" />
 
                         <com.google.android.material.materialswitch.MaterialSwitch
@@ -483,8 +761,8 @@
                     <View
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
-                        android:layout_marginStart="42dp"
-                        android:background="@color/uber_divider" />
+                        android:layout_marginStart="50dp"
+                        android:background="@color/settings_divider" />
 
                     <LinearLayout
                         android:id="@+id/rowSmartAdaptivePolling"
@@ -493,15 +771,16 @@
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center_vertical"
-                        android:minHeight="52dp"
-                        android:orientation="horizontal">
+                        android:minHeight="60dp"
+                        android:orientation="horizontal"
+                        android:paddingVertical="6dp">
 
                         <ImageView
-                            android:layout_width="30dp"
-                            android:layout_height="30dp"
-                            android:background="@drawable/bg_badge_emerald"
+                            android:layout_width="38dp"
+                            android:layout_height="38dp"
+                            android:background="@drawable/bg_settings_icon_tile_emerald"
                             android:importantForAccessibility="no"
-                            android:padding="7dp"
+                            android:padding="9dp"
                             android:src="@drawable/ic_route"
                             app:tint="@color/uber_green" />
 
@@ -509,10 +788,11 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="12dp"
+                            android:layout_marginEnd="8dp"
                             android:layout_weight="1"
                             android:text="@string/settings_smart_polling_title"
                             android:textColor="@color/text_primary"
-                            android:textSize="14sp"
+                            android:textSize="14.5sp"
                             android:textStyle="bold" />
 
                         <com.google.android.material.materialswitch.MaterialSwitch
@@ -526,26 +806,45 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:background="@drawable/bg_liquid_glass_card"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/bg_settings_luxury_card"
+                    android:elevation="1dp"
                     android:orientation="vertical"
-                    android:padding="14dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="10dp"
-                        android:text="@string/settings_section_pre_alert"
-                        android:textColor="@color/text_primary"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
+                    android:padding="16dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:background="@drawable/bg_settings_segmented_track"
+                        android:layout_marginBottom="14dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:layout_width="36dp"
+                            android:layout_height="36dp"
+                            android:background="@drawable/bg_settings_icon_tile_blue"
+                            android:importantForAccessibility="no"
+                            android:padding="8dp"
+                            android:src="@drawable/ic_pre_alert"
+                            app:tint="@color/uber_blue" />
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_weight="1"
+                            android:text="@string/settings_section_pre_alert"
+                            android:textColor="@color/text_primary"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_settings_segmented_track_lux"
                         android:orientation="horizontal"
-                        android:padding="3dp">
+                        android:padding="4dp">
 
                         <TextView
                             android:id="@+id/optPreAlertOff"
@@ -608,28 +907,58 @@
                 android:orientation="vertical"
                 android:visibility="gone">
 
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_marginTop="4dp"
+                    android:layout_marginBottom="8dp"
+                    android:letterSpacing="0.08"
+                    android:text="@string/settings_group_interface"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/bg_liquid_glass_card"
+                    android:background="@drawable/bg_settings_luxury_card"
+                    android:elevation="1dp"
                     android:orientation="vertical"
-                    android:padding="14dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginBottom="8dp"
-                        android:text="@string/settings_section_language"
-                        android:textColor="@color/text_primary"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
+                    android:padding="16dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:background="@drawable/bg_settings_segmented_track"
+                        android:layout_marginBottom="10dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:background="@drawable/bg_settings_icon_tile_neutral"
+                            android:importantForAccessibility="no"
+                            android:padding="7dp"
+                            android:src="@drawable/ic_language"
+                            app:tint="@color/text_primary" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="10dp"
+                            android:text="@string/settings_section_language"
+                            android:textColor="@color/text_primary"
+                            android:textSize="14.5sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_settings_segmented_track_lux"
                         android:orientation="horizontal"
-                        android:padding="3dp">
+                        android:padding="4dp">
 
                         <TextView
                             android:id="@+id/optLangEnglish"
@@ -656,22 +985,27 @@
                             android:textStyle="bold" />
                     </LinearLayout>
 
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginVertical="16dp"
+                        android:background="@color/settings_divider" />
+
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp"
-                        android:layout_marginBottom="8dp"
+                        android:layout_marginBottom="10dp"
                         android:text="@string/settings_section_theme"
                         android:textColor="@color/text_primary"
-                        android:textSize="14sp"
+                        android:textSize="14.5sp"
                         android:textStyle="bold" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:background="@drawable/bg_settings_segmented_track"
+                        android:background="@drawable/bg_settings_segmented_track_lux"
                         android:orientation="horizontal"
-                        android:padding="3dp">
+                        android:padding="4dp">
 
                         <TextView
                             android:id="@+id/optThemeDark"
@@ -710,22 +1044,44 @@
                             android:textStyle="bold" />
                     </LinearLayout>
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp"
-                        android:layout_marginBottom="8dp"
-                        android:text="@string/settings_section_map"
-                        android:textColor="@color/text_primary"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginVertical="16dp"
+                        android:background="@color/settings_divider" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:background="@drawable/bg_settings_segmented_track"
+                        android:layout_marginBottom="10dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:background="@drawable/bg_settings_icon_tile_blue"
+                            android:importantForAccessibility="no"
+                            android:padding="7dp"
+                            android:src="@drawable/ic_layers"
+                            app:tint="@color/uber_blue" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="10dp"
+                            android:text="@string/settings_section_map"
+                            android:textColor="@color/text_primary"
+                            android:textSize="14.5sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_settings_segmented_track_lux"
                         android:orientation="horizontal"
-                        android:padding="3dp">
+                        android:padding="4dp">
 
                         <TextView
                             android:id="@+id/optSettingsMapDark"
@@ -752,15 +1108,21 @@
                             android:textStyle="bold" />
                     </LinearLayout>
 
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginTop="14dp"
+                        android:background="@color/settings_divider" />
+
                     <LinearLayout
                         android:id="@+id/rowSettings3dBuildings"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
+                        android:layout_marginTop="4dp"
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center_vertical"
-                        android:minHeight="48dp"
+                        android:minHeight="52dp"
                         android:orientation="horizontal">
 
                         <TextView
@@ -769,7 +1131,7 @@
                             android:layout_weight="1"
                             android:text="@string/map_3d_buildings"
                             android:textColor="@color/text_primary"
-                            android:textSize="14sp"
+                            android:textSize="14.5sp"
                             android:textStyle="bold" />
 
                         <com.google.android.material.materialswitch.MaterialSwitch
@@ -780,50 +1142,70 @@
                     </LinearLayout>
                 </LinearLayout>
 
-                <!-- Visual Effects / LiquidGlass -->
+                <!-- LiquidGlass Studio Card -->
                 <LinearLayout
                     android:id="@+id/cardSettingsLiquidGlass"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:background="@drawable/bg_liquid_glass_card"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/bg_settings_luxury_card"
+                    android:elevation="1dp"
                     android:orientation="vertical"
                     android:paddingHorizontal="16dp"
-                    android:paddingVertical="10dp">
+                    android:paddingVertical="14dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:paddingVertical="4dp">
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
 
-                        <TextView
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:text="@string/settings_section_liquid_glass"
-                            android:textColor="@color/text_primary"
-                            android:textSize="14sp"
-                            android:textStyle="bold" />
+                        <ImageView
+                            android:layout_width="36dp"
+                            android:layout_height="36dp"
+                            android:background="@drawable/bg_settings_icon_tile_blue"
+                            android:importantForAccessibility="no"
+                            android:padding="8dp"
+                            android:src="@drawable/ic_compass"
+                            app:tint="@color/uber_blue" />
 
-                        <TextView
-                            android:id="@+id/tvLiquidGlassCapability"
-                            android:layout_width="match_parent"
+                        <LinearLayout
+                            android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:ellipsize="end"
-                            android:maxLines="2"
-                            android:textColor="@color/text_secondary"
-                            android:textSize="11sp"
-                            tools:text="API 35" />
+                            android:layout_marginStart="12dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="@string/settings_section_liquid_glass"
+                                android:textColor="@color/text_primary"
+                                android:textSize="15sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvLiquidGlassCapability"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:ellipsize="end"
+                                android:maxLines="2"
+                                android:textColor="@color/text_secondary"
+                                android:textSize="11sp"
+                                tools:text="Android 13+: Full AGSL lens refraction" />
+                        </LinearLayout>
                     </LinearLayout>
 
-                    <!-- Live Interactive LiquidGlass Lab Preview -->
+                    <!-- Framed Live Interactive LiquidGlass Lab Preview -->
                     <FrameLayout
                         android:id="@+id/cardLiquidGlassPreviewContainer"
                         android:layout_width="match_parent"
-                        android:layout_height="136dp"
-                        android:layout_marginTop="8dp"
-                        android:layout_marginBottom="6dp">
+                        android:layout_height="148dp"
+                        android:layout_marginTop="12dp"
+                        android:layout_marginBottom="10dp"
+                        android:background="@drawable/bg_settings_nested_box"
+                        android:padding="2dp">
 
                         <com.example.util.liquidglass.LiquidGlassLabPreviewView
                             android:id="@+id/liquidGlassPreviewView"
@@ -840,7 +1222,7 @@
                             android:background="@drawable/bg_luxury_glass_pill"
                             android:elevation="8dp"
                             android:paddingHorizontal="10dp"
-                            android:paddingVertical="3dp"
+                            android:paddingVertical="4dp"
                             android:textAppearance="@style/TextAppearance.PinWake.Mono"
                             android:textColor="@color/text_primary"
                             android:textSize="10.5sp"
@@ -855,8 +1237,8 @@
                             android:layout_marginBottom="8dp"
                             android:background="@drawable/bg_luxury_glass_pill"
                             android:elevation="8dp"
-                            android:paddingHorizontal="10dp"
-                            android:paddingVertical="2dp"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="3dp"
                             android:text="@string/liquid_glass_preview_hint"
                             android:textColor="@color/text_secondary"
                             android:textSize="10sp" />
@@ -869,7 +1251,7 @@
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center_vertical"
-                        android:minHeight="48dp"
+                        android:minHeight="52dp"
                         android:orientation="horizontal">
 
                         <TextView
@@ -878,7 +1260,8 @@
                             android:layout_weight="1"
                             android:text="@string/settings_liquid_glass_enable_title"
                             android:textColor="@color/text_primary"
-                            android:textSize="14sp" />
+                            android:textSize="14.5sp"
+                            android:textStyle="bold" />
 
                         <com.google.android.material.materialswitch.MaterialSwitch
                             android:id="@+id/switchLiquidGlass"
@@ -890,7 +1273,7 @@
                     <View
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
-                        android:background="@color/uber_divider" />
+                        android:background="@color/settings_divider" />
 
                     <LinearLayout
                         android:id="@+id/rowGlassPerformance"
@@ -899,7 +1282,7 @@
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center_vertical"
-                        android:minHeight="48dp"
+                        android:minHeight="50dp"
                         android:orientation="horizontal">
 
                         <TextView
@@ -920,7 +1303,7 @@
                     <View
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
-                        android:background="@color/uber_divider" />
+                        android:background="@color/settings_divider" />
 
                     <LinearLayout
                         android:id="@+id/rowProgressiveBlur"
@@ -929,7 +1312,7 @@
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center_vertical"
-                        android:minHeight="48dp"
+                        android:minHeight="50dp"
                         android:orientation="horizontal">
 
                         <TextView
@@ -950,7 +1333,7 @@
                     <View
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
-                        android:background="@color/uber_divider" />
+                        android:background="@color/settings_divider" />
 
                     <LinearLayout
                         android:id="@+id/rowReduceDynamicBlur"
@@ -959,7 +1342,7 @@
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center_vertical"
-                        android:minHeight="48dp"
+                        android:minHeight="50dp"
                         android:orientation="horizontal">
 
                         <TextView
@@ -980,7 +1363,7 @@
                     <View
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
-                        android:background="@color/uber_divider" />
+                        android:background="@color/settings_divider" />
 
                     <LinearLayout
                         android:id="@+id/rowReduceAnimation"
@@ -989,7 +1372,7 @@
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center_vertical"
-                        android:minHeight="48dp"
+                        android:minHeight="50dp"
                         android:orientation="horizontal">
 
                         <TextView
@@ -1023,9 +1406,10 @@
                     android:id="@+id/cardSettingsPermissions"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/bg_liquid_glass_card"
+                    android:background="@drawable/bg_settings_luxury_card"
+                    android:elevation="1dp"
                     android:orientation="vertical"
-                    android:padding="14dp">
+                    android:padding="16dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -1033,13 +1417,25 @@
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
 
+                        <ImageView
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:background="@drawable/bg_settings_icon_tile_emerald"
+                            android:importantForAccessibility="no"
+                            android:padding="10dp"
+                            android:src="@drawable/ic_shield_check"
+                            app:tint="@color/uber_green" />
+
                         <TextView
                             android:id="@+id/tvPermHealthScore"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_marginEnd="8dp"
                             android:layout_weight="1"
+                            android:textAppearance="@style/TextAppearance.PinWake.Title"
                             android:textColor="@color/text_primary"
-                            android:textSize="15sp"
+                            android:textSize="17sp"
                             android:textStyle="bold"
                             tools:text="6 / 6 Ready" />
 
@@ -1048,8 +1444,8 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:background="@drawable/bg_badge_emerald"
-                            android:paddingHorizontal="10dp"
-                            android:paddingVertical="4dp"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="5dp"
                             android:textColor="@color/uber_green"
                             android:textSize="11sp"
                             android:textStyle="bold"
@@ -1060,45 +1456,64 @@
                         android:id="@+id/progressPermHealth"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
+                        android:layout_marginTop="14dp"
                         android:max="6"
                         android:progress="6"
                         app:indicatorColor="@color/uber_green"
-                        app:trackColor="@color/uber_divider"
-                        app:trackCornerRadius="4dp"
-                        app:trackThickness="6dp" />
+                        app:trackColor="@color/settings_track_bg"
+                        app:trackCornerRadius="6dp"
+                        app:trackThickness="8dp" />
 
                     <TextView
                         android:id="@+id/btnToggleGrantedPerms"
                         android:layout_width="wrap_content"
                         android:layout_height="48dp"
-                        android:layout_marginTop="4dp"
+                        android:layout_marginTop="6dp"
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center_vertical"
                         android:textColor="@color/uber_blue"
-                        android:textSize="12sp"
+                        android:textSize="12.5sp"
                         android:textStyle="bold"
                         android:visibility="gone"
                         tools:text="Show Ready (4)"
                         tools:visibility="visible" />
 
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginTop="6dp"
+                        android:layout_marginBottom="4dp"
+                        android:background="@color/settings_divider" />
+
                     <LinearLayout
                         android:id="@+id/rowPermFineLocation"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
                         android:gravity="center_vertical"
-                        android:minHeight="48dp"
-                        android:orientation="horizontal">
+                        android:minHeight="58dp"
+                        android:orientation="horizontal"
+                        android:paddingVertical="5dp">
+
+                        <ImageView
+                            android:layout_width="34dp"
+                            android:layout_height="34dp"
+                            android:background="@drawable/bg_settings_icon_tile_blue"
+                            android:importantForAccessibility="no"
+                            android:padding="8dp"
+                            android:src="@drawable/ic_my_location"
+                            app:tint="@color/uber_blue" />
 
                         <TextView
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_marginEnd="8dp"
                             android:layout_weight="1"
                             android:text="@string/perm_fine_location"
                             android:textColor="@color/text_primary"
-                            android:textSize="14sp" />
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
 
                         <TextView
                             android:id="@+id/btnPermFineLocation"
@@ -1108,11 +1523,11 @@
                             android:clickable="true"
                             android:focusable="true"
                             android:gravity="center"
-                            android:minWidth="74dp"
-                            android:paddingHorizontal="12dp"
+                            android:minWidth="78dp"
+                            android:paddingHorizontal="14dp"
                             android:text="@string/perm_status_grant"
                             android:textColor="@color/uber_amber_ink"
-                            android:textSize="11sp"
+                            android:textSize="11.5sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 
@@ -1120,18 +1535,30 @@
                         android:id="@+id/rowPermBackgroundLocation"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
                         android:gravity="center_vertical"
-                        android:minHeight="48dp"
-                        android:orientation="horizontal">
+                        android:minHeight="58dp"
+                        android:orientation="horizontal"
+                        android:paddingVertical="5dp">
+
+                        <ImageView
+                            android:layout_width="34dp"
+                            android:layout_height="34dp"
+                            android:background="@drawable/bg_settings_icon_tile_blue"
+                            android:importantForAccessibility="no"
+                            android:padding="8dp"
+                            android:src="@drawable/ic_compass"
+                            app:tint="@color/uber_blue" />
 
                         <TextView
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_marginEnd="8dp"
                             android:layout_weight="1"
                             android:text="@string/perm_background_location"
                             android:textColor="@color/text_primary"
-                            android:textSize="14sp" />
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
 
                         <TextView
                             android:id="@+id/btnPermBackgroundLocation"
@@ -1141,11 +1568,11 @@
                             android:clickable="true"
                             android:focusable="true"
                             android:gravity="center"
-                            android:minWidth="74dp"
-                            android:paddingHorizontal="12dp"
+                            android:minWidth="78dp"
+                            android:paddingHorizontal="14dp"
                             android:text="@string/perm_status_grant"
                             android:textColor="@color/uber_amber_ink"
-                            android:textSize="11sp"
+                            android:textSize="11.5sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 
@@ -1153,18 +1580,30 @@
                         android:id="@+id/rowPermNotifications"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
                         android:gravity="center_vertical"
-                        android:minHeight="48dp"
-                        android:orientation="horizontal">
+                        android:minHeight="58dp"
+                        android:orientation="horizontal"
+                        android:paddingVertical="5dp">
+
+                        <ImageView
+                            android:layout_width="34dp"
+                            android:layout_height="34dp"
+                            android:background="@drawable/bg_settings_icon_tile_neutral"
+                            android:importantForAccessibility="no"
+                            android:padding="8dp"
+                            android:src="@drawable/ic_alarm_bell"
+                            app:tint="@color/text_primary" />
 
                         <TextView
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_marginEnd="8dp"
                             android:layout_weight="1"
                             android:text="@string/perm_notifications"
                             android:textColor="@color/text_primary"
-                            android:textSize="14sp" />
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
 
                         <TextView
                             android:id="@+id/btnPermNotifications"
@@ -1174,11 +1613,11 @@
                             android:clickable="true"
                             android:focusable="true"
                             android:gravity="center"
-                            android:minWidth="74dp"
-                            android:paddingHorizontal="12dp"
+                            android:minWidth="78dp"
+                            android:paddingHorizontal="14dp"
                             android:text="@string/perm_status_grant"
                             android:textColor="@color/uber_amber_ink"
-                            android:textSize="11sp"
+                            android:textSize="11.5sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 
@@ -1186,18 +1625,30 @@
                         android:id="@+id/rowPermFullScreen"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
                         android:gravity="center_vertical"
-                        android:minHeight="48dp"
-                        android:orientation="horizontal">
+                        android:minHeight="58dp"
+                        android:orientation="horizontal"
+                        android:paddingVertical="5dp">
+
+                        <ImageView
+                            android:layout_width="34dp"
+                            android:layout_height="34dp"
+                            android:background="@drawable/bg_settings_icon_tile_amber"
+                            android:importantForAccessibility="no"
+                            android:padding="8dp"
+                            android:src="@drawable/ic_warning_amber"
+                            app:tint="@color/uber_amber_ink" />
 
                         <TextView
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_marginEnd="8dp"
                             android:layout_weight="1"
                             android:text="@string/perm_full_screen"
                             android:textColor="@color/text_primary"
-                            android:textSize="14sp" />
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
 
                         <TextView
                             android:id="@+id/btnPermFullScreen"
@@ -1207,11 +1658,11 @@
                             android:clickable="true"
                             android:focusable="true"
                             android:gravity="center"
-                            android:minWidth="74dp"
-                            android:paddingHorizontal="12dp"
+                            android:minWidth="78dp"
+                            android:paddingHorizontal="14dp"
                             android:text="@string/perm_status_grant"
                             android:textColor="@color/uber_amber_ink"
-                            android:textSize="11sp"
+                            android:textSize="11.5sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 
@@ -1219,18 +1670,30 @@
                         android:id="@+id/rowPermBattery"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
                         android:gravity="center_vertical"
-                        android:minHeight="48dp"
-                        android:orientation="horizontal">
+                        android:minHeight="58dp"
+                        android:orientation="horizontal"
+                        android:paddingVertical="5dp">
+
+                        <ImageView
+                            android:layout_width="34dp"
+                            android:layout_height="34dp"
+                            android:background="@drawable/bg_settings_icon_tile_emerald"
+                            android:importantForAccessibility="no"
+                            android:padding="8dp"
+                            android:src="@drawable/ic_shield_check"
+                            app:tint="@color/uber_green" />
 
                         <TextView
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_marginEnd="8dp"
                             android:layout_weight="1"
                             android:text="@string/perm_battery"
                             android:textColor="@color/text_primary"
-                            android:textSize="14sp" />
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
 
                         <TextView
                             android:id="@+id/btnPermBattery"
@@ -1240,11 +1703,11 @@
                             android:clickable="true"
                             android:focusable="true"
                             android:gravity="center"
-                            android:minWidth="74dp"
-                            android:paddingHorizontal="12dp"
+                            android:minWidth="78dp"
+                            android:paddingHorizontal="14dp"
                             android:text="@string/perm_status_grant"
                             android:textColor="@color/uber_amber_ink"
-                            android:textSize="11sp"
+                            android:textSize="11.5sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 
@@ -1252,18 +1715,30 @@
                         android:id="@+id/rowPermDndAccess"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
                         android:gravity="center_vertical"
-                        android:minHeight="48dp"
-                        android:orientation="horizontal">
+                        android:minHeight="58dp"
+                        android:orientation="horizontal"
+                        android:paddingVertical="5dp">
+
+                        <ImageView
+                            android:layout_width="34dp"
+                            android:layout_height="34dp"
+                            android:background="@drawable/bg_settings_icon_tile_rose"
+                            android:importantForAccessibility="no"
+                            android:padding="8dp"
+                            android:src="@drawable/ic_volume_force"
+                            app:tint="@color/uber_red" />
 
                         <TextView
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_marginEnd="8dp"
                             android:layout_weight="1"
                             android:text="@string/perm_dnd_access"
                             android:textColor="@color/text_primary"
-                            android:textSize="14sp" />
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
 
                         <TextView
                             android:id="@+id/btnPermDndAccess"
@@ -1273,11 +1748,11 @@
                             android:clickable="true"
                             android:focusable="true"
                             android:gravity="center"
-                            android:minWidth="74dp"
-                            android:paddingHorizontal="12dp"
+                            android:minWidth="78dp"
+                            android:paddingHorizontal="14dp"
                             android:text="@string/perm_status_grant"
                             android:textColor="@color/uber_amber_ink"
-                            android:textSize="11sp"
+                            android:textSize="11.5sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 
@@ -1285,14 +1760,14 @@
                         android:id="@+id/btnOpenAndroidAppSettings"
                         android:layout_width="match_parent"
                         android:layout_height="48dp"
-                        android:layout_marginTop="12dp"
-                        android:background="@drawable/bg_luxury_glass_pill"
+                        android:layout_marginTop="14dp"
+                        android:background="@drawable/bg_luxury_cta_pill"
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center"
                         android:text="@string/settings_open_android_settings"
-                        android:textColor="@color/text_primary"
-                        android:textSize="13sp"
+                        android:textColor="@color/uber_cta_ink"
+                        android:textSize="13.5sp"
                         android:textStyle="bold" />
                 </LinearLayout>
             </LinearLayout>
@@ -1307,13 +1782,26 @@
                 android:orientation="vertical"
                 android:visibility="gone">
 
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:layout_marginTop="4dp"
+                    android:layout_marginBottom="8dp"
+                    android:letterSpacing="0.08"
+                    android:text="@string/settings_group_storage"
+                    android:textColor="@color/text_secondary"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
                 <LinearLayout
                     android:id="@+id/cardSettingsUpdates"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/bg_liquid_glass_card"
+                    android:background="@drawable/bg_settings_luxury_card"
+                    android:elevation="1dp"
                     android:orientation="vertical"
-                    android:padding="14dp">
+                    android:padding="16dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -1321,9 +1809,20 @@
                         android:gravity="center_vertical"
                         android:orientation="horizontal">
 
+                        <ImageView
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:background="@drawable/bg_settings_icon_tile_blue"
+                            android:importantForAccessibility="no"
+                            android:padding="10dp"
+                            android:src="@drawable/ic_update"
+                            app:tint="@color/uber_blue" />
+
                         <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_marginEnd="8dp"
                             android:layout_weight="1"
                             android:orientation="vertical">
 
@@ -1332,17 +1831,18 @@
                                 android:layout_height="wrap_content"
                                 android:text="@string/settings_section_updates"
                                 android:textColor="@color/text_primary"
-                                android:textSize="14sp"
+                                android:textSize="15sp"
                                 android:textStyle="bold" />
 
                             <TextView
                                 android:id="@+id/tvSettingsCurrentVersion"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
+                                android:layout_marginTop="1dp"
                                 android:textAppearance="@style/TextAppearance.PinWake.Mono"
                                 android:textColor="@color/text_secondary"
                                 android:textDirection="ltr"
-                                android:textSize="11sp"
+                                android:textSize="11.5sp"
                                 tools:text="v1.0.51" />
                         </LinearLayout>
 
@@ -1354,10 +1854,10 @@
                             android:clickable="true"
                             android:focusable="true"
                             android:gravity="center"
-                            android:paddingHorizontal="16dp"
+                            android:paddingHorizontal="18dp"
                             android:text="@string/settings_btn_check_updates"
                             android:textColor="@color/uber_cta_ink"
-                            android:textSize="12sp"
+                            android:textSize="12.5sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 
@@ -1365,10 +1865,10 @@
                         android:id="@+id/cardSettingsUpdateAvailable"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:background="@drawable/bg_uber_route_box"
+                        android:layout_marginTop="14dp"
+                        android:background="@drawable/bg_settings_nested_box"
                         android:orientation="vertical"
-                        android:padding="12dp"
+                        android:padding="14dp"
                         android:visibility="gone"
                         tools:visibility="visible">
 
@@ -1383,7 +1883,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:background="@drawable/bg_badge_cyan"
-                                android:paddingHorizontal="8dp"
+                                android:paddingHorizontal="9dp"
                                 android:paddingVertical="3dp"
                                 android:textAppearance="@style/TextAppearance.PinWake.Mono"
                                 android:textColor="@color/uber_blue"
@@ -1395,10 +1895,10 @@
                                 android:id="@+id/tvUpdateTitle"
                                 android:layout_width="0dp"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="8dp"
+                                android:layout_marginStart="10dp"
                                 android:layout_weight="1"
                                 android:textColor="@color/text_primary"
-                                android:textSize="13sp"
+                                android:textSize="13.5sp"
                                 android:textStyle="bold"
                                 tools:text="Update v1.0.52" />
                         </LinearLayout>
@@ -1407,7 +1907,8 @@
                             android:id="@+id/tvUpdateSubtitle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
+                            android:layout_marginTop="6dp"
+                            android:textAppearance="@style/TextAppearance.PinWake.Mono"
                             android:textColor="@color/text_secondary"
                             android:textSize="11sp"
                             tools:text="24.5 MB" />
@@ -1425,7 +1926,11 @@
                             android:id="@+id/progressUpdateDownload"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
+                            android:layout_marginTop="10dp"
+                            app:indicatorColor="@color/uber_blue"
+                            app:trackColor="@color/settings_card_stroke"
+                            app:trackCornerRadius="4dp"
+                            app:trackThickness="6dp"
                             android:visibility="gone" />
 
                         <TextView
@@ -1433,6 +1938,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
+                            android:textAppearance="@style/TextAppearance.PinWake.Mono"
                             android:textColor="@color/text_secondary"
                             android:textSize="11sp"
                             android:visibility="gone" />
@@ -1440,7 +1946,7 @@
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp"
+                            android:layout_marginTop="12dp"
                             android:orientation="horizontal">
 
                             <TextView
@@ -1455,7 +1961,7 @@
                                 android:gravity="center"
                                 android:text="@string/update_btn_download"
                                 android:textColor="@color/uber_cta_ink"
-                                android:textSize="12sp"
+                                android:textSize="12.5sp"
                                 android:textStyle="bold" />
 
                             <TextView
@@ -1470,7 +1976,7 @@
                                 android:gravity="center"
                                 android:text="@string/update_btn_github"
                                 android:textColor="@color/text_primary"
-                                android:textSize="12sp"
+                                android:textSize="12.5sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
                     </LinearLayout>
@@ -1479,19 +1985,38 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:background="@drawable/bg_liquid_glass_card"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_settings_luxury_card"
+                    android:elevation="1dp"
                     android:orientation="vertical"
-                    android:padding="14dp">
+                    android:padding="16dp">
 
-                    <TextView
-                        android:layout_width="wrap_content"
+                    <LinearLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginBottom="10dp"
-                        android:text="@string/settings_section_backup"
-                        android:textColor="@color/text_primary"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
+                        android:layout_marginBottom="14dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:background="@drawable/bg_settings_icon_tile_amber"
+                            android:importantForAccessibility="no"
+                            android:padding="10dp"
+                            android:src="@drawable/ic_backup"
+                            app:tint="@color/uber_amber_ink" />
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_weight="1"
+                            android:text="@string/settings_section_backup"
+                            android:textColor="@color/text_primary"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -1534,15 +2059,27 @@
                     android:id="@+id/rowSettingsHistory"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:background="@drawable/bg_liquid_glass_card"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_settings_luxury_card"
+                    android:elevation="1dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:padding="14dp">
+                    android:padding="16dp">
+
+                    <ImageView
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:background="@drawable/bg_settings_icon_tile_rose"
+                        android:importantForAccessibility="no"
+                        android:padding="10dp"
+                        android:src="@drawable/ic_delete"
+                        app:tint="@color/uber_red" />
 
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_marginEnd="8dp"
                         android:layout_weight="1"
                         android:orientation="vertical">
 
@@ -1551,15 +2088,16 @@
                             android:layout_height="wrap_content"
                             android:text="@string/settings_section_data"
                             android:textColor="@color/text_primary"
-                            android:textSize="14sp"
+                            android:textSize="15sp"
                             android:textStyle="bold" />
 
                         <TextView
                             android:id="@+id/tvSettingsHistoryCount"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:layout_marginTop="1dp"
                             android:textColor="@color/text_secondary"
-                            android:textSize="11sp"
+                            android:textSize="11.5sp"
                             tools:text="12 trips" />
                     </LinearLayout>
 
@@ -1571,24 +2109,24 @@
                         android:clickable="true"
                         android:focusable="true"
                         android:gravity="center"
-                        android:minWidth="72dp"
-                        android:paddingHorizontal="14dp"
+                        android:minWidth="76dp"
+                        android:paddingHorizontal="16dp"
                         android:text="@string/settings_clear_history"
                         android:textColor="@color/uber_red"
-                        android:textSize="12sp"
+                        android:textSize="12.5sp"
                         android:textStyle="bold" />
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
-    <!-- Minimal Single-Row Sticky Header -->
+    <!-- Frosted Architectural Sticky Header -->
     <LinearLayout
         android:id="@+id/settingsTopBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="top"
-        android:background="@drawable/bg_uber_header_bar"
+        android:background="@drawable/bg_settings_header_glass"
         android:elevation="8dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
@@ -1600,25 +2138,45 @@
             android:id="@+id/btnSettingsBack"
             android:layout_width="48dp"
             android:layout_height="48dp"
-            android:background="@drawable/bg_icon_circle_dark"
+            android:background="@drawable/bg_settings_back_btn"
             android:contentDescription="@string/map_back_cd"
             android:padding="12dp"
             android:scaleType="centerInside"
             android:src="@drawable/ic_back_arrow"
             app:tint="@color/text_primary" />
 
-        <TextView
-            android:id="@+id/tvSettingsTitle"
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
+            android:layout_marginStart="14dp"
             android:layout_weight="1"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:text="@string/settings_title"
-            android:textColor="@color/text_primary"
-            android:textSize="22sp"
-            android:textStyle="bold" />
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvSettingsTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/settings_title"
+                android:textAppearance="@style/TextAppearance.PinWake.Title"
+                android:textColor="@color/text_primary"
+                android:textSize="22sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvSettingsHeaderSubtitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="@string/settings_hero_tagline"
+                android:textColor="@color/text_secondary"
+                android:textSize="11.5sp"
+                android:visibility="gone"
+                tools:text="GPS · Sound · Timing"
+                tools:visibility="visible" />
+        </LinearLayout>
     </LinearLayout>
 
     <include layout="@layout/view_bottom_nav_dock" />

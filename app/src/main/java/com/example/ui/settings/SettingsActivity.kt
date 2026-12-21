@@ -162,6 +162,8 @@ class SettingsActivity : AppCompatActivity() {
             getString(R.string.settings_current_version, BuildConfig.VERSION_NAME)
         binding.tvCatDataValue.text =
             getString(R.string.settings_current_version, BuildConfig.VERSION_NAME)
+        binding.tvHeroVersionPill.text =
+            getString(R.string.settings_hero_version_pill, BuildConfig.VERSION_NAME)
         binding.tvSettingsFooterVersion.text =
             getString(R.string.settings_footer_version, BuildConfig.VERSION_NAME)
         observeViewModel()
@@ -254,6 +256,8 @@ class SettingsActivity : AppCompatActivity() {
 
         listOf(
             binding.btnSettingsBack,
+            binding.chipHeroPermStatus,
+            binding.chipHeroDiagStatus,
             binding.rowCategoryAlerts,
             binding.rowCategoryAppearance,
             binding.rowCategoryPermissions,
@@ -286,6 +290,10 @@ class SettingsActivity : AppCompatActivity() {
             binding.btnToggleGrantedPerms
         ).forEach { TransitionHelper.attachLuxuryPressFeedback(it) }
 
+        binding.chipHeroPermStatus.setOnClickListener { showPage(SettingsPage.PERMISSIONS) }
+        binding.chipHeroDiagStatus.setOnClickListener {
+            TransitionHelper.startActivitySmooth(this, Intent(this, ErrorDetectorActivity::class.java))
+        }
         binding.rowCategoryAlerts.setOnClickListener { showPage(SettingsPage.ALERTS) }
         binding.rowCategoryAppearance.setOnClickListener { showPage(SettingsPage.APPEARANCE) }
         binding.rowCategoryPermissions.setOnClickListener { showPage(SettingsPage.PERMISSIONS) }
@@ -514,7 +522,7 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun showPage(page: SettingsPage) {
         currentPage = page
-        TransitionHelper.animateLayoutChange(binding.settingsContentContainer, 180L)
+        TransitionHelper.animateLayoutChange(binding.settingsContentContainer, 210L)
         binding.layoutSettingsIndex.visibility = if (page == SettingsPage.INDEX) View.VISIBLE else View.GONE
         binding.sectionSettingsAlerts.visibility = if (page == SettingsPage.ALERTS) View.VISIBLE else View.GONE
         binding.sectionSettingsAppearance.visibility = if (page == SettingsPage.APPEARANCE) View.VISIBLE else View.GONE
@@ -529,6 +537,19 @@ class SettingsActivity : AppCompatActivity() {
                 SettingsPage.DATA -> R.string.settings_tab_data
             }
         )
+        val subRes = when (page) {
+            SettingsPage.INDEX -> null
+            SettingsPage.ALERTS -> R.string.settings_sub_alerts
+            SettingsPage.APPEARANCE -> R.string.settings_sub_appearance
+            SettingsPage.PERMISSIONS -> R.string.settings_sub_permissions
+            SettingsPage.DATA -> R.string.settings_sub_data
+        }
+        if (subRes != null) {
+            binding.tvSettingsHeaderSubtitle.setText(subRes)
+            binding.tvSettingsHeaderSubtitle.visibility = View.VISIBLE
+        } else {
+            binding.tvSettingsHeaderSubtitle.visibility = View.GONE
+        }
         binding.scrollSettings.scrollTo(0, 0)
     }
 
@@ -539,11 +560,16 @@ class SettingsActivity : AppCompatActivity() {
             }
             if (isDestroyed || isFinishing) return@launch
             if (count > 0) {
-                binding.tvCatDiagnosticsValue.text = getString(R.string.settings_summary_diagnostics_issues, count)
+                val label = getString(R.string.settings_summary_diagnostics_issues, count)
+                binding.tvCatDiagnosticsValue.text = label
                 binding.tvCatDiagnosticsValue.setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.uber_red))
+                binding.tvHeroDiagLabel.text = label
+                binding.ivHeroDiagDot.setBackgroundResource(R.drawable.bg_badge_rose)
             } else {
                 binding.tvCatDiagnosticsValue.setText(R.string.settings_summary_diagnostics_ok)
                 binding.tvCatDiagnosticsValue.setTextColor(ContextCompat.getColor(this@SettingsActivity, R.color.uber_green))
+                binding.tvHeroDiagLabel.setText(R.string.settings_summary_diagnostics_ok)
+                binding.ivHeroDiagDot.setBackgroundResource(R.drawable.bg_badge_emerald)
             }
         }
     }
@@ -701,10 +727,24 @@ class SettingsActivity : AppCompatActivity() {
         isSyncingLiquidGlassSwitches = false
 
         val subEnabled = snap.liquidGlass
-        binding.rowGlassPerformance.alpha = if (subEnabled) 1f else 0.55f
-        binding.rowProgressiveBlur.alpha = if (subEnabled) 1f else 0.55f
-        binding.rowReduceDynamicBlur.alpha = if (subEnabled) 1f else 0.55f
-        binding.rowReduceAnimation.alpha = if (subEnabled) 1f else 0.55f
+        listOf(
+            binding.rowGlassPerformance,
+            binding.rowProgressiveBlur,
+            binding.rowReduceDynamicBlur,
+            binding.rowReduceAnimation
+        ).forEach { row ->
+            row.isEnabled = subEnabled
+            row.isClickable = subEnabled
+            row.alpha = if (subEnabled) 1f else 0.55f
+        }
+        listOf(
+            binding.switchGlassPerformance,
+            binding.switchProgressiveBlur,
+            binding.switchReduceDynamicBlur,
+            binding.switchReduceAnimation
+        ).forEach { sw ->
+            sw.isEnabled = subEnabled
+        }
 
         val isDark = ThemeManager.isNightModeActive(this)
         binding.liquidGlassPreviewView.refresh(snap, isDark)
@@ -742,9 +782,10 @@ class SettingsActivity : AppCompatActivity() {
                 shadowSpec = LiquidGlassSpec.ShadowSpec.Default
             )
         } else {
-            binding.cardSettingsLiquidGlass.setBackgroundResource(R.drawable.bg_liquid_glass_card)
-            binding.cardSettingsLiquidGlass.elevation = 0f
-            LiquidGlassHelper.clearRenderEffect(binding.cardSettingsLiquidGlass)
+            LiquidGlassHelper.resetSurface(
+                view = binding.cardSettingsLiquidGlass,
+                fallbackBackgroundRes = R.drawable.bg_settings_luxury_card
+            )
         }
     }
 
@@ -879,6 +920,10 @@ class SettingsActivity : AppCompatActivity() {
                 this,
                 if (missingCount == 0) R.color.uber_green else R.color.uber_amber_ink
             )
+        )
+        binding.tvHeroPermLabel.text = "$grantedCount/$totalCount"
+        binding.ivHeroPermDot.setBackgroundResource(
+            if (missingCount == 0) R.drawable.bg_badge_emerald else R.drawable.bg_badge_amber
         )
         if (binding.progressPermHealth.max != totalCount) {
             binding.progressPermHealth.max = totalCount

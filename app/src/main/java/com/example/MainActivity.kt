@@ -698,8 +698,7 @@ class MainActivity : AppCompatActivity() {
             )
             BottomNavHelper.applyBottomInset(binding.root, sysBottomInset)
         } else {
-            binding.scrollDashboard.setBackgroundResource(R.drawable.bg_liquid_glass_sheet)
-            LiquidGlassHelper.clearRenderEffect(binding.scrollDashboard)
+            LiquidGlassHelper.resetSurface(binding.scrollDashboard, R.drawable.bg_liquid_glass_sheet)
             LiquidGlassHelper.attachOrUpdateTopFadeBlur(
                 container = binding.rootCoordinator,
                 topBarView = binding.topFloatingBar,
@@ -1908,12 +1907,12 @@ class MainActivity : AppCompatActivity() {
         if (isHeroRadarActive) {
             binding.viewHeroRadarDot.setBackgroundResource(R.drawable.bg_badge_emerald)
             startTelemetryDotPulse()
-            binding.tvHeroRadarText.text = if (shortSmartBadge != null) {
+            binding.tvHeroRadarText.text = if (shortSmartBadge != null && smartIntervalMs != null) {
                 getString(
                     R.string.hero_live_radar_smart,
                     com.example.util.SmartDistancePollingEngine.formatIntervalBadge(
                         this,
-                        smartIntervalMs!!,
+                        smartIntervalMs,
                         false
                     )
                 )
@@ -2349,10 +2348,10 @@ class MainActivity : AppCompatActivity() {
                     isLiveSpeed = telemetry.isEtaFromLiveSpeed
                 )
                 subtitleText = "${DistanceFormatter.formatCompactDistance(this, dist)} · $etaStr"
-            } else {
+            } else if (fromLat != null && fromLon != null) {
                 val computed = NavigationAssistCalculator.computeMetrics(
-                    currentLat = fromLat!!,
-                    currentLon = fromLon!!,
+                    currentLat = fromLat,
+                    currentLon = fromLon,
                     currentSpeedMps = telemetry.lastSpeedMetersPerSec,
                     targetLat = targetAlarm.latitude,
                     targetLon = targetAlarm.longitude
@@ -2363,6 +2362,8 @@ class MainActivity : AppCompatActivity() {
                     isLiveSpeed = computed.isLiveSpeedEta
                 )
                 subtitleText = "${DistanceFormatter.formatCompactDistance(this, computed.distanceMeters)} · $etaStr"
+            } else {
+                subtitleText = DistanceFormatter.formatCompactDistance(this, targetAlarm.radiusMeters.toFloat())
             }
         } else {
             val bestLoc = onDemandUserLocation

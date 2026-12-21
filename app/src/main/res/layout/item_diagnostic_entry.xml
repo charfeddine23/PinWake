@@ -5,12 +5,13 @@
     android:id="@+id/cardDiagnosticEntry"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="10dp"
-    android:background="@drawable/bg_alarm_card_luxury"
+    android:layout_marginBottom="12dp"
+    android:background="@drawable/bg_settings_luxury_card"
     android:clickable="true"
+    android:elevation="1dp"
     android:focusable="true"
     android:orientation="vertical"
-    android:padding="14dp">
+    android:padding="16dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -23,8 +24,8 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_badge_rose"
-            android:paddingHorizontal="9dp"
-            android:paddingVertical="3dp"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="4dp"
             android:textAppearance="@style/TextAppearance.PinWake.Mono"
             android:textColor="@color/uber_red"
             android:textSize="10sp"
@@ -35,7 +36,7 @@
             android:id="@+id/tvEntryTag"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
+            android:layout_marginStart="10dp"
             android:layout_marginEnd="6dp"
             android:layout_weight="1"
             android:ellipsize="end"
@@ -50,7 +51,7 @@
             android:id="@+id/btnEntryCopy"
             android:layout_width="48dp"
             android:layout_height="48dp"
-            android:background="@drawable/bg_circle_glass_outline"
+            android:background="@drawable/bg_settings_back_btn"
             android:contentDescription="@string/diag_cd_copy_entry"
             android:padding="13dp"
             android:scaleType="centerInside"
@@ -62,17 +63,17 @@
         android:id="@+id/tvEntryMessage"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
+        android:layout_marginTop="6dp"
         android:textColor="@color/text_primary"
         android:textDirection="ltr"
-        android:textSize="13sp"
+        android:textSize="13.5sp"
         android:textStyle="bold"
         tools:text="UI frozen for 3.6s on AlarmsActivity" />
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
+        android:layout_marginTop="8dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
@@ -91,9 +92,12 @@
             android:id="@+id/tvEntryExpandHint"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:background="@drawable/bg_settings_value_pill"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="3dp"
             android:text="@string/diag_tap_to_expand"
             android:textColor="@color/uber_blue"
-            android:textSize="11sp"
+            android:textSize="10.5sp"
             android:textStyle="bold" />
     </LinearLayout>
 
@@ -101,10 +105,10 @@
         android:id="@+id/scrollEntryDetails"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:background="@drawable/bg_uber_route_box"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_settings_nested_box"
         android:fillViewport="true"
-        android:padding="10dp"
+        android:padding="12dp"
         android:visibility="gone"
         tools:visibility="visible">
 

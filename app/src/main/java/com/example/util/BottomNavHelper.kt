@@ -41,6 +41,11 @@ object BottomNavHelper {
         val useGlass = glassSnap.liquidGlass
         val isDark = ThemeManager.isNightModeActive(activity)
 
+        val backdropParent = dock.parent as? android.view.ViewGroup
+        val backdropSource: View? = rootView.findViewById<View>(R.id.scrollSettings)
+            ?: rootView.findViewById<View>(R.id.rvAlarmsPage)
+            ?: rootView.findViewById<View>(R.id.rvTripsHistoryPage)
+
         if (useGlass) {
             LiquidGlassHelper.applySurface(
                 view = dock,
@@ -48,9 +53,16 @@ object BottomNavHelper {
                 cornerRadiusDp = 999f,
                 shadowSpec = LiquidGlassSpec.ShadowSpec.Default
             )
+            if (backdropParent != null && backdropSource != null) {
+                LiquidGlassHelper.attachOrUpdateLiveBackdrop(
+                    parent = backdropParent,
+                    overlayView = dock,
+                    sourceView = backdropSource,
+                    cornerRadiusDp = 999f
+                )
+            }
         } else {
-            dock.setBackgroundResource(R.drawable.bg_bottom_nav_dock)
-            LiquidGlassHelper.clearRenderEffect(dock)
+            LiquidGlassHelper.resetSurface(dock, R.drawable.bg_bottom_nav_dock)
         }
 
         val activeBg = R.drawable.bg_bottom_nav_active
@@ -140,8 +152,9 @@ object BottomNavHelper {
             isSelected: Boolean,
             isCenterAction: Boolean = false
         ) {
+            bg?.let { GlassSelectionPillAnimator.cancelAndReset(it) }
             if (isCenterAction) {
-                bg?.setBackgroundResource(R.drawable.bg_luxury_glass_pill_active)
+                bg?.let { LiquidGlassHelper.resetSurface(it, R.drawable.bg_luxury_glass_pill_active) }
                 icon?.let { ImageViewCompat.setImageTintList(it, ColorStateList.valueOf(centerActionIconColor)) }
                 label?.setTextColor(activeIconColor)
             } else if (isSelected) {
@@ -154,14 +167,15 @@ object BottomNavHelper {
                         isIndicatorPill = true
                     )
                 } else {
-                    bg?.setBackgroundResource(activeBg)
+                    bg?.let { LiquidGlassHelper.resetSurface(it, activeBg) }
                 }
                 icon?.let { ImageViewCompat.setImageTintList(it, ColorStateList.valueOf(activeIconColor)) }
                 label?.setTextColor(activeIconColor)
             } else {
-                bg?.background = null
-                bg?.elevation = 0f
-                bg?.let { LiquidGlassHelper.clearRenderEffect(it) }
+                bg?.let {
+                    it.background = null
+                    LiquidGlassHelper.resetSurface(it, null)
+                }
                 icon?.let { ImageViewCompat.setImageTintList(it, ColorStateList.valueOf(inactiveIconColor)) }
                 label?.setTextColor(inactiveIconColor)
             }
@@ -180,8 +194,8 @@ object BottomNavHelper {
         settingsTab?.let { TransitionHelper.attachLuxuryPressFeedback(it) }
 
         homeTab?.setOnClickListener {
-            if (useGlass && homeBg != null) GlassSelectionPillAnimator.pulseSelection(homeBg, isDark)
             if (activeTab == BottomNavTab.HOME) {
+                if (useGlass && homeBg != null) GlassSelectionPillAnimator.pulseSelection(homeBg, isDark)
                 onHomeReclicked?.invoke()
             } else {
                 val intent = Intent(activity, MainActivity::class.java).apply {
@@ -193,15 +207,15 @@ object BottomNavHelper {
         }
 
         alarmsTab?.setOnClickListener {
-            if (useGlass && alarmsBg != null) GlassSelectionPillAnimator.pulseSelection(alarmsBg, isDark)
-            if (activeTab != BottomNavTab.ALARMS) {
+            if (activeTab == BottomNavTab.ALARMS) {
+                if (useGlass && alarmsBg != null) GlassSelectionPillAnimator.pulseSelection(alarmsBg, isDark)
+            } else {
                 TransitionHelper.startActivitySmooth(activity, Intent(activity, AlarmsActivity::class.java))
                 if (activity !is MainActivity) activity.finish()
             }
         }
 
         pinTab?.setOnClickListener {
-            if (useGlass && pinBg != null) GlassSelectionPillAnimator.animatePillTransition(pinBg, isPressed = true)
             if (onPinNewClick != null) {
                 onPinNewClick.invoke()
             } else {
@@ -210,16 +224,18 @@ object BottomNavHelper {
         }
 
         historyTab?.setOnClickListener {
-            if (useGlass && historyBg != null) GlassSelectionPillAnimator.pulseSelection(historyBg, isDark)
-            if (activeTab != BottomNavTab.HISTORY) {
+            if (activeTab == BottomNavTab.HISTORY) {
+                if (useGlass && historyBg != null) GlassSelectionPillAnimator.pulseSelection(historyBg, isDark)
+            } else {
                 TransitionHelper.startActivitySmooth(activity, Intent(activity, TripsHistoryActivity::class.java))
                 if (activity !is MainActivity) activity.finish()
             }
         }
 
         settingsTab?.setOnClickListener {
-            if (useGlass && settingsBg != null) GlassSelectionPillAnimator.pulseSelection(settingsBg, isDark)
-            if (activeTab != BottomNavTab.SETTINGS) {
+            if (activeTab == BottomNavTab.SETTINGS) {
+                if (useGlass && settingsBg != null) GlassSelectionPillAnimator.pulseSelection(settingsBg, isDark)
+            } else {
                 TransitionHelper.startActivitySmooth(activity, Intent(activity, SettingsActivity::class.java))
                 if (activity !is MainActivity) activity.finish()
             }

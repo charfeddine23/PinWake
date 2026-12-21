@@ -9,8 +9,6 @@
     <string name="status_active_count">%1$d Active</string>
 
     <!-- Permission Onboarding Card -->
-    <string name="perm_card_title">Background Wake Readiness</string>
-    <string name="perm_card_subtitle">Grant these permissions so Pin Wake triggers reliably even when locked or in your pocket.</string>
     <string name="perm_fine_location">Precise GPS Location</string>
     <string name="perm_background_location">Always Allow Background GPS</string>
     <string name="perm_notifications">Alarm &amp; Status Notifications</string>
@@ -29,8 +27,6 @@
     <string name="fav_custom">Saved</string>
     <string name="fav_none">None</string>
     <string name="fav_tap_to_pin">Tap to pin</string>
-    <string name="fav_tap_to_arm">Tap to arm</string>
-    <string name="fav_armed">Armed</string>
 
     <!-- Alarms List -->
     <string name="section_gps_alarms">Pins</string>
@@ -49,9 +45,6 @@
     <!-- Trip History -->
     <string name="section_trip_history">Activity</string>
     <string name="action_clear_history">Clear</string>
-    <string name="action_rearm_trip">Re-arm</string>
-    <string name="cd_rearm_trip">Re-arm alarm for this trip</string>
-    <string name="trip_rearmed_toast">Re-armed wake alarm for %1$s</string>
     <string name="outcome_arrived">ARRIVED</string>
     <string name="outcome_snoozed">SNOOZED</string>
     <string name="outcome_cancelled">CANCELLED</string>
@@ -64,7 +57,6 @@
     <string name="map_radius_label">Geofence Radius</string>
     <string name="map_radius_value_m">%1$d m</string>
     <string name="map_radius_value_km">%1$.2f km</string>
-    <string name="map_save_activate">Activate Pin Alarm</string>
     <string name="map_update_alarm">Update Pin Alarm</string>
     <string name="map_current_location_cd">Center on current location</string>
     <string name="map_back_cd">Back to dashboard</string>
@@ -102,7 +94,6 @@
 
     <!-- In-App GitHub Update -->
     <string name="update_pill_version">v%1$s</string>
-    <string name="update_card_badge">UPDATE AVAILABLE</string>
     <string name="update_card_title">Pin Wake v%1$s Ready</string>
     <string name="update_card_subtitle_size">Size: %1$.1f MB · Direct in-place update</string>
     <string name="update_btn_download">Download &amp; Update</string>
@@ -121,8 +112,6 @@
     <string name="update_btn_install_now">Install</string>
 
     <!-- Google-Style Free Vector Map Layers (OpenFreeMap) -->
-    <string name="cd_map_layers">Map style and 3D layers</string>
-    <string name="map_layers_title">Map Appearance</string>
     <string name="map_style_dark">Uber Dark</string>
     <string name="map_style_light">Uber Light</string>
     <string name="map_3d_buildings">3D Buildings</string>
@@ -136,26 +125,19 @@
     <string name="alarm_card_armed">ARMED</string>
     <string name="alarm_category_default">Wake Pin</string>
     <string name="alarm_eyebrow_format">%1$s · %2$s</string>
-    <string name="cd_switch_alarm">Toggle GPS alarm for %1$s</string>
     <string name="cd_drag_sheet">Expand or collapse map view</string>
 
     <!-- 1-Second Map Hold Quick Assign Sheet -->
-    <string name="quick_assign_title">Assign Map Pin</string>
-    <string name="quick_assign_other">Other</string>
     <string name="quick_assign_name_hint">Destination Name (e.g. Home, Gym, Office)</string>
-    <string name="quick_assign_activate_alarm">Activate GPS arrival alarm now</string>
     <string name="quick_assign_save">Pin on Map</string>
-    <string name="quick_assign_saved_toast">Pinned %1$s on your map</string>
 
     <!-- Settings Screen -->
     <string name="settings_title">Settings</string>
     <string name="cd_settings">Open app settings</string>
     <string name="settings_section_language">Language</string>
-    <string name="settings_language_subtitle">Interface and map language</string>
     <string name="settings_lang_english">English</string>
     <string name="settings_lang_arabic">العربية</string>
     <string name="settings_section_map">Map</string>
-    <string name="settings_map_subtitle">Style and 3D buildings</string>
     <string name="settings_perm_all_ready">Ready</string>
     <string name="settings_perm_needed">%1$d Missing</string>
     <string name="settings_open_android_settings">System Settings</string>
@@ -170,7 +152,6 @@
 
     <!-- Early Arrival Warning (Pre-Alert) -->
     <string name="settings_section_pre_alert">Pre-Alert</string>
-    <string name="settings_pre_alert_subtitle">Early arrival notice</string>
     <string name="pre_alert_off">Off</string>
     <string name="pre_alert_300m">+300 m</string>
     <string name="pre_alert_500m">+500 m</string>
@@ -186,7 +167,6 @@
 
     <!-- Local JSON Backup & Restore -->
     <string name="settings_section_backup">Backup</string>
-    <string name="settings_backup_subtitle">Local JSON file</string>
     <string name="settings_btn_export_json">Export</string>
     <string name="settings_btn_import_json">Import</string>
     <string name="backup_export_success">Exported %1$d pins to JSON backup</string>
@@ -204,18 +184,14 @@
     <string name="ringtone_default_alarm">Default Alarm Tone</string>
     <string name="ringtone_badge_format">♪ %1$s</string>
     <string name="cd_pick_ringtone">Choose alarm ringtone</string>
-    <string name="map_vibrate_label">Vibrate with Ringtone</string>
     <string name="cd_toggle_vibrate">Toggle vibration with alarm ringtone</string>
     <string name="badge_vibrate_on">Vibrate</string>
 
     <!-- Mandatory GPS Keep-On & Prompts -->
-    <string name="gps_enable_dialog_title">GPS Is Turned Off</string>
     <string name="gps_enable_dialog_message">Pin Wake needs device GPS turned on to locate you and trigger arrival alarms accurately (works without internet).</string>
-    <string name="gps_mandatory_dialog_title">Mandatory GPS Protection</string>
     <string name="gps_mandatory_dialog_message">You have an active wake alarm. Keep GPS turned on so Pin Wake can wake you on arrival—even offline.</string>
     <string name="gps_turn_on_now">Turn On GPS</string>
     <string name="gps_disabled_banner_title">GPS Disabled — Wake Alarm Paused</string>
-    <string name="gps_disabled_banner_body">Tap to turn GPS back on immediately to keep monitoring.</string>
     <string name="notif_channel_gps_watchdog_name">Mandatory GPS Watchdog</string>
     <string name="notif_channel_gps_watchdog_desc">Urgent alert whenever GPS is turned off during an active arrival alarm.</string>
     <string name="notif_gps_disabled_title">GPS Turned Off!</string>
@@ -223,10 +199,7 @@
     <string name="notif_action_enable_gps">Enable GPS</string>
 
     <!-- Forced Mode & Silent/DND Override -->
-    <string name="settings_section_enforcement">Protection</string>
-    <string name="settings_enforcement_subtitle">GPS lock and DND override</string>
     <string name="settings_force_gps_title">GPS Keep-On</string>
-    <string name="settings_force_gps_subtitle">Auto-resume if stopped</string>
     <string name="settings_force_silent_title">DND Override</string>
     <string name="settings_force_silent_subtitle">Ring in silent mode</string>
     <string name="perm_dnd_access">DND Access</string>
@@ -315,7 +288,6 @@
 
     <!-- App Theme Settings -->
     <string name="settings_section_theme">App Theme</string>
-    <string name="settings_theme_subtitle">Switch between Uber Classic White (Day), Uber Obsidian (Night), or follow system</string>
     <string name="theme_dark">Night</string>
     <string name="theme_light">Day</string>
     <string name="theme_system">Auto</string>
@@ -357,7 +329,6 @@
     <!-- 2-Step Map Picker & Coordinate Copy/Paste -->
     <string name="map_confirm_location">Confirm Location</string>
     <string name="map_change_location">Change</string>
-    <string name="map_save_favorite_only">Save Only</string>
     <string name="coords_sheet_title">Pin Coordinates</string>
     <string name="coords_copy_action">Copy Coordinates</string>
     <string name="coords_paste_hint">Paste lat,lon or Google Maps / OSM link…</string>
@@ -376,7 +347,6 @@
 
     <!-- Alarms Filters, Overflow & Swipe Undo -->
     <string name="filter_all">All</string>
-    <string name="filter_armed">Armed</string>
     <string name="filter_favorites">Favorites</string>
     <string name="action_quick_edit">Edit</string>
     <string name="action_disable_alarm">Disable</string>
@@ -408,8 +378,6 @@
 
     <!-- Settings Readiness Score & Collapse -->
     <string name="settings_perm_score_format">%1$d / %2$d Ready</string>
-    <string name="settings_perm_score_subtitle_missing">Grant highlighted items for lock-screen &amp; offline wake reliability</string>
-    <string name="settings_perm_score_subtitle_ok">All critical background permissions are active</string>
     <string name="settings_perm_show_granted">Show %1$d ready items</string>
     <string name="settings_perm_hide_granted">Hide ready items</string>
 
@@ -420,17 +388,12 @@
 
     <!-- Dynamic Smart Cockpit (MainActivity) -->
     <string name="cd_hero_disarm">Disarm active alarms</string>
-    <string name="fav_quick_replay">Tap to re-arm</string>
 
     <!-- Compact Tiles -->
     <string name="carousel_cta_select">Select</string>
     <string name="carousel_cta_pin">Pin</string>
-    <string name="carousel_cta_arm">Arm</string>
-    <string name="carousel_cta_armed">Armed</string>
-    <string name="carousel_cta_rearm">Re-arm</string>
     <string name="carousel_card_all_sub">%1$d saved</string>
     <string name="nav_hud_via_format">via %1$s</string>
-    <string name="cta_start_navigation">Start Navigation</string>
     <string name="card_quick_new_sub">Quick Pin</string>
 
     <!-- Share Live ETA & Voice Search -->
@@ -460,7 +423,6 @@
     <string name="route_alt_label">Route %1$d · %2$s</string>
     <string name="map_pick_stop_title">Pick Stopover</string>
     <string name="map_confirm_stop">Use as Stop</string>
-    <string name="map_auto_day_night">Auto Day/Night</string>
 
     <!-- Waze/Google Maps Navigation HUD Upgrades -->
     <string name="nav_profile_cycling">Bike</string>
@@ -483,12 +445,6 @@
     <string name="alert_type_hazard">Road Hazard</string>
     <string name="alert_nearby_banner">%1$s · %2$s ahead</string>
     <string name="alert_voice_warning">Caution: %1$s %2$s ahead</string>
-    <string name="nav_wake_dialog_title">Pin Wake Before Arrival</string>
-    <string name="nav_wake_200m">200 m before</string>
-    <string name="nav_wake_500m">500 m before</string>
-    <string name="nav_wake_1km">1 km before</string>
-    <string name="nav_wake_1500m">1.5 km before</string>
-    <string name="nav_wake_off">Turn Off Wake</string>
     <string name="nav_wake_armed_toast">Wake alarm armed at %1$d m before arrival</string>
     <string name="nav_wake_disarmed_toast">Arrival wake alarm paused</string>
     <string name="nav_stop_waypoint_chip">Stop: %1$s</string>
@@ -530,13 +486,7 @@
     <string name="fav_recent_map_sub">View recent on map</string>
     <string name="carousel_cta_view">Map</string>
     <string name="map_save_place">Save Place</string>
-    <string name="nav_wake_2km">2 km before</string>
-    <string name="nav_wake_5km">5 km before</string>
-    <string name="nav_wake_10km">10 km before</string>
-    <string name="trip_alert_sheet_title">Navigation &amp; Arrival Alert</string>
     <string name="trip_alert_question">Alert me when remaining distance to destination is:</string>
-    <string name="trip_alert_toggle_on">Enable Arrival Distance Alert</string>
-    <string name="trip_alert_toggle_off_sub">Navigate without arrival alarm</string>
     <string name="trip_alert_preset_off">No Alert</string>
     <string name="trip_alert_start_nav">Start Trip &amp; Navigate</string>
     <string name="trip_alert_armed_info">Phone will alert %1$s before reaching %2$s</string>
@@ -598,7 +548,6 @@
 
     <!-- Smart Remaining-Distance Check Algorithm -->
     <string name="settings_smart_polling_title">Adaptive Polling</string>
-    <string name="settings_smart_polling_subtitle">Saves battery by distance</string>
     <string name="smart_poll_badge_mins">Smart · Every %1$dm</string>
     <string name="smart_poll_badge_one_min">Smart · Every 1m</string>
     <string name="smart_poll_badge_secs">Smart · Every %1$ds</string>
@@ -614,17 +563,11 @@
 
     <!-- LiquidGlass Settings -->
     <string name="settings_section_liquid_glass">Visual Effects</string>
-    <string name="settings_liquid_glass_subtitle">Glass blur and motion</string>
     <string name="settings_liquid_glass_enable_title">LiquidGlass</string>
-    <string name="settings_liquid_glass_enable_subtitle">Translucent surfaces</string>
     <string name="settings_glass_performance_title">Performance Mode</string>
-    <string name="settings_glass_performance_subtitle">Lighter frost blur</string>
     <string name="settings_progressive_blur_title">Top Blur</string>
-    <string name="settings_progressive_blur_subtitle">Fade behind top bar</string>
     <string name="settings_reduce_dynamic_blur_title">Reduce Blur</string>
-    <string name="settings_reduce_dynamic_blur_subtitle">Solid translucent tint</string>
     <string name="settings_reduce_animation_title">Reduce Motion</string>
-    <string name="settings_reduce_animation_subtitle">Simpler transitions</string>
     <string name="liquid_glass_preview_hint">Drag or tap pill to preview</string>
     <string name="liquid_glass_mode_off">OFF</string>
     <string name="liquid_glass_mode_agsl">AGSL Lens · 7-Chroma</string>
@@ -635,8 +578,6 @@
 
     <!-- Error Detector & Diagnostics -->
     <string name="diag_title">Error Detector</string>
-    <string name="diag_section_settings_subtitle">Auto-records crashes, UI freezes (ANR), OS exit traces, and screen events for exact debugging</string>
-    <string name="diag_btn_open">Open Detector</string>
     <string name="diag_action_copy_full">Copy Full Report</string>
     <string name="diag_action_copy_short">Copy Report</string>
     <string name="diag_action_share_full">Share Report</string>
@@ -646,8 +587,6 @@
     <string name="diag_tap_to_expand">Tap for details</string>
     <string name="diag_tap_to_collapse">Hide details</string>
     <string name="diag_summary_format">%1$d crashes · %2$d freezes · %3$d errors</string>
-    <string name="diag_settings_count_empty">No errors recorded</string>
-    <string name="diag_settings_count_format">%1$d recorded issues</string>
     <string name="diag_filter_all">All</string>
     <string name="diag_filter_crashes">Crashes</string>
     <string name="diag_filter_freezes">Freezes</string>
@@ -674,11 +613,18 @@
     <string name="diag_alert_view_log">View Log</string>
     <string name="diag_alert_dismiss">Later</string>
     <string name="settings_footer_version">Pin Wake · v%1$s</string>
-    <string name="settings_summary_trips_short">%1$d trips</string>
     <string name="settings_summary_diagnostics_ok">Healthy</string>
     <string name="settings_summary_diagnostics_issues">%1$d issues</string>
-    <string name="settings_map_style_label">Map Style</string>
     <string name="settings_group_preferences">PREFERENCES</string>
     <string name="settings_group_system">SYSTEM</string>
     <string name="settings_group_support">SUPPORT</string>
+    <string name="settings_group_engine">PROTECTION &amp; ENGINE</string>
+    <string name="settings_group_interface">INTERFACE &amp; MAP</string>
+    <string name="settings_group_storage">STORAGE &amp; UPDATES</string>
+    <string name="settings_hero_tagline">Control Center</string>
+    <string name="settings_hero_version_pill">v%1$s</string>
+    <string name="settings_sub_alerts">GPS · Sound · Timing</string>
+    <string name="settings_sub_appearance">Theme · Map · Glass</string>
+    <string name="settings_sub_permissions">Background readiness</string>
+    <string name="settings_sub_data">Releases · Backup · Trips</string>
 </resources>

@@ -1555,8 +1555,9 @@ class PinWakeService : Service() {
             currentActiveAlarms.isNotEmpty() &&
             hasLocationPermission()
         if (shouldSelfHeal) {
-            val healDelay = if (isSleepingCycleActive && currentSmartIntervalMs != null) {
-                (currentSmartIntervalMs!! + SMART_WATCHDOG_MARGIN_MS).coerceAtLeast(WATCHDOG_HEARTBEAT_MS)
+            val smartMs = currentSmartIntervalMs
+            val healDelay = if (isSleepingCycleActive && smartMs != null) {
+                (smartMs + SMART_WATCHDOG_MARGIN_MS).coerceAtLeast(WATCHDOG_HEARTBEAT_MS)
             } else {
                 1_500L
             }
